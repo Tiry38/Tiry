@@ -725,3 +725,15 @@ body.handy [data-nur-pc], body.handy #update { display: none !important; }
 .pf-wahl-leiste .knopf[disabled] { opacity: .45; }
 .pf-namen { display: flex; flex-wrap: wrap; gap: 6px; }
 .pf-namen span { padding: 3px 10px; border-radius: 8px; background: var(--flaeche-2); font-size: 13px; font-weight: 700; }
+
+/* Wer schreibt dir: Zustand sofort sichtbar */
+.abs-status { display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 7px; font: 800 12px/1.5 var(--sans); vertical-align: 2px; }
+.abs-status.gut { background: oklch(0.8 0.17 145 / .2); color: var(--c-wichtig); }
+.abs-status.weg { background: oklch(0.68 0.2 30 / .2); color: var(--c-muell); }
+.abs-status.ab { background: var(--flaeche-2); color: var(--text-2); }
+.absender-knoepfe .knopf[aria-pressed="true"] { background: var(--text); color: var(--dunkel); }
+.absender-knoepfe .knopf.weg[aria-pressed="true"] { background: var(--c-muell); color: var(--dunkel); }
+.absender-knoepfe .knopf.arbeitet { animation: absPuls .9s ease-in-out infinite alternate; }
+@keyframes absPuls { to { opacity: .6; } }
+.absender[data-status="immer_weg"] { opacity: .75; }
+@media (prefers-reduced-motion: reduce) { .absender-knoepfe .knopf.arbeitet { animation: none; } }

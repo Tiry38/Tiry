@@ -390,7 +390,27 @@ export class Aufraeumer extends Ereignisse {
       const kat = (info?.kategorie && MUELL.includes(info.kategorie as Kategorie) ? info.kategorie : 'werbung') as Kategorie;
       this.db.regelMerken('schwarz', 'adresse', adresse, kat, this.jetzt());
       await this.filterExport();
-      return `Mails von ${adresse} → ${KATEGORIE_NAME[kat]} (Schwarze Liste).`;
+      // auch die Mails dieses Absenders, die schon im Posteingang liegen, gleich wegräumen (nie endgültig: Archiv bzw. Papierkorb)
+      let weg = 0;
+      try {
+        // doppelt sicher: nur Mails, deren Absender wirklich diese Adresse ist
+        const kandidaten = await this.alleIds(`from:${adresse} in:inbox`, 5000);
+        const ids: string[] = [];
+        for (let i = 0; i < kandidaten.length; i += 100) for (const m of await this.gmail.holeMetadaten(kandidaten.slice(i, i + 100))) if ((m.headers['from'] ?? '').toLowerCase().includes(adresse)) ids.push(m.id);
+        const akt = this.db.einstellungen().aktionen[kat] ?? [];
+        if (ids.length && !this.db.einstellungen().trockenlauf) {
+          if (akt.includes('papierkorb')) {
+            for (const m of await this.gmail.holeMetadaten(ids)) { await this.gmail.trash(m.id); this.db.platzMerken(m.sizeEstimate ?? 0); }
+          } else {
+            const add = akt.includes('label') ? [await this.aus.labelId(`${LABEL_PREFIX}/${KATEGORIE_NAME[kat]}`)] : [];
+            const remove = ['INBOX', ...(akt.includes('gelesen') ? ['UNREAD'] : [])];
+            for (let i = 0; i < ids.length; i += 1000) await this.gmail.batchModify(ids.slice(i, i + 1000), add, remove);
+          }
+          weg = ids.length;
+          this.emit('postfach', { neu: 0 });
+        }
+      } catch (e) { this.log(`Vorhandene Mails von ${adresse}: ${(e as Error).message}`); }
+      return `${adresse} steht auf „Immer weg“ – künftig ${KATEGORIE_NAME[kat]}.${weg ? ` ${weg} vorhandene ${weg === 1 ? 'Mail' : 'Mails'} gleich weggeräumt.` : ''}`;
     }
     // abmelden
     const info = this.db.topAbsender(100000).find((a) => a.adresse === adresse);

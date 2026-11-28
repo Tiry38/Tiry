@@ -290,24 +290,33 @@ async function pruefen() {
 // ---------------- 3 Absender ----------------
 async function absender() {
   const el = $('#ansicht-absender');
-  const liste = await api.rufe('absender');
+  const [liste, rg] = await Promise.all([api.rufe('absender'), api.rufe('regeln')]);
+  const weiss = new Set<string>(rg.regeln.filter((r: any) => r.art === 'weiss' && r.aktiv && r.feld === 'adresse').map((r: any) => r.wert));
+  const schwarz = new Set<string>(rg.regeln.filter((r: any) => r.art === 'schwarz' && r.aktiv && r.feld === 'adresse').map((r: any) => r.wert));
   const max = Math.max(1, ...liste.map((a: any) => a.anzahl));
+  const status = (a: any) => weiss.has(a.adresse) ? '<span class="abs-status gut">✓ Immer behalten</span>' : schwarz.has(a.adresse) ? '<span class="abs-status weg">✓ Immer weg</span>' : '';
   el.innerHTML = `<div class="kopf"><h1 id="h-absender">Wer schreibt dir?</h1><p>Die Absender mit den meisten Mails. Der Balken zeigt die Menge – der kräftige Teil, wie viele du davon geöffnet hast.</p></div>
     ${liste.length ? `<ul class="absender-liste">${liste.map((a: any) => `
       <li class="absender" data-adr="${h(a.adresse)}" data-k="${a.kategorie ?? ''}">
         <span class="menge">${zahl(a.anzahl)}</span>
-        <div><div class="name">${h(a.name)}</div><div class="adr">${h(a.adresse)} · ${a.gelesen} von ${a.anzahl} gelesen${a.kategorie ? ' · ' + KAT[a.kategorie as Kategorie] : ''}${a.abgemeldet ? ' · abgemeldet' : ''}</div>
+        <div><div class="name">${h(a.name)} ${status(a)}${a.abgemeldet ? '<span class="abs-status ab">✓ Abgemeldet</span>' : ''}</div><div class="adr">${h(a.adresse)} · ${a.gelesen} von ${a.anzahl} gelesen${a.kategorie ? ' · ' + KAT[a.kategorie as Kategorie] : ''}${a.abgemeldet ? ' · abgemeldet' : ''}</div>
           <div class="balken" data-stil="width:${Math.max(6, (a.anzahl / max) * 100)}%"><u></u><i data-stil="width:${(a.gelesen / a.anzahl) * 100}%"></i></div></div>
         <div class="absender-knoepfe">
-          <button class="knopf klein" data-akt="immer_behalten">Immer behalten</button>
-          <button class="knopf klein weg" data-akt="immer_weg">Immer weg</button>
+          <button class="knopf klein" data-akt="immer_behalten" aria-pressed="${weiss.has(a.adresse)}">Immer behalten</button>
+          <button class="knopf klein weg" data-akt="immer_weg" aria-pressed="${schwarz.has(a.adresse)}">Immer weg</button>
           <button class="knopf klein" data-akt="abmelden" ${!a.abmeldbar || a.abgemeldet || a.kategorie === 'phishing' ? 'disabled' : ''} title="${a.kategorie === 'phishing' ? 'Bei Phishing-Verdacht wird nie abgemeldet' : a.abmeldbar ? 'Über den List-Unsubscribe-Header' : 'Kein Abmelde-Header'}">Abmelden</button>
         </div>
       </li>`).join('')}</ul>` : '<p class="leer">Noch keine Absender gezählt.</p>'}`;
   for (const b of $$('[data-akt]', el)) b.addEventListener('click', async () => {
     const adr = (b.closest('.absender') as HTMLElement).dataset.adr!;
     if (b.dataset.akt === 'abmelden' && !(await bestaetigen('Abmelden?', `Ich melde dich bei <b>${h(adr)}</b> ab – über den offiziellen Abmelde-Weg, nie über Links aus der Mail. <b>Das lässt sich nicht zurücknehmen.</b>`, 'Ja, abmelden'))) return;
-    melde(await api.rufe('absenderAktion', adr, b.dataset.akt)); await laden(); void absender();
+    // sofort sichtbar: Knopf gedrückt, Zeile markiert – dann erst die Arbeit im Hintergrund
+    const zeile = b.closest('.absender') as HTMLElement;
+    zeile.querySelectorAll('[data-akt]').forEach((x) => x.setAttribute('aria-pressed', 'false'));
+    b.setAttribute('aria-pressed', 'true'); b.classList.add('arbeitet'); zeile.dataset.status = b.dataset.akt!;
+    try { melde(await api.rufe('absenderAktion', adr, b.dataset.akt)); }
+    catch (e) { melde((e as Error).message); }
+    await laden(); void absender();
   });
 }
 
