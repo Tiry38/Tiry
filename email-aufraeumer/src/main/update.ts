@@ -12,7 +12,7 @@ export type UpdateStand =
   | { stand: 'bereit'; version: string; neu: string }
   | { stand: 'fehler'; version: string; grund: string };
 
-export function starteUpdater(opt: { melde: (s: UpdateStand) => void; log: (t: string) => void; fensterSichtbar: () => boolean; beschaeftigt?: () => boolean; vorBeenden: (still: boolean) => void }) {
+export function starteUpdater(opt: { melde: (s: UpdateStand) => void; log: (t: string) => void; fensterSichtbar: () => boolean; beschaeftigt?: () => boolean | Promise<boolean>; vorBeenden: (still: boolean) => void }) {
   const version = app.getVersion();
   let aktuell: UpdateStand = { stand: 'aus', version };
   const setze = (s: UpdateStand) => { aktuell = s; opt.melde(s); };
@@ -36,13 +36,20 @@ export function starteUpdater(opt: { melde: (s: UpdateStand) => void; log: (t: s
   const suchen = async () => { try { await autoUpdater.checkForUpdates(); } catch { /* Fehler-Ereignis meldet */ } };
   const jetzt = (still = false) => { opt.vorBeenden(still); setImmediate(() => autoUpdater.quitAndInstall(true, true)); };
 
-  // Neue Versionen schnell erkennen: kurz nach dem Start, dann alle 5 Minuten (die Abfrage ist eine winzige Datei)
-  setTimeout(suchen, 8000);
-  setInterval(suchen, 5 * 60 * 1000).unref();
-  // Unbemerkt einspielen: Update bereit, Fenster zu, PC seit 10 Minuten unbenutzt → still neu starten
-  setInterval(() => {
-    if (aktuell.stand === 'bereit' && !opt.fensterSichtbar() && !opt.beschaeftigt?.() && powerMonitor.getSystemIdleTime() > 600) { opt.log(`Update auf ${neu} wird still eingespielt`); jetzt(true); }
-  }, 60 * 1000).unref();
+  // Neue Versionen sofort erkennen: kurz nach dem Start, dann jede Minute (die Abfrage ist eine winzige Datei)
+  setTimeout(suchen, 5000);
+  setInterval(() => { if (aktuell.stand !== 'laedt' && aktuell.stand !== 'bereit') void suchen(); }, 60 * 1000).unref();
+  // Sobald das Update geladen ist: gleich neu starten – nur nicht mitten in einer Arbeit (Aufräumen läuft, Mail wird geschrieben).
+  // Dann wird alle 10 Sekunden neu geprüft und direkt danach eingespielt. Das Fenster kommt so wieder, wie es war.
+  let startet = false;
+  setInterval(async () => {
+    if (startet || aktuell.stand !== 'bereit') return;
+    let belegt = false;
+    try { belegt = !!(await opt.beschaeftigt?.()); } catch { /* egal */ }
+    if (belegt) return;
+    startet = true; opt.log(`Update auf ${neu} wird eingespielt`); jetzt(!opt.fensterSichtbar());
+  }, 10 * 1000).unref();
+  void powerMonitor;
 
   return { stand: () => aktuell, jetzt, suchen };
 }

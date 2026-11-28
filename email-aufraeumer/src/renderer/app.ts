@@ -646,7 +646,7 @@ function zeigeUpdate(s: any) {
   el.hidden = false; el.dataset.stand = s.stand;
   el.innerHTML = s.stand === 'laedt'
     ? `<span class="update-zeile"><b>Update ${h(s.neu)}</b><span>wird geladen</span></span><span class="update-balken"><i data-stil="width:${Math.max(4, s.prozent)}%"></i></span>`
-    : `<span class="update-zeile"><b>Update ${h(s.neu)} ist da</b><span>Installiert sich beim nächsten Neustart von selbst.</span></span><button class="knopf klein voll" data-update="jetzt" title="Update ${h(s.neu)} jetzt einspielen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/></svg><span>Jetzt neu starten</span></button>`;
+    : `<span class="update-zeile"><b>Update ${h(s.neu)} ist da</b><span>Startet gleich von selbst neu.</span></span><button class="knopf klein voll" data-update="jetzt" title="Update ${h(s.neu)} jetzt einspielen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v5h-5"/></svg><span>Jetzt neu starten</span></button>`;
   el.querySelector('[data-update]')?.addEventListener('click', () => { void api.rufe('updateJetzt'); });
   if (ansicht === 'einstellungen') { const v = document.getElementById('version-stand'); if (v) v.textContent = updateText(s); }
 }

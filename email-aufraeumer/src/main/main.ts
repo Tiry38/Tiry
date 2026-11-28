@@ -364,8 +364,13 @@ app.whenReady().then(async () => {
   if (!DEMO && !SMOKE) updater = starteUpdater({
     melde: (s) => sende('update', s), log,
     fensterSichtbar: () => !!fenster && !fenster.isDestroyed() && fenster.isVisible(),
-    // nie still neu starten, während das alte Postfach aufgeräumt wird
-    beschaeftigt: () => ['vorschau', 'laeuft'].includes(dienst?.altbestand?.phase ?? ''),
+    // nicht neu starten, während aufgeräumt wird oder Tiry gerade eine Mail schreibt / ein Dialog offen ist
+    beschaeftigt: async () => {
+      const d = dienst as any;
+      if (['vorschau', 'laeuft'].includes(d?.altbestand?.phase ?? '') || d?.entruempeln?.phase === 'laeuft' || d?.einordnen?.phase === 'laeuft') return true;
+      if (!fenster || fenster.isDestroyed() || !fenster.isVisible()) return false;
+      return !!(await fenster.webContents.executeJavaScript("!!document.querySelector('.tm-schreiben') || !!document.querySelector('dialog[open]')", true));
+    },
     vorBeenden: (still) => { beenden = true; dienst?.stoppen(); if (still) try { fs.writeFileSync(STILL_MARKE, '1'); } catch { /* egal */ } },
   });
   // Sobald Tiry das Fenster öffnet oder anklickt: gleich nach einer neuen Version schauen (höchstens jede Minute)
