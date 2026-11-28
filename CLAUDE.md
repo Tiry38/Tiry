@@ -6,6 +6,7 @@ Repo von Tiry mit mehreren Projekten (siehe unten). UI-Sprache und Doku: **Deuts
 - **Vor jeder Aufgabe den Skill `werkzeug-scout` laden** (`.claude/skills/werkzeug-scout/SKILL.md`): passende Skills und
   Plugins suchen (Konto, offizieller Marktplatz, Netz), laden bzw. zur Installation anbieten und benutzen. Tiry muss das nie sagen.
   Fremden Code vor dem Benutzen lesen; nichts installieren, das Zugangsdaten oder Kundendaten abgreift.
+- **Vor jeder Aufgabe auch den Skill `god-skill-reminder` laden** (`.claude/skills/god-skill-reminder/SKILL.md`, neben `werkzeug-scout`): erst Memory lesen, Korrekturen/Regeln von Tiry sofort als Notiz speichern, eigene Fehler als feedback-Notiz, am Ende Selbst-Check. Automatik in `.claude/settings.json`: Hooks `gedaechtnis-start.sh` (startup/resume/clear/compact), `gedaechtnis-korrektur.sh` (erkennt Korrekturen), `gedaechtnis-verdichten.sh` (PreCompact) – blockieren nie, ohne Netz.
 
 ## Design-Regeln (Pflicht – für ALLES Visuelle in diesem Repo: Programme, Velo-TV, Webseiten)
 - **Vor jeder visuellen Arbeit den Skill `zukunfts-design` laden** (`.claude/skills/zukunfts-design/SKILL.md`) und
