@@ -23,6 +23,9 @@ const SYSTEM: Ordner[] = [
   { id: 'TRASH', name: 'Papierkorb', art: 'system' },
 ];
 
+/** Google meldet „nicht gefunden“ (Ordner/Mail gibt es schon nicht mehr) – dann einfach überspringen. */
+const nichtGefunden = (e: any) => (e?.code ?? e?.status ?? e?.response?.status) === 404 || /not found/i.test(String(e?.message));
+
 export class Postfach {
   private cache = new Map<string, { mail: Mail; zeit: number }>();
   /** Vollständige Mails (vorgeladen), damit das Öffnen sofort geht. */
@@ -190,16 +193,20 @@ export class Postfach {
   }
 
   /** Wie viele Mails liegen in einem Ordner (für die Rückfrage vor dem Löschen)? */
-  async ordnerInhalt(id: string): Promise<{ name: string; gesamt: number; stern: number }> {
+  async ordnerInhalt(id: string): Promise<{ name: string; gesamt: number; stern: number; fehlt?: boolean }> {
     if (!this.labelNamen.size) await this.ordner();
     const name = this.labelNamen.get(id) ?? id;
-    const stern = (await this.alleIds(id, 'is:starred')).length;
-    return { name, gesamt: (await this.gmail.labelInfo(id)).gesamt, stern };
+    try {
+      const stern = (await this.alleIds(id, 'is:starred')).length;
+      return { name, gesamt: (await this.gmail.labelInfo(id)).gesamt, stern };
+    } catch (e) { if (nichtGefunden(e)) return { name, gesamt: 0, stern: 0, fehlt: true }; throw e; }
   }
 
   private async alleIds(labelId: string, q = ''): Promise<string[]> {
     const ids: string[] = []; let token: string | undefined;
-    do { const r = await this.gmail.listeOrdner(labelId, q, token, 500); ids.push(...r.ids); token = r.nextPageToken; } while (token);
+    try {
+      do { const r = await this.gmail.listeOrdner(labelId, q, token, 500); ids.push(...r.ids); token = r.nextPageToken; } while (token);
+    } catch (e) { if (!nichtGefunden(e)) throw e; }
     return [...new Set(ids)];
   }
 
@@ -217,10 +224,10 @@ export class Postfach {
     for (let i = 0; i < ids.length; i += 100) {
       const teil = ids.slice(i, i + 100);
       for (const m of await this.gmail.holeMetadaten(teil)) bytes += m.sizeEstimate ?? 0; // für „Platz frei gemacht“
-      for (let k = 0; k < teil.length; k++) { await this.gmail.trash(teil[k]); this.cache.delete(teil[k]); if ((i + k) % 10 === 9 || i + k === ids.length - 1) fortschritt(i + k + 1, ids.length); }
+      for (let k = 0; k < teil.length; k++) { try { await this.gmail.trash(teil[k]); } catch (e) { if (!nichtGefunden(e)) throw e; } this.cache.delete(teil[k]); if ((i + k) % 10 === 9 || i + k === ids.length - 1) fortschritt(i + k + 1, ids.length); }
     }
     this.platz(bytes);
-    if (this.gmail.labelLoeschen) await this.gmail.labelLoeschen(id);
+    if (this.gmail.labelLoeschen) { try { await this.gmail.labelLoeschen(id); } catch (e) { if (!nichtGefunden(e)) throw e; } }
     return { name, papierkorb: ids, stern, bytes };
   }
 

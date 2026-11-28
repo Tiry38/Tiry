@@ -305,18 +305,29 @@ export class PostfachUI {
     addEventListener('pointermove', bewegen); addEventListener('pointerup', ende); addEventListener('pointercancel', ende);
   }
 
-  private wahlModus = false;
-  private gewaehlt = new Set<string>();
+  // Auswahl bleibt erhalten – auch nach einem Fehler oder dem Neustart fürs Update
+  private gewaehlt = new Set<string>((() => { try { return JSON.parse(localStorage.getItem('ordnerAuswahl') ?? '[]') as string[]; } catch { return []; } })());
+  private wahlModus = this.gewaehlt.size > 0;
+  private auswahlMerken() { try { localStorage.setItem('ordnerAuswahl', JSON.stringify([...this.gewaehlt])); } catch { /* egal */ } }
 
   /** Leiste unten in der Ordner-Spalte: „3 Ordner löschen“. */
   private wahlLeiste() {
+    this.auswahlMerken();
     let l = this.wurzel.querySelector<HTMLElement>('.pf-wahl-leiste');
     if (!this.wahlModus) { l?.remove(); return; }
     if (!l) { l = document.createElement('div'); l.className = 'pf-wahl-leiste'; $('#pf-ordnerliste', this.wurzel).after(l); }
     const n = this.gewaehlt.size;
-    l.innerHTML = `<span>${n ? `<b>${n}</b> ${n === 1 ? 'Ordner' : 'Ordner'} ausgewählt` : 'Ordner antippen zum Auswählen'}</span>
+    const waehlbar = this.ordner.filter((o) => o.art === 'firma' || o.art === 'eigen');
+    const alle = n === waehlbar.length && n > 0;
+    l.innerHTML = `<span>${n ? `<b>${n}</b> von ${waehlbar.length} Ordnern ausgewählt` : 'Ordner antippen zum Auswählen'}</span>
+      <button class="knopf" data-allewahl>${alle ? 'Keine auswählen' : `Alle ${waehlbar.length} auswählen`}</button>
       <button class="knopf gefahr" data-mehrweg ${n ? '' : 'disabled'}>${n > 1 ? `${n} Ordner löschen` : 'Löschen'}</button>`;
     l.querySelector('[data-mehrweg]')?.addEventListener('click', () => void this.mehrereLoeschen());
+    l.querySelector('[data-allewahl]')?.addEventListener('click', () => {
+      if (alle) this.gewaehlt.clear(); else for (const o of waehlbar) this.gewaehlt.add(o.id);
+      for (const c of this.wurzel.querySelectorAll<HTMLInputElement>('[data-owahl]')) c.checked = this.gewaehlt.has(c.dataset.owahl!);
+      this.wahlLeiste();
+    });
   }
 
   private async mehrereLoeschen() {
@@ -325,8 +336,10 @@ export class PostfachUI {
     d.innerHTML = '<h2 id="dialog-titel">Ordner löschen?</h2><p>Ich zähle die Mails …</p>';
     if (!d.open) d.showModal();
     let summe = 0, stern = 0; const namen: string[] = [];
-    try { for (const id of ids) { const i = await this.api.rufe('pfOrdnerInhalt', id); summe += Math.max(0, i.gesamt - i.stern); stern += i.stern; namen.push(i.name); } }
-    catch (e) { d.close(); this.melde((e as Error).message); return; }
+    for (const id of ids) {
+      try { const i = await this.api.rufe('pfOrdnerInhalt', id); summe += Math.max(0, i.gesamt - i.stern); stern += i.stern; namen.push(i.name); }
+      catch { namen.push(this.ordner.find((o) => o.id === id)?.name ?? id); } // Zählen klappt nicht – Löschen versucht es trotzdem
+    }
     d.innerHTML = `<h2 id="dialog-titel">${ids.length} Ordner löschen?</h2>
       <p class="pf-namen">${namen.map((n) => `<span>${h(n)}</span>`).join('')}</p>
       <p><b>${summe.toLocaleString('de-DE')} Mails</b> kommen in den <b>Papierkorb</b> und die Ordner verschwinden. Gmail löscht den Papierkorb erst nach 30 Tagen – bis dahin holst du alles mit einem Klick zurück.${stern ? ` <b>${stern} Mails mit Stern</b> bleiben erhalten.` : ''}</p>

@@ -263,7 +263,9 @@ const API: Record<string, Fn> = {
     const geloescht: Array<{ name: string; ids: string[]; bytes: number }> = [];
     let fertig = 0, papierkorb = 0, bytes = 0;
     for (const id of liste) {
-      const r = await postfach!.ordnerLoeschen(id, (erledigt, gesamt) => sende('ordnerLoeschen', { erledigt, gesamt, ordner: fertig + 1, ordnerGesamt: liste.length, name: '' }));
+      let r: Awaited<ReturnType<Postfach['ordnerLoeschen']>>;
+      try { r = await postfach!.ordnerLoeschen(id, (erledigt, gesamt) => sende('ordnerLoeschen', { erledigt, gesamt, ordner: fertig + 1, ordnerGesamt: liste.length, name: '' })); }
+      catch (e) { log(`Ordner ${id} übersprungen: ${(e as Error).message}`); fertig++; continue; } // ein Ordner darf den Rest nicht stoppen
       geloescht.push({ name: r.name, ids: r.papierkorb, bytes: r.bytes ?? 0 });
       dienst?.ordnerVergessen(r.name);
       papierkorb += r.papierkorb.length; bytes += r.bytes ?? 0; fertig++;
