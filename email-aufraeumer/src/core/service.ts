@@ -543,14 +543,15 @@ export class Aufraeumer extends Ereignisse {
 
   /** Einmalig: Mails vom eigenen Geschäft (velo-center.de) der letzten 7 Tage, die weggeräumt wurden, zurück in den Posteingang. */
   private async geschaeftZurueck() {
-    if (this.db.get<boolean>('geschaeftZurueck', false)) return;
-    const ids = await this.alleIds('from:(velo-center.de OR velocenter-hessert.de) newer_than:7d -in:inbox -in:sent -in:drafts in:anywhere', 500);
+    if (this.db.get<boolean>('geschaeftZurueck2', false)) return;
+    // auch über rapidmail verschickte Velocenter-Mails (andere Absender-Adresse, z. B. velocenter-test@rapidmail.de)
+    const ids = await this.alleIds('{from:velo-center.de from:velocenter-hessert.de from:velocenter velocenter} newer_than:7d -in:inbox -in:sent -in:drafts -in:spam in:anywhere', 500);
     for (const m of await this.gmail.holeMetadaten(ids)) {
       if (m.labelIds.includes('TRASH')) await this.gmail.untrash(m.id);
       await this.gmail.modify(m.id, ['INBOX'], m.labelIds.includes('SPAM') ? ['SPAM'] : []);
     }
     if (ids.length) { this.log(`${ids.length} Mails vom Velocenter zurück in den Posteingang geholt.`); this.emit('postfach', { neu: ids.length }); }
-    this.db.set('geschaeftZurueck', true);
+    this.db.set('geschaeftZurueck2', true);
   }
 
   /** Tiry schaltet „Auch bei ausgeschaltetem PC“ aus: alle automatisch angelegten Gmail-Filter wieder löschen. */

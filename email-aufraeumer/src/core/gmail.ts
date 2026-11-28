@@ -247,7 +247,7 @@ export function erzeugeGoogleGmail(auth: any, zaehle: (methode: string, einheite
     },
     async labelInfo(id) {
       const r = await ruf('labels.get', () => gmail.users.labels.get({ userId: me, id }));
-      return { ungelesen: r.data.messagesUnread ?? 0, gesamt: r.data.messagesTotal ?? 0 };
+      return { ungelesen: r.data.threadsUnread ?? r.data.messagesUnread ?? 0, gesamt: r.data.messagesTotal ?? 0 }; // wie Gmail: ungelesene Unterhaltungen
     },
     async entwurfDatei(betreff) {
       const l = await ruf('drafts.list', () => gmail.users.drafts.list({ userId: me, maxResults: 5, q: `subject:"${betreff.split('(')[0].trim()}"` }));

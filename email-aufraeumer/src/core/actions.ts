@@ -157,7 +157,10 @@ export class Ausfuehrer {
       [aktuell] = await this.gmail.holeMetadaten([e.mailId]);
     }
     const ist = new Set(aktuell.labelIds);
+    // „Zurückholen“ heißt für Tiry: zurück in den Posteingang – auch wenn die Mail (z. B. durch eine alte Gmail-Regel)
+    // schon vorher nicht mehr drin lag. Spam/Papierkorb bleiben draußen.
     const soll = new Set(e.vorherLabels);
+    if (!soll.has('SPAM') && !soll.has('TRASH') && !soll.has('SENT')) soll.add('INBOX');
     const add = [...soll].filter((l) => !ist.has(l) && l !== 'TRASH');
     const remove = [...ist].filter((l) => !soll.has(l) && l !== 'TRASH');
     if (add.length || remove.length) await this.gmail.modify(e.mailId, add, remove);

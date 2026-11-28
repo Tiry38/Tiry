@@ -101,7 +101,7 @@ export class PostfachUI {
       const waehlbar = art.includes('firma');
       const kopf = titel ? `<h2 class="pf-okopf">${titel}${waehlbar ? `<button class="pf-wahl-knopf" data-wahlmodus aria-pressed="${this.wahlModus}">${this.wahlModus ? 'Fertig' : 'Auswählen'}</button>` : ''}</h2>` : '';
       return `${kopf}<ul>${os.map((o) => `<li class="pf-oli">${waehlbar && this.wahlModus && (o.art === 'firma' || o.art === 'eigen') ? `<label class="pf-ohaken"><input type="checkbox" data-owahl="${h(o.id)}" ${this.gewaehlt.has(o.id) ? 'checked' : ''} aria-label="${h(o.name)} auswählen"></label>` : ''}<button data-ordner="${h(o.id)}" ${o.id === this.aktiv ? 'aria-current="page"' : ''}>
-        <svg viewBox="0 0 24 24" aria-hidden="true">${SYMBOL[o.id] ?? SYMBOL.ordner}</svg><span>${h(o.name)}</span>${o.ungelesen ? `<b>${o.ungelesen}</b>` : ''}</button>${o.art === 'firma' || o.art === 'eigen' ? `<button class="pf-oweg" data-oweg="${h(o.id)}" aria-label="Ordner ${h(o.name)} löschen" title="Ordner samt Mails löschen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>` : ''}</li>`).join('')}</ul>`;
+        <svg viewBox="0 0 24 24" aria-hidden="true">${SYMBOL[o.id] ?? SYMBOL.ordner}</svg><span>${h(o.name)}</span>${o.ungelesen ? `<b title="Nur die ${o.ungelesen} ungelesenen zeigen">${o.ungelesen}</b>` : ''}</button>${o.art === 'firma' || o.art === 'eigen' ? `<button class="pf-oweg" data-oweg="${h(o.id)}" aria-label="Ordner ${h(o.name)} löschen" title="Ordner samt Mails löschen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button>` : ''}</li>`).join('')}</ul>`;
     };
     const a = this.aufraeumer();
     $('#pf-ordnerliste', this.wurzel).innerHTML = gruppe(['system'], '') + gruppe(['firma', 'eigen'], 'Deine Ordner') + gruppe(['sorte'], 'Sortiert') + `
@@ -110,10 +110,15 @@ export class PostfachUI {
         <button class="knopf klein voll" data-gehe="cockpit">Aufräumen öffnen</button></div>`;
     this.wurzel.querySelector<HTMLButtonElement>('[data-gehe]')?.addEventListener('click', () => this.gehe('cockpit'));
     for (const b of this.wurzel.querySelectorAll<HTMLButtonElement>('button[data-ordner]')) {
-      b.addEventListener('click', () => {
+      b.addEventListener('click', (ev) => {
         // im Auswahl-Modus: Antippen des Ordners setzt/entfernt den Haken
         const haken = this.wahlModus ? b.parentElement?.querySelector<HTMLInputElement>('[data-owahl]') : null;
         if (haken) { haken.checked = !haken.checked; haken.dispatchEvent(new Event('change')); return; }
+        // Klick auf die Zahl: genau die ungelesenen Mails dieses Ordners zeigen
+        const zahl = (ev.target as Element).closest('b');
+        const feld = this.wurzel.querySelector<HTMLInputElement>('#pf-suche');
+        if (zahl) { this.suche = b.dataset.ordner === 'INBOX' ? 'is:unread in:inbox' : `is:unread label:${(this.ordner.find((o) => o.id === b.dataset.ordner)?.name ?? '').replace(/\s+/g, '-')}`; if (feld) feld.value = this.suche; }
+        else if (this.suche.startsWith('is:unread')) { this.suche = ''; if (feld) feld.value = ''; }
         this.ordnerWaehlen(b.dataset.ordner!);
       });
     }

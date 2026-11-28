@@ -121,7 +121,7 @@ export function erzeugeWebGmail(token: () => string | null): GmailPort {
       const v = zerlegeVoll(d.message);
       return v.text ?? null;
     },
-    async labelInfo(id) { const r = await rufe(`/labels/${id}`); return { ungelesen: r.messagesUnread ?? 0, gesamt: r.messagesTotal ?? 0 }; },
+    async labelInfo(id) { const r = await rufe(`/labels/${id}`); return { ungelesen: r.threadsUnread ?? r.messagesUnread ?? 0, gesamt: r.messagesTotal ?? 0 }; },
   };
   return port;
 }
