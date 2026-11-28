@@ -66,6 +66,13 @@ export class Aufraeumer extends Ereignisse {
       for (const d of ['velo-center.de', 'velocenter-hessert.de']) this.db.regelMerken('weiss', 'domain', d, null, this.jetzt());
       this.db.set('weissGeschaeft', true);
     }
+    // Velocenter-Mails, die über Dienste wie rapidmail kommen (andere Absender-Adresse): am Namen erkennen – Schutzwort
+    if (!this.db.get('schutzVelocenter', false)) {
+      const e = this.db.einstellungen();
+      const neu = ['Velocenter', 'velo-center'].filter((w) => !e.schutzwoerter.some((x) => x.toLowerCase() === w.toLowerCase()));
+      if (neu.length) this.db.speichereEinstellungen({ schutzwoerter: [...e.schutzwoerter, ...neu] });
+      this.db.set('schutzVelocenter', true);
+    }
     if (!this.db.get('migrationLive', false)) {
       if (this.db.einstellungen().intervallSek === 60) this.db.speichereEinstellungen({ intervallSek: 5 });
       this.db.set('migrationLive', true);
