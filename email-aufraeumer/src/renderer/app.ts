@@ -556,11 +556,11 @@ function einordnenHtml(ei: any): string {
   const auto = z?.einstellungen?.gelesenEinordnen ? '<p class="alt-status">✓ Läuft automatisch: gelesene Mails ordne ich nach einem Tag ein.</p>' : '';
   if (!ei || ei.phase === 'leer') return `${auto}<div class="zeile"><button class="knopf voll gross" data-ei="vorschau">Nachzählen</button>${rueck}</div>`;
   const p = ei.gesamt ? Math.round((ei.erledigt / ei.gesamt) * 100) : 0;
-  if (ei.phase === 'zaehlt') return `<p class="alt-status">Ich sehe mir die gelesenen Mails an … <b>${zahl(ei.erledigt)}</b> von ${zahl(ei.gesamt)}</p><div class="fortschritt"><i data-stil="width:${p}%"></i></div>`;
+  if (ei.phase === 'zaehlt') return `<p class="alt-status">Ich sehe mir den Posteingang an … <b>${zahl(ei.erledigt)}</b> von ${zahl(ei.gesamt)}</p><div class="fortschritt"><i data-stil="width:${p}%"></i></div>`;
   if (ei.phase === 'laeuft') return `<p class="alt-status">Ich ordne ein … <b>${zahl(ei.erledigt)}</b> von ${zahl(ei.gesamt)}</p><div class="fortschritt"><i data-stil="width:${p}%"></i></div>`;
   const liste = `<p class="alt-ordner"><span class="etikett">${zahl(ei.gesamt)} Mails in ${zahl(ei.ziele.length)} Ordner:</span> ${ei.ziele.slice(0, 24).map((o: any) => `<span>${h(o.name)} <small>${zahl(o.anzahl)}</small></span>`).join('')}${ei.ziele.length > 24 ? ` <span>+ ${ei.ziele.length - 24} weitere</span>` : ''}</p>`;
   if (ei.phase === 'bereit') return `<p class="alt-status">So würde ich es machen – noch ist nichts verändert:</p>${liste}
-    <div class="zeile">${ei.gesamt ? '<button class="knopf voll gross" data-ei="start">Jetzt einordnen</button>' : '<span>Nichts zu tun – im Posteingang liegt nur Ungelesenes.</span>'}<button class="knopf leise" data-ei="vorschau">Neu zählen</button></div>`;
+    <div class="zeile">${ei.gesamt ? '<button class="knopf voll gross" data-ei="start">Jetzt einordnen</button>' : '<span>Nichts zu tun – der Posteingang ist leer.</span>'}<button class="knopf leise" data-ei="vorschau">Neu zählen</button></div>`;
   return `<p class="alt-status"><b>Fertig.</b> ${zahl(ei.gesamt)} Mails sind in ${zahl(ei.ziele.length)} Ordnern.</p><div class="zeile"><button class="knopf" data-ei="vorschau">Nochmal nachzählen</button>${rueck}</div>`;
 }
 function einordnenKnoepfe() {
@@ -569,7 +569,7 @@ function einordnenKnoepfe() {
       const was = b.dataset.ei;
       if (was === 'vorschau') await api.rufe('einordnenVorschau');
       else if (was === 'start') {
-        if (!(await bestaetigen('Posteingang einordnen?', 'Alle gelesenen Mails kommen aus dem Posteingang in ihren Ordner (Firma, „Privat“ oder „Zum Einordnen“). <b>Gelöscht wird nichts.</b> Das passiert nur dieses eine Mal. Mit „Rückgängig machen“ ist alles wieder wie vorher.', 'Ja, einordnen'))) return;
+        if (!(await bestaetigen('Posteingang einordnen?', 'Alle Mails (auch ungelesene) kommen aus dem Posteingang in ihren Ordner (Firma, „Privat“ oder „Zum Einordnen“). <b>Gelöscht wird nichts.</b> Das passiert nur dieses eine Mal. Mit „Rückgängig machen“ ist alles wieder wie vorher.', 'Ja, einordnen'))) return;
         await api.rufe('einordnenStarten'); z.einordnenRueck = true; z.einstellungen.gelesenEinordnen = true; melde('Posteingang eingeordnet.');
       } else if (was === 'zurueck') {
         if (!(await bestaetigen('Rückgängig machen?', 'Alle eingeordneten Mails kommen zurück in den Posteingang. Das automatische Einordnen schalte ich aus.', 'Ja, zurück'))) return;
@@ -693,7 +693,7 @@ function ereignis(kanal: string, d: any) {
   } else if (kanal === 'status') { if (z) { const vorher = z.status?.status; z.status = d; setzeStatus(d); if (ansicht === 'cockpit' && vorher !== d.status) void cockpit(); } }
   else if (kanal === 'abgleich') { void laden().then(() => zeichne()); }
   else if (kanal === 'ordnerLoeschen') { (window as any).__ordnerLoeschen?.(d); }
-  else if (kanal === 'einordnen') { if (z) z.einordnen = d; const ei = document.getElementById('einordnen'); if (ei) { ei.innerHTML = einordnenHtml(d); einordnenKnoepfe(); } }
+  else if (kanal === 'einordnen') { (window as any).__einordnen?.(d); if (z) z.einordnen = d; const ei = document.getElementById('einordnen'); if (ei) { ei.innerHTML = einordnenHtml(d); einordnenKnoepfe(); } }
   else if (kanal === 'entruempeln') { if (z) z.entruempeln = d; const en = document.getElementById('entruempeln'); if (en) { en.innerHTML = entruempelnHtml(d); entruempelnKnoepfe(); } }
   else if (kanal === 'altbestand') { if (z) z.altbestand = d; const ab = document.getElementById('altbestand'); if (ab) { ab.innerHTML = altbestandHtml(d); altbestandKnoepfe(); } }
   else if (kanal === 'frage' && d?.art === 'filter') { void filterFrage(d.anzahl); }

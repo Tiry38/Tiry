@@ -737,3 +737,10 @@ body.handy [data-nur-pc], body.handy #update { display: none !important; }
 @keyframes absPuls { to { opacity: .6; } }
 .absender[data-status="immer_weg"] { opacity: .75; }
 @media (prefers-reduced-motion: reduce) { .absender-knoepfe .knopf.arbeitet { animation: none; } }
+
+/* Posteingang: „Alles einordnen“ neben dem Titel */
+.pf-titelzeile { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-right: 18px; }
+.pf-titelzeile .pf-titel { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pf-alles { flex: none; min-height: 44px; gap: 7px; }
+.pf-alles svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.pf-alles[hidden] { display: none; }

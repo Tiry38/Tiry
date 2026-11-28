@@ -624,8 +624,8 @@ export class Aufraeumer extends Ereignisse {
     return l.gelesen.length + l.archiv.length;
   }
 
-  // ---------------- Posteingang einordnen: im Posteingang bleibt nur Ungelesenes ----------------
-  // Jede gelesene Mail kommt in ihren Ordner: Firma → Firmen-Ordner, Privat-Adresse → „Privat“, sonst → „Zum Einordnen“.
+  // ---------------- Posteingang einordnen: Posteingang auf 0 ----------------
+  // Jede Mail (auch ungelesene – sie bleibt ungelesen) kommt in ihren Ordner: Firma → Firmen-Ordner, Privat-Adresse → „Privat“, sonst → „Zum Einordnen“.
   // Nichts wird gelöscht. Mit Stern bleibt im Posteingang. Ein Klick macht alles rückgängig.
   static readonly PRIVAT = 'Privat';
   static readonly EINORDNEN = 'Zum Einordnen';
@@ -645,7 +645,7 @@ export class Aufraeumer extends Ereignisse {
     return Aufraeumer.EINORDNEN;
   }
 
-  async einordnenVorschau(q = 'in:inbox -is:unread -is:starred') {
+  async einordnenVorschau(q = 'in:inbox -is:starred') {
     this.einordnen = { phase: 'zaehlt', gesamt: 0, erledigt: 0, ziele: [] };
     this.emit('einordnen', this.einordnen);
     const ids = await this.alleIds(q);

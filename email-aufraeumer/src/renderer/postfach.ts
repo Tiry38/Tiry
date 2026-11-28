@@ -70,7 +70,7 @@ export class PostfachUI {
               </div>
               <select id="pf-ordnerwahl" aria-label="Ordner"></select>
             </div>
-            <h1 class="pf-titel" id="pf-titel">Posteingang</h1>
+            <div class="pf-titelzeile"><h1 class="pf-titel" id="pf-titel">Posteingang</h1><button class="knopf klein pf-alles" id="pf-alles" title="Alle Mails aus dem Posteingang in ihre Ordner verteilen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM12 11v5M9.5 13.5 12 16l2.5-2.5"/></svg>Alles einordnen</button></div>
             <ol class="pf-zeilen" id="pf-zeilen"></ol>
             <button class="knopf pf-mehr" id="pf-mehr" hidden>Ältere Mails laden</button>
           </section>
@@ -88,6 +88,7 @@ export class PostfachUI {
         try { localStorage.setItem('pf-ordner', pf.dataset.spalte); } catch { /* egal */ }
       });
       this.wurzel.querySelector('[data-pf="neu"]')!.addEventListener('click', () => this.schreiben({}));
+      $('#pf-alles', this.wurzel).addEventListener('click', () => void this.allesEinordnen());
     }
     await this.ordnerLaden();
     await this.laden();
@@ -148,6 +149,7 @@ export class PostfachUI {
     const ol = $('#pf-zeilen', this.wurzel);
     const name = this.ordner.find((o) => o.id === this.aktiv)?.name ?? 'Posteingang';
     $('#pf-titel', this.wurzel).textContent = this.suche ? `Suche: „${this.suche}“` : name;
+    ($('#pf-alles', this.wurzel) as HTMLElement).hidden = this.aktiv !== 'INBOX' || !!this.suche;
     // Sofort zeigen, was wir von diesem Ordner schon kennen – frische Liste kommt im Hintergrund nach
     const schluessel = `${this.aktiv}|${this.suche}`;
     const bekannt = this.listen.get(schluessel);
@@ -333,6 +335,41 @@ export class PostfachUI {
       for (const c of this.wurzel.querySelectorAll<HTMLInputElement>('[data-owahl]')) c.checked = this.gewaehlt.has(c.dataset.owahl!);
       this.wahlLeiste();
     });
+  }
+
+  /** Posteingang auf 0: jede Mail (auch ungelesen) in ihren Ordner – mit Vorschau, Fortschritt und Rückgängig. */
+  private async allesEinordnen() {
+    const d = $<HTMLDialogElement>('#dialog');
+    const stand = (t: string, p: number) => `<h2 id="dialog-titel">${t}</h2><div class="fortschritt"><i id="ei-balken" data-stil="width:${p}%"></i></div><p class="alt-status" id="ei-stand"></p>`;
+    d.innerHTML = stand('Ich sehe mir den Posteingang an …', 2);
+    if (!d.open) d.showModal();
+    (window as any).__einordnen = (s: { phase: string; gesamt: number; erledigt: number }) => {
+      const b = d.querySelector<HTMLElement>('#ei-balken'); if (b) b.style.width = `${Math.max(2, Math.round((s.erledigt / Math.max(1, s.gesamt)) * 100))}%`;
+      const t = d.querySelector('#ei-stand'); if (t) t.textContent = `${s.erledigt.toLocaleString('de-DE')} von ${s.gesamt.toLocaleString('de-DE')} Mails`;
+    };
+    try {
+      const v = await this.api.rufe('einordnenVorschau');
+      if (!v.gesamt) { d.close(); this.melde('Der Posteingang ist schon leer.'); return; }
+      const spam = v.ziele.find((o: any) => o.name === 'Spam')?.anzahl ?? 0;
+      d.innerHTML = `<h2 id="dialog-titel">${v.gesamt.toLocaleString('de-DE')} Mails in ${v.ziele.length} Ordner verteilen?</h2>
+        <p class="pf-namen">${v.ziele.slice(0, 40).map((o: any) => `<span>${h(o.name)} <small>${o.anzahl.toLocaleString('de-DE')}</small></span>`).join('')}${v.ziele.length > 40 ? `<span>+ ${v.ziele.length - 40} weitere</span>` : ''}</p>
+        <p>Danach ist der Posteingang <b>leer</b>. <b>Gelöscht wird nichts</b>, ungelesene Mails bleiben ungelesen.${spam ? ` ${spam} betrügerische Mails kommen in den Spam.` : ''} „Privat“ sind Mails von Leuten, „Zum Einordnen“ der Rest ohne Absender. Neue Mails landen weiter im Posteingang.</p>
+        <div class="zeile" data-stil="margin-top:18px"><button class="knopf voll" data-ja>Ja, alles einordnen</button><button class="knopf" data-nein>Abbrechen</button></div>`;
+      const ok = await new Promise<boolean>((fertig) => {
+        d.querySelector('[data-ja]')!.addEventListener('click', () => fertig(true));
+        d.querySelector('[data-nein]')!.addEventListener('click', () => fertig(false));
+        d.addEventListener('cancel', () => fertig(false), { once: true });
+      });
+      if (!ok) { d.close(); return; }
+      d.innerHTML = stand('Ich ordne ein …', 2);
+      const r = await this.api.rufe('einordnenStarten');
+      d.close();
+      this.melde(`${r.gesamt.toLocaleString('de-DE')} Mails in ${r.ziele.length} Ordner verteilt – Posteingang leer.`, async () => {
+        const n = await this.api.rufe('einordnenRueckgaengig'); this.melde(`${n.toLocaleString('de-DE')} Mails sind zurück im Posteingang.`); this.listen.clear(); void this.laden(); void this.ordnerLaden();
+      });
+      this.listen.clear(); void this.laden(); void this.ordnerLaden();
+    } catch (e) { if (d.open) d.close(); this.melde((e as Error).message); }
+    finally { (window as any).__einordnen = null; }
   }
 
   private async mehrereLoeschen() {
