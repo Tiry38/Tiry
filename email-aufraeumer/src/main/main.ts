@@ -179,7 +179,7 @@ const API: Record<string, Fn> = {
   scharfSchalten: () => dienst!.scharfSchalten(),
   trockenlaufWieder: () => dienst!.trockenlaufWieder(),
   einordnenVorschau: () => dienst!.einordnenVorschau(),
-  einordnenStarten: async () => { const r = await dienst!.einordnenStarten(); db.speichereEinstellungen({ gelesenEinordnen: true }); return r; },
+  einordnenStarten: () => dienst!.einordnenStarten(), // nur einmalig – danach verschiebt Tiry selbst
   einordnenRueckgaengig: () => dienst!.einordnenRueckgaengig(),
   entruempelnVorschau: () => dienst!.entruempelnVorschau(),
   entruempelnStarten: () => dienst!.entruempelnStarten(),

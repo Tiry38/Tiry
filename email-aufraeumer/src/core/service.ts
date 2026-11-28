@@ -73,6 +73,8 @@ export class Aufraeumer extends Ereignisse {
       if (neu.length) this.db.speichereEinstellungen({ schutzwoerter: [...e.schutzwoerter, ...neu] });
       this.db.set('schutzVelocenter', true);
     }
+    // Tirys Wunsch: alles bleibt im Posteingang (außer Werbung/Newsletter/Spam) – verschieben macht er selbst
+    if (!this.db.get('kein AutoEinordnen', false)) { this.db.speichereEinstellungen({ gelesenEinordnen: false }); this.db.set('kein AutoEinordnen', true); }
     if (!this.db.get('migrationLive', false)) {
       if (this.db.einstellungen().intervallSek === 60) this.db.speichereEinstellungen({ intervallSek: 5 });
       this.db.set('migrationLive', true);
