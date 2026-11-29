@@ -12,7 +12,7 @@ const INIT=`(()=>{
   // damit der Live-Hintergrund so läuft wie bei Kunden (Rechner ist nur langsamer; die Seiten-Uhr gleicht das aus).
   for(const P of [WebGLRenderingContext,window.WebGL2RenderingContext].filter(Boolean)){const g=P.prototype.getParameter;P.prototype.getParameter=function(x){if(x===0x9246)return 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)';if(x===0x9245)return 'Google Inc. (NVIDIA)';return g.call(this,x)}}
   window.__vmSW=1; // eingebauter Schalter der Seite: Laub-Verwandlung auch mit Software-Grafik (Aufnahme-Rechner ohne Grafikkarte)
-  if('${SEED}'){let a=${SEED||0}>>>0;Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+  if('${SEED}'){let a=${SEED||0}>>>0;Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};const R=Math.random;try{crypto.getRandomValues=function(arr){for(let i=0;i<arr.length;i++)arr[i]=Math.floor(R()*4294967296)>>>0;return arr}}catch(e){}}
   // Datum im Schild "Stand TT.MM.JJJJ" -> Aufnahmetag
   const fix=n=>{if(n.nodeType===3){const t=n.nodeValue;let u=t.replace(/(Stand\\s*)\\d{1,2}\\.\\d{1,2}\\.\\d{4}/,'$1${STAND}');
      if(u===t&&/^\\s*(Stand\\s*)?\\d{2}\\.\\d{2}\\.\\d{4}\\s*$/.test(t)&&n.parentElement&&/Stand/.test((n.parentElement.parentElement||n.parentElement).textContent))u=t.replace(/\\d{2}\\.\\d{2}\\.\\d{4}/,'${STAND}');

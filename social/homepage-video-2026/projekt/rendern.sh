@@ -4,8 +4,8 @@ set -e
 cd "$(dirname "$0")"
 OUT=..
 TMP=$(mktemp -d)
-npx remotion render src/index.ts ReelV3 "$TMP/reel-roh.mp4" --codec=h264 --crf=16 --log=error
-npx remotion render src/index.ts FeedV3 "$TMP/feed-roh.mp4" --codec=h264 --crf=16 --log=error
+npx remotion render src/index.ts ReelV4 "$TMP/reel-roh.mp4" --codec=h264 --crf=16 --log=error
+npx remotion render src/index.ts FeedV4 "$TMP/feed-roh.mp4" --codec=h264 --crf=16 --log=error
 # Lautheit auf -14 LUFS (zwei Durchgänge), Video unverändert kopieren
 norm(){ in=$1; out=$2
   J=$(ffmpeg -hide_banner -i "$in" -af loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json -f null - 2>&1 | sed -n '/^{/,/^}/p')

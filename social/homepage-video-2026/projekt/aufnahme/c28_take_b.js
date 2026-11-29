@@ -1,0 +1,34 @@
+// Fassung 4, Aufnahme B: Suche „F Adventure“ → XXL Adventure (bestellt, Lieferwoche) → E5 ZR F Adventure → Farbe Opal Green → Suche „Aera 872“ → Details → „Probefahrt per WhatsApp“ (kein „Kaufen“)
+const {open,rec,easeIO}=require('./cap');const fs=require('fs');const F=30;
+(async()=>{const c=await open({dpr:1.5,url:'https://www.velo-center.de/#lager'});const p=c.p;
+await p.evaluate(()=>{const i=document.querySelector('#lgQ');i.value='F Adventure';i.dispatchEvent(new Event('input',{bubbles:true}))});
+for(let i=0;i<40;i++)await c.step(1000/60);
+await p.evaluate(()=>scrollTo(0,560));for(let i=0;i<30;i++)await c.step(1000/60);
+const pos=fn=>p.evaluate(fn);
+const cards=()=>pos(()=>[...document.querySelectorAll('article.lgc')].filter(e=>e.offsetParent).map(a=>{const r=a.getBoundingClientRect();return [r.x+r.width*0.5,r.y+r.height*0.38,r.x+r.width*0.35,r.y+30]}));
+const k=await cards();
+const path=[];let M=[1300,700];
+const go=(t0,t1,x1,y1)=>{const last=path.length?path[path.length-1]:[0,0,M[0],M[1],M[0],M[1]];path.push([t0,t1,last[4],last[5],x1,y1]);};
+const at=s=>{let x=M[0],y=M[1];if(path.length){x=path[0][2];y=path[0][3];}for(const [t0,t1,x0,y0,x1,y1] of path){if(s<t0)break;const e=easeIO((s-t0)/(t1-t0));x=x0+(x1-x0)*e;y=y0+(y1-y0)*e;}return [x,y]};
+go(0.2,1.2,k[1][2],k[1][3]);go(1.6,2.4,k[0][0],k[0][1]);
+const done={},ev=[],log=[];const once=async(n,s,t,fn)=>{if(s>=t&&!done[n]){done[n]=1;await fn();ev.push([n,+s.toFixed(2)])}};
+let chip,zu,sq,k2,wa;
+await rec(c,'v4-b',15.2*F,async t=>{const s=t/F;
+  await once('klickKarte',s,2.6,async()=>{await p.mouse.click(k[0][0],k[0][1]);});
+  await once('plan1',s,3.2,async()=>{chip=await pos(()=>{const b=[...document.querySelectorAll('.lgm-info button')].find(e=>e.offsetParent&&/Opal Green/.test(e.textContent));if(!b)return null;const r=b.getBoundingClientRect();return [r.x+r.width*0.35,r.y+r.height/2]});if(chip)go(3.3,4.1,chip[0],chip[1]);});
+  await once('klickFarbe',s,4.3,async()=>{if(chip)await p.mouse.click(chip[0],chip[1]);});
+  await once('plan2',s,6.0,async()=>{zu=await pos(()=>{const b=[...document.querySelectorAll('button')].find(e=>e.offsetParent&&(/^[×✕x]$/.test(e.textContent.trim())||/schließen/i.test(e.getAttribute('aria-label')||'')));if(!b)return null;const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]});if(zu)go(6.0,6.6,zu[0],zu[1]);});
+  await once('klickZu',s,6.8,async()=>{if(zu)await p.mouse.click(zu[0],zu[1]);else await p.keyboard.press('Escape');});
+  await once('plan3',s,7.0,async()=>{sq=await pos(()=>{const r=document.querySelector('#lgQ').getBoundingClientRect();return [r.x+140,r.y+r.height/2]});go(7.0,7.5,sq[0],sq[1]);});
+  await once('klickSuche',s,7.6,async()=>{await p.mouse.click(sq[0],sq[1],{clickCount:3});});
+  await once('textAera',s,7.9,async()=>{await p.keyboard.insertText('Aera 872');});
+  await once('plan4',s,8.2,async()=>{const kk=await cards();k2=kk[0];go(8.3,9.0,k2[0],k2[1]);});
+  await once('klickKarte2',s,9.2,async()=>{await p.mouse.click(k2[0],k2[1]);});
+  if(s>=10.4&&s<12.2){await p.evaluate(v=>{const e=document.querySelector('.lgm-info');if(e){const b=[...e.querySelectorAll('button,a')].find(x=>/PROBEFAHRT PER WHATSAPP/i.test(x.textContent));const max=b?Math.min(e.scrollHeight-e.clientHeight,b.offsetTop-e.clientHeight+140):e.scrollHeight;e.scrollTop=max*v}},easeIO((s-10.4)/1.8));}
+  await once('plan5',s,12.3,async()=>{wa=await pos(()=>{const b=[...document.querySelectorAll('button,a')].find(e=>e.offsetParent&&/PROBEFAHRT PER WHATSAPP/i.test(e.textContent));if(!b)return null;const r=b.getBoundingClientRect();return [r.x+r.width*0.88,r.y+r.height*0.7]});if(wa)go(12.3,13.2,wa[0],wa[1]);});
+  const [x,y]=at(s);await p.mouse.move(x,y);
+  if(Number.isInteger(t))log.push([+x.toFixed(1),+y.toFixed(1)]);
+});
+fs.writeFileSync('../public/clips/v4-b-maus.json',JSON.stringify({maus:log,ev}));
+console.log('Ereignisse',JSON.stringify(ev));
+await c.b.close();})();
