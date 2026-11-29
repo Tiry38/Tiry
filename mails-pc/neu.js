@@ -1,6 +1,9 @@
 // „Was ist neu“ – wie bei SparRadar: nach jeder Aktualisierung einmal kurz zeigen, was sich geändert hat.
 // Pflege: Bei jeder Änderung, die Tiry merkt, oben einen Eintrag mit der nächsthöheren Nummer ergänzen (einfaches Deutsch).
 export const NEU = [
+    { nr: 11, datum: '29.11.2026', texte: [
+            'Mail-Design: Der See oben und „KONTAKT“ unten laufen jetzt fließend in den Hintergrund aus – keine sichtbare Bildkante mehr.',
+        ] },
     { nr: 10, datum: '29.11.2026', texte: [
             'Versand-Infos und Bestellungen bleiben im Posteingang – egal von welchem Versanddienst. Du verschiebst oder löschst sie selbst.',
             'Werbung kommt jetzt in den Papierkorb (wie Spam und Betrug). Dort liegt sie noch 30 Tage, falls du etwas zurückholen willst.',
