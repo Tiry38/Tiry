@@ -52,6 +52,12 @@ export interface Signale {
   phishingMerkmale: string[];
   replyToAndereDomain: boolean;
   historie: { anzahl: number; gelesen: number } | null; // öffnet Tiry diese Mails?
+  /** Über einen Massenversand-Dienst verschickt (Feedback-ID, X-CSA, Mailchimp/Sendgrid/… – auch ohne Abmelde-Header) */
+  massenversand?: boolean;
+  /** Werbe-/Umfrage-Wörter in Betreff oder Vorschau (z. B. „Punkte“, „Gutschein“, „Ihre Meinung zählt“) */
+  werbeWoerter?: string[];
+  /** Absender ist ein Freemail-Postfach (gmail, web.de, gmx …) – typisch für echte Menschen */
+  freemail?: boolean;
 }
 
 export interface Schutz {

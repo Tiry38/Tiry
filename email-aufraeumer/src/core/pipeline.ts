@@ -106,6 +106,15 @@ export function stufeSignale(mail: Mail, s: Signale): Entscheidung {
     const noreply = /^(no-?reply|noreply|donotreply|do-not-reply|notification|benachrichtigung|info|service)@/i.test(s.absender);
     return e('benachrichtigung', noreply ? 88 : 75, `Gmail-Kategorie „${s.kategorieLabel === 'forums' ? 'Foren' : 'Benachrichtigungen'}“${noreply ? ' von einer No-Reply-Adresse' : ''}.`);
   }
+  // Getarnte Werbung: persönliche Anrede, aber Werbe-/Umfrage-Wörter von einer Firmen-Adresse oder über einen Massenversand-Dienst
+  const ww = s.werbeWoerter ?? [];
+  if (!s.freemail && (s.massenversand || ww.length >= 1)) {
+    if (ww.length) {
+      const sich = 78 + Math.min(12, ww.length * 4) + (s.massenversand ? 6 : 0) + (nieGelesen ? 4 : 0) - (oftGelesen ? 25 : 0);
+      return e('werbung', sich, `Getarnte Werbung: ${ww.slice(0, 3).map((w) => `„${w}“`).join(', ')}${s.massenversand ? ', verschickt über einen Massenversand-Dienst' : ''} – auch wenn die Mail persönlich anredet.${leseHinweis}`);
+    }
+    return e('newsletter', oftGelesen ? 60 : 80, `Über einen Massenversand-Dienst verschickt (kein echter Einzelbrief).${leseHinweis}`);
+  }
   if (mail.labelIds.includes('IMPORTANT')) return e('wichtig', 75, 'Gmail stuft die Mail als wichtig ein, kein Verteiler.');
   return e('persoenlich', 60, 'Kein Verteiler-, Werbe- oder Spam-Merkmal – sieht nach persönlicher Mail aus.');
 }

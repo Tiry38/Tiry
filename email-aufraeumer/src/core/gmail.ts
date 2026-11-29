@@ -45,6 +45,8 @@ export interface GmailPort {
 export const METADATEN_HEADER = [
   'From', 'To', 'Cc', 'Bcc', 'Subject', 'Date', 'Reply-To', 'List-Unsubscribe', 'List-Unsubscribe-Post', 'Precedence',
   'Authentication-Results', 'List-Id',
+  // Spuren von Massenversand-Diensten (getarnte Werbung ohne Abmelde-Header erkennen)
+  'Feedback-ID', 'X-CSA-Complaints', 'X-Mailer', 'X-Campaign', 'X-Mailgun-Tag', 'X-SG-EID', 'X-MC-User', 'X-Mailjet-Campaign', 'List-Help',
 ];
 
 /** Quoten-Einheiten laut Gmail-API-Doku (pro Methode). */

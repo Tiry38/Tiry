@@ -105,6 +105,7 @@ export class Aufraeumer extends Ereignisse {
       // einmalig nach dem Update: alte Ordner-Regeln umstellen und verpasste neue Mails zurück in den Posteingang
       if (!this.ohneGmailRegeln && !this.db.einstellungen().trockenlauf) void this.ordnerFilterUmstellen().catch((e) => this.log(`Umstellen: ${(e as Error).message}`));
       void this.geschaeftZurueck().catch((e) => this.log(`Geschäftsmails zurückholen: ${(e as Error).message}`));
+      if (!this.ohneGmailRegeln) void this.werbungNachpruefen().catch((e) => this.log(`Nachprüfung: ${(e as Error).message}`));
     } catch (err) {
       this.setStatus('fehler', (err as Error).message);
     }
@@ -543,6 +544,29 @@ export class Aufraeumer extends Ereignisse {
       if (zurueck.length) { this.log(`${zurueck.length} neue Mails zurück in den Posteingang geholt.`); this.emit('postfach', { neu: zurueck.length }); }
     } catch (e) { this.log(`Zurückholen: ${(e as Error).message}`); }
     this.db.set('ordnerFilterV2', true);
+  }
+
+  /**
+   * Einmalig nach dem Update: Mails im Posteingang, die als „Persönlich“ galten, mit der neuen Erkennung für getarnte
+   * Werbung (Umfragen, Punkte-Programme, Massenversand) noch einmal prüfen. Was jetzt Werbung ist, wird wie Werbung behandelt.
+   */
+  async werbungNachpruefen(): Promise<number> {
+    if (this.db.get<boolean>('werbungNachpruefung1', false)) return 0;
+    const ids = await this.alleIds('in:inbox -is:starred', 20000);
+    const katVon = (id: string) => (this.db.db.prepare('SELECT kategorie FROM protokoll WHERE mail_id = ? ORDER BY id DESC LIMIT 1').get(id) as any)?.kategorie;
+    const kandidaten = ids.filter((id) => katVon(id) === 'persoenlich' || !this.db.istVerarbeitet(id));
+    let neu = 0;
+    for (let i = 0; i < kandidaten.length; i += 100) {
+      for (const m of await this.gmail.holeMetadaten(kandidaten.slice(i, i + 100))) {
+        this.db.vergiss(m.id);
+        await this.verarbeite(m, 'nachpruefung');
+        const k = katVon(m.id);
+        if (k === 'werbung' || k === 'newsletter') neu++;
+      }
+    }
+    this.db.set('werbungNachpruefung1', true);
+    if (neu) { this.log(`Nachprüfung: ${neu} getarnte Werbe-Mails im Posteingang erkannt und weggeräumt.`); this.emit('postfach', { neu: 0 }); }
+    return neu;
   }
 
   /** Einmalig: Mails vom eigenen Geschäft (velo-center.de) der letzten 7 Tage, die weggeräumt wurden, zurück in den Posteingang. */

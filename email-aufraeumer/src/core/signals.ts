@@ -20,6 +20,23 @@ const DRINGLICH = [
   'account suspended', 'unusual activity', 'paket konnte nicht zugestellt', 'zollgebühr', 'gewonnen', 'passwort läuft ab',
 ];
 
+/** Werbung, Umfragen, Punkte-Programme – auch wenn sie persönlich anreden („Hallo Kevin …“). */
+const WERBUNG_STARK = [
+  'punkte', 'extrapunkte', 'prämie', 'praemie', 'gutschein', 'rabatt', 'umfrage', 'meinung zählt', 'ihre meinung', 'deine meinung',
+  'gewinnspiel', 'cashback', 'black friday', 'cyber monday', 'sale', 'jetzt sichern', 'nur heute', 'nur noch heute', 'gratis',
+  'sonderangebot', 'aktionscode', 'rabattcode', 'gutscheincode', 'teilnehmen und', 'jetzt teilnehmen', 'belohnung', 'vorteilspreis',
+];
+const WERBUNG_SCHWACH = ['angebot', 'newsletter', 'neuheiten', 'entdecke', 'entdecken sie', 'exklusiv', 'bonus', 'deal', 'verdienen', 'gewinnen', 'kostenlos', '%'];
+const FREEMAIL = /^(gmail|googlemail|web|gmx|t-online|outlook|hotmail|live|yahoo|icloud|me|freenet|posteo|mail|aol|arcor|online|vodafone|1und1|magenta)\./i;
+
+export function werbeWoerter(text: string): { stark: string[]; schwach: string[] } {
+  const t = text.toLowerCase();
+  // kurze Wörter nur als ganzes Wort („sale“ nicht in „Salesforce“), längere auch mit Endung („Gutscheine“)
+  const wort = (w: string) => (w === '%' ? /\d\s?%/.test(t)
+    : new RegExp(`(^|[^a-zäöüß])${w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}${w.length <= 6 ? '(?![a-zäöüß])' : ''}`, 'i').test(t));
+  return { stark: WERBUNG_STARK.filter(wort), schwach: WERBUNG_SCHWACH.filter(wort) };
+}
+
 export function dringlichkeit(text: string): string[] {
   const t = text.toLowerCase();
   return DRINGLICH.filter((w) => t.includes(w));
@@ -60,7 +77,14 @@ export function ermittleSignale(mail: Mail, historie: { anzahl: number; gelesen:
   const replyTo = h['reply-to'] ? parseAdresse(h['reply-to']) : null;
   const replyToAndereDomain = !!replyTo && !!replyTo.domain && basisDomain(replyTo.domain) !== basisDomain(von.domain);
 
+  const massenversand = !!(h['feedback-id'] || h['x-csa-complaints'] || h['x-campaign'] || h['x-mailgun-tag'] || h['x-sg-eid'] || h['x-mc-user'] || h['x-mailjet-campaign'] || h['list-help']
+    || /mailchimp|sendgrid|mailjet|rapidmail|cleverreach|brevo|sendinblue|newsletter2go|klaviyo|salesforce|exacttarget|emarsys|inxmail|optivo|episerver|mailingwork|acoustic|selligent|braze/i.test(h['x-mailer'] ?? '')
+    || /^(newsletter|news|marketing|mailing|angebote|aktion|promo|umfrage|survey|panel|info-?mail)[@.+-]/i.test(von.adresse));
+  const ww = werbeWoerter(`${h['subject'] ?? ''} ${mail.snippet}`);
   return {
+    massenversand,
+    werbeWoerter: [...ww.stark, ...(massenversand || ww.stark.length ? ww.schwach : [])],
+    freemail: FREEMAIL.test(von.domain),
     absender: von.adresse,
     domain: von.domain,
     anzeigename: von.name,
