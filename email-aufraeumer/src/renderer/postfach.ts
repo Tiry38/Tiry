@@ -721,7 +721,7 @@ export class PostfachUI {
     const status = el.querySelector('#tm-status')!;
     (window as any).__sendeStatus = (t: string) => { status.textContent = t; };
     el.querySelector('[data-test]')!.addEventListener('click', async (ev) => {
-      const b = ev.currentTarget as HTMLButtonElement; b.disabled = true; status.textContent = 'Test wird gesendet …';
+      const b = ev.currentTarget as HTMLButtonElement; b.disabled = true; status.textContent = persoenlich ? 'Test wird hochgeladen …' : 'Bilder werden vorbereitet …';
       try {
         const an = await this.api.rufe('pfTestMail', { betreff: feld('betreff').value, text: text.value, anhaenge: anhaenge.filter((a) => !a.gross), gestaltet, persoenlich });
         status.textContent = `Test ist unterwegs an ${an} – schau gleich in deinen Posteingang.`;

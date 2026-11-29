@@ -36,7 +36,7 @@ function alsUrl(c: HTMLCanvasElement, typ: 'image/jpeg' | 'image/png'): Promise<
   return new Promise((ok, fehler) => c.toBlob((b) => {
     if (!b) { fehler(new Error('Bild konnte nicht erzeugt werden')); return; }
     const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => fehler(r.error); r.readAsDataURL(b);
-  }, typ, 0.9));
+  }, typ, 0.86));
 }
 function leinwand(w: number, h: number) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -177,7 +177,10 @@ async function knopfbild(_basis: string, art: 'anruf' | 'whatsapp'): Promise<str
   const px = x.getImageData(0, 0, W, H);
   for (let i = 3; i < px.data.length; i += 4) if (px.data[i] < 10) px.data[i] = 0;
   x.putImageData(px, 0, 0);
-  return alsUrl(c, 'image/png');
+  // doppelte statt vierfache Auflösung (540 × 150 für 270 × 75 Anzeige) – scharf, aber ~4× kleiner
+  const halb = leinwand(W / 2, H / 2);
+  halb.x.imageSmoothingQuality = 'high'; halb.x.drawImage(c, 0, 0, W / 2, H / 2);
+  return alsUrl(halb.c, 'image/png');
 }
 
 /** Alle Bilder für eine Mail. basis = Pfad, unter dem „post/…“ und „fonts/…“ liegen (PC: '', Handy: './'). */

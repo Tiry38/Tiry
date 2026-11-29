@@ -67,7 +67,18 @@ const FARBE = /#[0-9a-f]{3,8}\b|rgba?\([^)]*\)|\b[a-z]+\b/gi;
 const tausche = (wert: string, f: (t: string) => string) => wert.replace(FARBE, (t) => (t.startsWith('#') || /^rgb/i.test(t) || NAMEN[t.toLowerCase()] ? f(t) : t));
 
 /** Rechnet alle Farben der Mail (style-Attribute, <style>-Blöcke, bgcolor/color-Attribute) auf dunkel um. */
+/** Ist die Mail schon dunkel gestaltet (eigenes dunkles Farbschema oder dunkler Grund)? Dann nichts umfärben. */
+export function schonDunkel(html: string): boolean {
+  if (/<meta[^>]+(color-scheme|supported-color-schemes)[^>]+content=["']?\s*dark\b/i.test(html)) return true;
+  // erster Hintergrund im <body> bzw. der äußersten Tabelle
+  const koerper = html.slice(Math.max(0, html.search(/<body/i)));
+  const m = /(?:bgcolor\s*=\s*["']?|background(?:-color)?\s*:\s*)(#[0-9a-f]{3,8}|rgba?\([^)]*\)|[a-z]+)/i.exec(koerper.slice(0, 4000));
+  const f = m ? lies(m[1]) : null;
+  return !!f && f.a > 0.5 && helligkeit(f.rgb) < 0.2;
+}
+
 export function dunkelMarkieren(html: string): string {
+  if (schonDunkel(html)) return html; // dunkel gestaltete Mails (z. B. eigene aus Tiry's Mails) bleiben genau wie gedacht
   // CSS-Angaben (in style="…" und in <style>-Blöcken)
   html = html.replace(/([;{"'\s])(background-color|background|color|border(?:-(?:top|right|bottom|left))?(?:-color)?|outline(?:-color)?)(\s*:\s*)([^;}"'<>]+)/gi,
     (_g, vor: string, eig: string, dp: string, wert: string) => `${vor}${eig}${dp}${tausche(wert, eig.toLowerCase() === 'color' ? schrift : flaeche)}`);

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { dunkelMarkieren } from '../src/core/dunkel';
+import { dunkelMarkieren, schonDunkel } from '../src/core/dunkel';
+import { vorlageHtml } from '../src/core/vorlage';
 
 describe('Dunkle Mail-Anzeige', () => {
   it('macht helle Flächen dunkel und dunkle Schrift hell', () => {
@@ -16,5 +17,16 @@ describe('Dunkle Mail-Anzeige', () => {
   });
   it('fasst normalen Text nicht an', () => {
     expect(dunkelMarkieren('<p>Die Farbe red ist schön</p>')).toBe('<p>Die Farbe red ist schön</p>');
+  });
+  it('lässt dunkel gestaltete Mails unverändert (keine graubraunen Flächen)', () => {
+    const eigen = '<html><head><meta name="color-scheme" content="dark"></head><body style="background:#07090c"><table bgcolor="#0b0e12"><tr><td style="color:#c3c8d0">x</td></tr></table></body></html>';
+    expect(dunkelMarkieren(eigen)).toBe(eigen);
+    const dunkelGrund = '<body><table bgcolor="#111111"><tr><td style="background:#0b0e12;color:#ddd">x</td></tr></table></body>';
+    expect(dunkelMarkieren(dunkelGrund)).toBe(dunkelGrund);
+  });
+  it('eigene Mails aus Tiry\'s Mails werden 1:1 angezeigt', () => {
+    const mail = vorlageHtml({ betreff: 'Grillparty', text: 'Jungs,\n\nfreut euch auf Montag.', vonName: 'Tiry', signatur: { name: 'Max Muster', mobil: '0170 1234567' } });
+    expect(schonDunkel(mail)).toBe(true);
+    expect(dunkelMarkieren(mail)).toBe(mail);
   });
 });

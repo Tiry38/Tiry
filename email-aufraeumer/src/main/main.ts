@@ -15,7 +15,7 @@ import { textZuHtml } from '../core/mime';
 import { grosseDateiHochladen, DRIVE_SCOPE } from './drive';
 import { vorlageHtml } from '../core/vorlage';
 import { starteUpdater } from './update';
-import { dunkelCss, dunkelMarkieren } from '../core/dunkel';
+import { dunkelCss, dunkelMarkieren, schonDunkel } from '../core/dunkel';
 /** Live-Vorschau der gestalteten Mail beim Schreiben. */
 let vorschauHtml = '';
 
@@ -177,7 +177,7 @@ function mailDokument(id: string, bilder: boolean, sperre: boolean): string {
   if (sperre) html = html.replace(/\shref\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, ' data-gesperrt="1"');
   const csp = `default-src 'none'; style-src 'unsafe-inline' data:; font-src data:; img-src data: tmail:${bilder ? ' https: http:' : ''}; media-src 'none'; frame-src 'none'; form-action 'none'`;
   return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><base target="_blank">
-<style>html{background:#fff;color:#16181c}body{margin:22px 26px;font:15px/1.55 system-ui,'Segoe UI',sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}a{color:#0b57d0}[data-gesperrt]{color:#888;text-decoration:line-through;pointer-events:none}${dunkelCss()}</style></head><body>${dunkelMarkieren(html)}</body></html>`;
+<style>html{background:#fff;color:#16181c}body{margin:22px 26px;font:15px/1.55 system-ui,'Segoe UI',sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}a{color:#0b57d0}[data-gesperrt]{color:#888;text-decoration:line-through;pointer-events:none}${schonDunkel(html) ? "html,body{background:#07090c!important;margin:0!important;padding:0!important}" : dunkelCss()}</style></head><body>${dunkelMarkieren(html)}</body></html>`;
 }
 
 const API: Record<string, Fn> = {

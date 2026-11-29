@@ -1,6 +1,6 @@
 import { mailBilder, dataZuBytes } from '../src/renderer/mailBilder';
 // Tiry's Mails – Handy-App. Gleicher Kern wie am PC (src/core), Gmail direkt über das Netz.
-import { dunkelCss, dunkelMarkieren } from '../src/core/dunkel';
+import { dunkelCss, dunkelMarkieren, schonDunkel } from '../src/core/dunkel';
 import { Postfach, type Ordner, type Zeile, type Lesen } from '../src/core/postfach';
 import type { GmailPort } from '../src/core/gmail';
 import { KATEGORIE_NAME, type Kategorie } from '../src/core/types';
@@ -734,7 +734,7 @@ async function mailZeigen(f: HTMLIFrameElement, m: Lesen) {
   if (m.kategorie === 'phishing') html = html.replace(/\shref\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, ' data-gesperrt="1"');
   const csp = `default-src 'none'; style-src 'unsafe-inline'; img-src ${sperre ? 'data:' : 'https: http: data: blob:'}; font-src data:`;
   f.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="viewport" content="width=device-width">
-    <base target="_blank"><style>html,body{margin:0;padding:0;background:#fff;color:#1d1a17}body{padding:14px;font:16px/1.5 -apple-system,system-ui,sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}pre{white-space:pre-wrap}${dunkelCss()}</style></head><body>${dunkelMarkieren(html)}</body></html>`;
+    <base target="_blank"><style>html,body{margin:0;padding:0;background:#fff;color:#1d1a17}body{padding:14px;font:16px/1.5 -apple-system,system-ui,sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}pre{white-space:pre-wrap}${schonDunkel(html) ? "html,body{background:#07090c!important;margin:0!important;padding:0!important}" : dunkelCss()}</style></head><body>${dunkelMarkieren(html)}</body></html>`;
   const anpassen = () => {
     const d = f.contentDocument; if (!d?.body) return;
     const breit = d.documentElement.scrollWidth, platz = f.clientWidth;
