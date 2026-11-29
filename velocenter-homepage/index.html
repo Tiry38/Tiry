@@ -5615,7 +5615,8 @@ Object.assign(ADM_ICO,AI);
 ADM_TAB.seite=['Lager-Texte','Hinweis und Stand über dem Bestand'];
 Object.assign(ADM_TAB,{analyse:['Analyse','Besucher, Klicks und Anfragen der Homepage'],zeiten:['Öffnungszeiten','Zeiten, Betriebsferien und Sonderzeiten'],meldung:['Hinweise & Aktionen','Hinweis auf der Startseite und Saison-Aktionen'],
  protokoll:['Protokoll','Wer hat wann was geändert'],hilfe:['Hilfe','So änderst du selbst etwas – Schritt für Schritt']});
-const ADM_GRP=[['Überblick',['dash','analyse']],['Räder',['raeder','fotos','angebote','neu','import']],['Homepage',['zeiten','meldung','seite','bewertungen']],['Hilfe & Verlauf',['hilfe','protokoll','livegang']]];
+const ADM_GRP=[['Überblick',['dash','analyse']],['Räder',['raeder','fotos','angebote','neu','import']],['Homepage',['zeiten','meldung','seite','bewertungen']],['Hilfe & Verlauf',['hilfe','protokoll']]];
+/* Livegang-Reiter entfernt (Tiry 29.11.2026: alles erledigt). „site/livegang“ bleibt – die Anmeldung prüft damit die Admin-Rechte. */delete ADM_TAB.livegang;
 const admI=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ADM_ICO[k]||AI[k]||'')+'</svg>';
 ADM.prot={items:[]};
 /* Wer ist angemeldet? (Firebase: Name vor dem @) */
