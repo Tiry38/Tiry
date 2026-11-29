@@ -1,6 +1,9 @@
 // „Was ist neu“ – wie bei SparRadar: nach jeder Aktualisierung einmal kurz zeigen, was sich geändert hat.
 // Pflege: Bei jeder Änderung, die Tiry merkt, oben einen Eintrag mit der nächsthöheren Nummer ergänzen (einfaches Deutsch).
 export const NEU = [
+    { nr: 5, datum: '29.11.2026', texte: [
+            '„Alles einordnen“ ist viel schneller: Absender, die das Programm schon kennt, werden sofort einsortiert, ohne Google einzeln zu fragen.',
+        ] },
     { nr: 4, datum: '29.11.2026', texte: [
             '„Alle wie vorgeschlagen“ in „Du entscheidest“ funktioniert jetzt.',
         ] },
