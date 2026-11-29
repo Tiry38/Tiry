@@ -612,14 +612,15 @@ export class PostfachUI {
           <label class="tm-b-titelfeld"><span class="unsichtbar">Betreff</span><textarea name="betreff" class="tm-b-titel" rows="1" placeholder="Betreff">${h(v.betreff ?? '')}</textarea></label>
           <label class="tm-b-textfeld"><span class="unsichtbar">Text</span><textarea name="text" class="tm-b-text" placeholder="Schreib einfach los …">${h(v.text ?? '')}</textarea></label>
           <ul class="tm-anhaenge" id="tm-anh"></ul>
-          <img class="tm-b-logo tm-design" id="tm-sigbild" src="post/wasser.jpg" alt="" width="600" height="190">
+          <img class="tm-b-logo tm-design" id="tm-sigbild" src="post/kontakt.jpg" alt="Kontakt" width="600" height="190">
           <div class="tm-b-sig">
+            <input data-sig="name" class="tm-sig-name" placeholder="Vor- und Nachname" aria-label="Name">
             <p class="tm-sig-adresse"><input data-sig="strasse" placeholder="Straße und Hausnummer" aria-label="Straße"><span>,</span><input data-sig="plz" placeholder="PLZ" aria-label="Postleitzahl" inputmode="numeric"><input data-sig="ort" placeholder="Wohnort" aria-label="Wohnort"></p>
             <input data-sig="mobil" class="tm-sig-nummer" placeholder="Handynummer" aria-label="Handynummer" inputmode="tel">
             <div class="tm-sig-knoepfe"><img id="tm-ico-anruf" alt="Anrufen" width="270" height="75"><img id="tm-ico-wa" alt="WhatsApp" width="270" height="75"></div>
             <div class="tm-sig-fuss"><small>Gesendet mit Tiry&#8217;s Mails</small>${SPEK}</div>
           </div>
-          <p class="tm-sig-hinweis" id="tm-sig-hinweis"><label>Dein Name <input data-sig="name" placeholder="Vor- und Nachname" aria-label="Name"></label><span>Er leuchtet oben und unten in der Mail. Alles hier wird sofort gespeichert und hängt an jeder Mail.</span></p>
+          <p class="tm-sig-hinweis" id="tm-sig-hinweis">Deine Signatur hängt an jeder Mail. Name, Anschrift und Nummer hier direkt ändern – wird sofort gespeichert. Name und Ort stehen auch oben im Bild.</p>
           <div class="tm-b-spektrum tm-design"><i></i><i></i><i></i><i></i><i></i></div>
         </article>
       </div>
@@ -668,7 +669,6 @@ export class PostfachUI {
         try {
           persoenlich = await mailBilder('', { name: wert('name'), ort: wert('ort'), datum: new Date() });
           (el.querySelector('#tm-kopfbild') as HTMLImageElement).src = persoenlich.kopf;
-          (el.querySelector('#tm-sigbild') as HTMLImageElement).src = persoenlich.signatur;
           (el.querySelector('#tm-ico-anruf') as HTMLImageElement).src = persoenlich.anruf;
           (el.querySelector('#tm-ico-wa') as HTMLImageElement).src = persoenlich.whatsapp;
         } catch { /* feste Bilder bleiben */ }

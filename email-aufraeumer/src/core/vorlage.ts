@@ -210,7 +210,7 @@ export function vorlageHtml(d: VorlageDaten): string {
 
   <!-- Signatur: Name als Leuchtschrift über dem Wasser, darunter Anschrift, Nummer und Knöpfe -->
   <tr><td bgcolor="${GRUND}" style="background:${GRUND};font-size:0;line-height:0;padding-top:12px">
-    <img src="${d.bilder?.logo ?? LOGOBILD}" width="600" height="190" alt="${esc(absender)}" style="display:block;width:100%;max-width:600px;height:auto;border:0;color:${HELL};font:300 40px/190px ${SANS}">
+    <img src="${d.bilder?.logo ?? LOGOBILD}" width="600" height="190" alt="Kontakt" style="display:block;width:100%;max-width:600px;height:auto;border:0;color:${HELL};font:300 40px/190px ${SANS}">
   </td></tr>
   <tr><td class="tm-rand" style="padding:4px 32px 34px">${signaturBlock(d)}</td></tr>
 

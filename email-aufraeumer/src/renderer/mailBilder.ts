@@ -2,7 +2,7 @@
 // (Name, Ort, Datum stehen so nie im öffentlichen Code):
 //  • Kopfbild: der nächtliche See mit den Lichtsäulen, darüber wie auf einem Kinoplakat Name, Spektrum-Haarlinie,
 //    Ort und das Datum als große, leichte Tageszahl
-//  • Signatur: der Name als Neon-Leuchtschrift (Quicksand) über dem Wasser, mit Spiegelbild in den Wellen
+//  • Signatur: Leuchtschrift „KONTAKT“ über dem Wasser (fertiges Bild)
 //  • Knöpfe „Anrufen“ und „WhatsApp“ als Licht auf dem Wasser (Leuchtröhren-Symbol + Wort, mit Spiegelbild)
 // Alles in 4-facher Auflösung (2400 px breit, angezeigt mit 600 px) – scharf auf jedem Bildschirm.
 // Läuft im PC-Programm und in der Handy-App (beide Chromium).
@@ -115,48 +115,12 @@ function raender(x: CanvasRenderingContext2D, W: number, H: number, oben: number
   if (seite) { x.fillStyle = g(0, 0, seite, 0); x.fillRect(0, 0, seite, H); x.fillStyle = g(W, 0, W - seite, 0); x.fillRect(W - seite, 0, seite, H); }
 }
 
-/** Signatur: Name als Neon-Leuchtschrift über dem Nachtwasser, mit Spiegelbild in den Wellen. */
-async function signaturbild(basis: string, d: MailBildDaten): Promise<string> {
-  const wasser = await bild(`${basis}post/wasser.jpg`);
-  const W = 2400, H = 760, HORIZONT = Math.round(H * 0.66), L = 128;
-  const text = d.name || 'Tiry';
-  // Schriftgröße so, dass der Name sicher passt
-  const mess = leinwand(10, 10).x;
-  let groesse = 250;
-  const setze = (ctx: CanvasRenderingContext2D & { letterSpacing: string }, g: number) => { ctx.font = `300 ${g}px ${SCHRIFT}`; ctx.letterSpacing = `${Math.round(g * 0.08)}px`; };
-  setze(mess, groesse);
-  const breite = mess.measureText(text).width;
-  if (breite > W - 2 * L) { groesse = Math.floor(groesse * (W - 2 * L) / breite); setze(mess, groesse); }
-  const textB = mess.measureText(text).width;
-  const grund = HORIZONT + Math.round(groesse * 0.1);   // hier steht die Schrift auf dem Wasser
-  // tiefster Punkt der Schrift (Unterlängen von g, j, p, y) liegt genau auf dem Wasser – nichts wird abgeschnitten
-  const zeile = grund - Math.ceil(mess.measureText(text).actualBoundingBoxDescent);
-
-  // Röhre: Schrift in Spektrum-Farben, gleichmäßig verdünnt (wie gebogenes Neonglas)
-  const roehre = leinwand(W, H);
-  setze(roehre.x, groesse);
-  const verlauf = roehre.x.createLinearGradient(L, 0, L + textB, 0);
-  SPEKTRUM.forEach((f, i) => verlauf.addColorStop(i / (SPEKTRUM.length - 1), f));
-  roehre.x.fillStyle = verlauf; roehre.x.textBaseline = 'alphabetic';
-  roehre.x.fillText(text, L, zeile);
-  roehre.x.globalCompositeOperation = 'destination-out';
-  roehre.x.lineWidth = groesse * 0.006; roehre.x.lineJoin = 'round'; roehre.x.strokeStyle = '#000';
-  roehre.x.strokeText(text, L, zeile);
-  // heller Kern
-  const kern = leinwand(W, H);
-  kern.x.drawImage(roehre.c, 0, 0);
-  kern.x.globalCompositeOperation = 'destination-out';
-  kern.x.lineWidth = groesse * 0.05; kern.x.lineJoin = 'round';
-  setze(kern.x, groesse); kern.x.strokeText(text, L, zeile);
-  kern.x.globalCompositeOperation = 'source-atop'; kern.x.fillStyle = 'rgba(255,250,240,.22)'; kern.x.fillRect(0, 0, W, H);
-
-  await pause();
-  const licht = leuchten(roehre.c, kern.c, W, H);
-  await pause();
-  const { c, x } = leinwand(W, H);
-  x.drawImage(wasser, 0, 0, W, H);
-  await aufsWasser(x, licht, grund, W, H);
-  raender(x, W, H, 70, 120, 0);
+/** Signatur: die fertige Leuchtschrift „KONTAKT“ über dem Wasser (physikalisch gerendert, liegt im Programm). */
+async function signaturbild(basis: string): Promise<string> {
+  // als Bild laden (das PC-Programm erlaubt aus Sicherheitsgründen keine Netzabrufe) und unverändert übernehmen
+  const b = await bild(`${basis}post/kontakt.jpg`);
+  const { c, x } = leinwand(b.naturalWidth, b.naturalHeight);
+  x.drawImage(b, 0, 0);
   return alsUrl(c, 'image/jpeg');
 }
 
@@ -217,7 +181,7 @@ async function erzeugen(basis: string, d: MailBildDaten): Promise<MailBilder> {
   await schriftLaden(basis);
   // nacheinander mit Pausen – die Oberfläche bleibt auch auf schwachen PCs bedienbar
   const kopf = await kopfbild(basis, d); await pause();
-  const signatur = await signaturbild(basis, d); await pause();
+  const signatur = await signaturbild(basis); await pause();
   const anruf = await knopfbild(basis, 'anruf'); await pause();
   const whatsapp = await knopfbild(basis, 'whatsapp');
   return { kopf, signatur, anruf, whatsapp };
