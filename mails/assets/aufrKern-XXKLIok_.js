@@ -1,1 +1,0 @@
-export{t as handyKern}from"./aufrKern-D_LPQ60e.js";
