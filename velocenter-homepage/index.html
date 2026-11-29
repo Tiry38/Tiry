@@ -1606,6 +1606,7 @@ button.akpi{cursor:pointer;transition:transform .2s,box-shadow .2s}button.akpi:h
 .alive+.adm-x{margin-left:0}
 .adm-main{background:radial-gradient(70% 50% at 100% 0%,rgba(200,16,46,.07),transparent 60%),radial-gradient(60% 40% at 0% 100%,rgba(184,115,51,.08),transparent 60%),linear-gradient(170deg,#FBF8F3,#F2EBE1)}
 .acard{border-radius:22px;box-shadow:0 18px 40px -34px rgba(27,30,37,.55)}
+.tmrow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid rgba(27,30,37,.08)}.tmrow:first-of-type{border-top:0}.tmgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:16px;align-items:start}.tmgrid>div{display:flex;flex-direction:column;gap:16px;min-width:0}@media(max-width:900px){.tmgrid{grid-template-columns:minmax(0,1fr)}}.tmrow .av{width:40px;height:40px;flex:none;border-radius:50%;display:grid;place-items:center;font:800 17px/1 var(--display);color:#fff;background:linear-gradient(140deg,var(--a1,#FF5A6E),var(--a2,#B87333))}.tmn{display:flex;flex-direction:column;gap:3px;flex:1;min-width:150px}.tmn b{font:700 15px/1.2 var(--display);color:var(--ink)}.tmn small{font:500 12.5px/1.3 var(--display);color:var(--mut)}.tms{font:600 12.5px/1.3 var(--display);padding:6px 11px;border-radius:999px}.tms.ok{background:#E3F4EC;color:#05603F}.tms.no{background:#FBEAEC;color:#9B0C24}.tmrow.me .tmn b{color:#C8102E}.tmrow button{min-height:44px;padding:0 16px;border-radius:999px;border:1px solid rgba(27,30,37,.16);background:#fff;font:700 13px/1 var(--display);cursor:pointer}.tmrow .tmok{background:#C8102E;border-color:#C8102E;color:#fff}.tmrow .tmx{color:#9B0C24}.tmrow button:disabled{opacity:.5}.tmol{margin:0 0 12px;padding-left:20px;display:flex;flex-direction:column;gap:8px;font:500 14px/1.45 var(--display);color:var(--ink)}.tmol a{color:#C8102E;font-weight:700}#adm code{font:600 13px/1 ui-monospace,monospace;background:rgba(27,30,37,.06);padding:2px 6px;border-radius:5px}
 .akpi{border-radius:20px}
 /* Schalter */
 .asw{display:inline-flex!important;flex-direction:row!important;align-items:center;gap:10px!important;cursor:pointer;font:700 13.5px/1 var(--display)!important;color:var(--ink)!important;min-height:36px}
@@ -5226,7 +5227,7 @@ $('#adm').addEventListener('submit',async e=>{e.preventDefault();if(e.target.id=
 addEventListener('keydown',e=>{if(e.key!=='Escape'||$('#adm').hidden)return;if(!$('#admDr').hidden){admDrClose();if(ADM.tab==='neu'){ADM.tab='raeder';admRender()}}else admClose()});
 document.addEventListener('submit',async e=>{if(e.target.id!=='admPwF')return;e.preventDefault();const u=$('#admU'),i=$('#admPw'),g=$('#admGo'),er=$('#admPwE');if(!i||g.disabled)return;
  if(!u.value.trim()||!i.value){er.textContent='Bitte Benutzer und Passwort eingeben.';return}g.disabled=true;er.textContent='';
- try{await FB.auth.signInWithEmailAndPassword(admMail(u.value),i.value);if(await admFbOk()){admIn();return}await FB.auth.signOut();er.textContent='Dieses Konto hat keinen Admin-Zugang.'}
+ try{await FB.auth.signInWithEmailAndPassword(admMail(u.value),i.value);if(await admFbOk()){admIn();return}await FB.auth.signOut();er.textContent='Dieses Konto ist noch nicht freigeschaltet. Ein Admin sieht deine Anfrage unter „Benutzer“.'}
  catch(x){const c=(x&&x.code)||'';er.textContent=c==='auth/too-many-requests'?'Zu viele Versuche. Bitte in einigen Minuten nochmal.':c==='auth/network-request-failed'?'Keine Verbindung. Bitte Internet prüfen.':'Benutzer oder Passwort falsch.'}
  g.disabled=false;i.value='';i.focus()});
 (()=>{let n=0,t0=0;const c=$('.legalbar span');if(c)c.addEventListener('click',()=>{const t=Date.now();n=t-t0<600?n+1:1;t0=t;if(n>=5){n=0;admOpen()}})})();
@@ -5865,6 +5866,75 @@ $('#adm').addEventListener('submit',async e=>{const F=e.target;
 
 /* ===================== Claude (KI) im Admin (13.11.2026): Wunsch schreiben → Claude ändert die Homepage → live ===================== */
 const CL={L:null,gh:undefined,un:null,err:'',set:false,iv:0,busy:false};
+/* ---------- Benutzer (Tiry 29.11.2026): Konten direkt im Admin anlegen, freischalten, sperren, eigenes Passwort ändern.
+   Sicherheit: Admin ist nur, wer in „team/<uid>“ steht – das schreibt nur ein Admin (Regel in firebase/firestore.rules).
+   Wer sich selbst ein Konto anlegt, hat keine Rechte; er landet höchstens als Anfrage in „antrag/<uid>“. Keine Passwörter im Code oder in der Datenbank. */
+AI.team='<circle cx="9" cy="8" r="3.2"/><path d="M3 20a6 6 0 0 1 12 0"/><circle cx="17" cy="9" r="2.6"/><path d="M15.5 14.2A5 5 0 0 1 21 19"/>';ADM_ICO.team=AI.team;
+ADM_TAB.team=['Benutzer','Konten anlegen, freischalten und sperren'];
+ADM_GRP[3][1].unshift('team');
+const TM={L:null,A:[],un:0,busy:0};
+const tmName=s=>String(s||'').trim().toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z0-9._-]/g,'');
+const tmCap=n=>n?n.charAt(0).toUpperCase()+n.slice(1):'';
+/* Anmeldung: erster Start legt Kevins Freischaltung selbst an (Regel erlaubt das nur für kevin@); alle anderen stellen eine Anfrage */
+{const ok0=admFbOk;admFbOk=async function(){if(await ok0())return true;const u=FB.auth&&FB.auth.currentUser;if(!u||!FB.db)return false;
+ if(u.email==='kevin@'+ADM_DOM){try{await FB.db.doc('team/'+u.uid).set({name:'kevin',rolle:'Admin',ts:Date.now(),von:'Start'});if(await ok0())return true}catch(_){}}
+ try{await FB.db.doc('antrag/'+u.uid).set({mail:u.email,ts:Date.now()})}catch(_){}return false}}
+function tmWatch(){if(!FBC||!ADM.db||TM.un)return;TM.un=1;
+ ADM.db.collection('team').onSnapshot(q=>{TM.L=q.docs.map(d=>Object.assign({uid:d.id},d.data()));if(ADM.tab==='team'&&!ADM.dirty)admRender()},()=>{TM.L=TM.L||[]});
+ ADM.db.collection('antrag').onSnapshot(q=>{TM.A=q.docs.map(d=>Object.assign({uid:d.id},d.data()));if(ADM.tab==='team'&&!ADM.dirty)admRender()},()=>{});
+ const u=FB.auth&&FB.auth.currentUser;if(u){const dv=/iPad|Tablet/i.test(navigator.userAgent)?'Tablet':/Mobi|Android/i.test(navigator.userAgent)?'Handy':'PC';
+  ADM.db.doc('team/'+u.uid).set({seen:Date.now(),dev:dv},{merge:true}).catch(()=>{})}}
+{const i0=admIn;admIn=function(){i0();tmWatch()}}
+function admTeam(b){
+ if(!FBC){b.innerHTML='<section class="acard"><h4>Benutzer</h4><p class="admnote">Die Benutzer-Verwaltung gibt es nur auf der echten Homepage (www.velo-center.de/#admin).</p></section>';return}
+ tmWatch();const me=FB.auth&&FB.auth.currentUser,myUid=me&&me.uid,L=(TM.L||[]).slice().sort((a,b)=>(a.uid===myUid?-1:b.uid===myUid?1:String(a.name).localeCompare(String(b.name))));
+ const row=x=>{const n=tmCap(x.name||String(x.mail||'').split('@')[0]),self=x.uid===myUid;
+  return '<div class="tmrow'+(self?' me':'')+'"><span class="av" style="'+avCol(n)+'">'+esc(n.charAt(0))+'</span><span class="tmn"><b>'+esc(n)+(self?' (du)':'')+'</b><small>'+esc(x.rolle||'Team')+' · Benutzer: <code>'+esc(x.name||'')+'</code>'+(x.von&&x.von!=='Start'?' · angelegt von '+esc(x.von):'')+'</small></span>'+
+   '<span class="tms '+(x.seen?'ok':'no')+'">'+(x.seen?'zuletzt da: '+esc(clZeit(x.seen))+(x.dev?' · '+esc(x.dev):''):'noch nie angemeldet')+'</span>'+
+   (self?'':'<button type="button" class="tmx" data-tmoff="'+esc(x.uid)+'" title="Zugang sperren">Sperren</button>')+'</div>'};
+ const A=TM.A.filter(a=>!L.some(x=>x.uid===a.uid));
+ b.innerHTML='<div class="tmgrid">'+
+  '<div style="display:flex;flex-direction:column;gap:16px"><section class="acard"><h4>Team mit Admin-Zugang</h4>'+(TM.L===null?'<p class="admnote">Wird geladen …</p>':L.length?L.map(row).join(''):'<p class="admnote">Noch keine Freischaltungen gespeichert. Sobald die neue Sicherheitsregel in Firebase veröffentlicht ist, erscheint hier das Team.</p>')+
+  '<p class="admnote" style="margin-top:12px">Anmelden: <b>www.velo-center.de/#admin</b> aufrufen. Bei „Benutzer“ nur den Namen eintippen (z. B. <code>stefan</code>), dazu das Passwort.</p></section>'+
+  (A.length?'<section class="acard"><h4>Anfragen</h4><p class="admnote">Diese Konten haben sich angemeldet, sind aber nicht freigeschaltet. Nur freischalten, wen du kennst.</p>'+A.map(a=>'<div class="tmrow"><span class="tmn"><b>'+esc(String(a.mail||'').split('@')[0])+'</b><small>'+esc(a.mail||'')+' · '+esc(clZeit(a.ts))+'</small></span><button type="button" class="tmok" data-tmon="'+esc(a.uid)+'" data-tmm="'+esc(a.mail||'')+'">Freischalten</button><button type="button" class="tmx" data-tmdel="'+esc(a.uid)+'">Ablehnen</button></div>').join('')+'</section>':'')+
+  '<section class="acard"><h4>Passwort vergessen?</h4><p class="admnote">Ein fremdes Passwort kann niemand zurücksetzen – auch kein Admin. So geht es: die Person hier <b>sperren</b> und unter einem leicht anderen Namen neu anlegen (z. B. <code>stefan2</code>). Oder in der Firebase-Konsole unter Authentication → Nutzer das alte Konto löschen und hier mit gleichem Namen neu anlegen.</p></section></div>'+
+  '<div style="display:flex;flex-direction:column;gap:16px"><section class="acard"><h4>Neues Konto anlegen</h4><form id="tmNeuF" class="admf" autocomplete="off">'+
+   '<label>Benutzername (nur Buchstaben, z. B. stefan)<input name="n" autocomplete="off" autocapitalize="none" spellcheck="false" maxlength="30" required></label>'+
+   '<label>Rolle<select name="r"><option>Inhaber</option><option>Chefin</option><option>Admin</option><option selected>Team</option></select></label>'+
+   '<label>Start-Passwort (mind. 8 Zeichen)<input type="password" name="p" autocomplete="new-password" minlength="8" required></label>'+
+   '<p class="admnote" id="tmNeuM" role="status" aria-live="polite"></p><button type="submit" class="cta" id="tmNeuB">Konto anlegen</button></form>'+
+   '<p class="admnote" style="margin-top:12px">Das Start-Passwort der Person persönlich sagen. Sie ändert es danach hier unter „Mein Passwort ändern“. Neue Konten dürfen alles im Admin, wie du.</p></section>'+
+  '<section class="acard"><h4>Mein Passwort ändern</h4><form id="tmPwF" class="admf" autocomplete="off">'+
+   '<label>Aktuelles Passwort<input type="password" name="a" autocomplete="current-password" required></label>'+
+   '<label>Neues Passwort (mind. 8 Zeichen)<input type="password" name="n1" autocomplete="new-password" minlength="8" required></label>'+
+   '<label>Neues Passwort wiederholen<input type="password" name="n2" autocomplete="new-password" minlength="8" required></label>'+
+   '<p class="admnote" id="tmPwM" role="status" aria-live="polite"></p><button type="submit" class="cta" id="tmPwB">Passwort ändern</button></form>'+
+   '<p class="admnote" style="margin-top:12px">Passwörter kennt nur Google – nicht die Homepage, nicht Claude.</p></section></div></div>'}
+{const r1=admRender;admRender=function(){if(ADM.ok&&ADM.tab==='team'){admNav();const t=ADM_TAB.team;$('#admTitle').textContent=t[0];$('#admSub').textContent=t[1];admTeam($('#admBody'));return}r1()}}
+$('#adm').addEventListener('input',e=>{if(e.target.closest('#tmPwF,#tmNeuF'))ADM.dirty=1});
+$('#adm').addEventListener('click',async e=>{const t=e.target;
+ const off=t.closest('[data-tmoff]');if(off){const x=(TM.L||[]).find(y=>y.uid===off.dataset.tmoff);if(!x)return;const n=tmCap(x.name);
+  if(!confirm(n+' wirklich sperren? '+n+' kann sich dann nicht mehr im Admin anmelden. Freischalten geht jederzeit wieder.'))return;
+  try{await ADM.db.doc('team/'+x.uid).delete();await ADM.db.doc('antrag/'+x.uid).set({mail:x.name+'@'+ADM_DOM,ts:Date.now(),gesperrt:1}).catch(()=>{});admLog('Zugang gesperrt: '+n);admToast(n+' ist gesperrt.')}catch(_){admToast('Sperren hat nicht geklappt.')}return}
+ const on=t.closest('[data-tmon]');if(on){if(on.disabled)return;on.disabled=true;const mail=on.dataset.tmm,nm=tmName(mail.split('@')[0]);
+  try{await ADM.db.doc('team/'+on.dataset.tmon).set({name:nm,rolle:'Team',ts:Date.now(),von:admWho()});await ADM.db.doc('antrag/'+on.dataset.tmon).delete().catch(()=>{});admLog('Zugang freigeschaltet: '+tmCap(nm));admToast(tmCap(nm)+' ist freigeschaltet.')}catch(_){on.disabled=false;admToast('Freischalten hat nicht geklappt.')}return}
+ const del=t.closest('[data-tmdel]');if(del){try{await ADM.db.doc('antrag/'+del.dataset.tmdel).delete();admToast('Anfrage abgelehnt.')}catch(_){admToast('Hat nicht geklappt.')}return}});
+$('#adm').addEventListener('submit',async e=>{const f=e.target;
+ if(f.id==='tmNeuF'){e.preventDefault();if(TM.busy)return;const m=$('#tmNeuM'),bt=$('#tmNeuB'),say=s=>{m.textContent=s};const n=tmName(f.n.value),pw=f.p.value;
+  if(n.length<2)return say('Bitte einen Benutzernamen mit mindestens 2 Buchstaben eingeben.');if(['claude','bewertungen','admin','test'].includes(n))return say('Dieser Name ist reserviert.');
+  if(pw.length<8)return say('Das Start-Passwort braucht mindestens 8 Zeichen.');if((TM.L||[]).some(x=>x.name===n))return say(tmCap(n)+' hat schon ein Konto.');
+  TM.busy=1;bt.disabled=true;say('Konto wird angelegt …');let app=null;
+  try{app=firebase.initializeApp(FBC,'neu'+Date.now());const c=await app.auth().createUserWithEmailAndPassword(n+'@'+ADM_DOM,pw);const uid=c.user.uid;await app.auth().signOut();
+   try{await ADM.db.doc('team/'+uid).set({name:n,rolle:f.r.value,ts:Date.now(),von:admWho()})}catch(_){say('Konto angelegt, aber nicht freigeschaltet: die neue Sicherheitsregel ist in Firebase noch nicht veröffentlicht.');throw 0}
+   f.reset();ADM.dirty=0;admLog('Konto angelegt: '+tmCap(n));admToast(tmCap(n)+' kann sich jetzt anmelden.');say('✓ Fertig. '+tmCap(n)+' meldet sich mit Benutzer „'+n+'“ und dem Start-Passwort an.')}
+  catch(x){if(x!==0){const c=(x&&x.code)||'';say(/email-already-in-use/.test(c)?'Den Namen „'+n+'“ gibt es schon. Die Person meldet sich einmal an, dann steht sie oben unter „Anfragen“ zum Freischalten.':/operation-not-allowed|admin-restricted/.test(c)?'Firebase erlaubt gerade keine neuen Konten (Registrierung ist in der Konsole aus).':/weak-password/.test(c)?'Das Passwort ist zu schwach.':/network/.test(c)?'Keine Verbindung – bitte Internet prüfen.':'Hat nicht geklappt ('+esc(c||'Fehler')+').')}}
+  finally{if(app)app.delete().catch(()=>{});TM.busy=0;bt.disabled=false}return}
+ if(f.id==='tmPwF'){e.preventDefault();const m=$('#tmPwM'),bt=$('#tmPwB'),a=f.a.value,n1=f.n1.value,n2=f.n2.value,say=s=>{m.textContent=s};
+  if(n1.length<8)return say('Das neue Passwort braucht mindestens 8 Zeichen.');if(n1!==n2)return say('Die beiden neuen Passwörter sind nicht gleich.');if(n1===a)return say('Das neue Passwort ist gleich dem alten.');
+  const u=FB.auth&&FB.auth.currentUser;if(!u)return say('Nicht angemeldet – bitte neu anmelden.');bt.disabled=true;say('Wird geändert …');
+  try{await u.reauthenticateWithCredential(firebase.auth.EmailAuthProvider.credential(u.email,a));await u.updatePassword(n1);f.reset();ADM.dirty=0;say('✓ Passwort geändert. Ab jetzt mit dem neuen Passwort anmelden.');admLog('Eigenes Passwort geändert');admToast('Passwort geändert.')}
+  catch(x){const c=(x&&x.code)||'';say(/wrong-password|invalid-credential|invalid-login/.test(c)?'Das aktuelle Passwort stimmt nicht.':/too-many-requests/.test(c)?'Zu viele Versuche – bitte in ein paar Minuten nochmal.':/weak-password/.test(c)?'Das neue Passwort ist zu schwach.':/network/.test(c)?'Keine Verbindung – bitte Internet prüfen.':'Hat nicht geklappt ('+esc(c||'Fehler')+').')}
+  bt.disabled=false}},true);
 const CL_REPO='Tiry38/Tiry',CL_WF='homepage-claude.yml',CL_MAIL='claude@admin.velo-center.de';
 AI.claude='<path d="M12 3.5l1.8 4.9 4.9 1.8-4.9 1.8L12 16.9l-1.8-4.9-4.9-1.8 4.9-1.8z"/><path d="M18.5 14.5l.8 2.1 2.2.9-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.9z"/>';ADM_ICO.claude=AI.claude;
 ADM_TAB.claude=['Claude (KI)','Schreib einfach, was sich auf der Homepage ändern soll'];

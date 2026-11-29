@@ -675,3 +675,9 @@
 
 - 28.11.2026 (Tiry „A“): Beim Seitenaufruf kein Einflug (.hello) mehr – Inhalt steht sofort; Einflug nur beim Reiterwechsel (`show(...,first)`).
 - 28.11.2026 (Prüfung aller Seiten): Seitenaufruf ohne Springen. Unterseiten haben ihren Bereich schon im HTML sichtbar (Start `hidden`, `live_bauen.py`); Handy-Kopf/Laufband (hgmob.css) zusätzlich im Kopf (`hgMobKopf0`) und direkt hinter `plusCss` (`hgMobKopf1`, sonst blendete plusCss das Laufband bis zum Seitenende aus → 88 px Sprung). Die Kopie am Seitenende bleibt. Endaussehen unverändert (Element-Positionen verglichen).
+
+## Benutzer im Admin (Tiry 29.11.2026)
+- Reiter „Benutzer“ (Gruppe Hilfe & Verlauf): Konten anlegen (Benutzername + Start-Passwort, Rolle), Anfragen freischalten/ablehnen, Zugang sperren, eigenes Passwort ändern. Anlegen über zweite Firebase-Instanz (`createUserWithEmailAndPassword`), der Admin bleibt angemeldet.
+- **Sicherheit:** Admin ist nur, wer in `team/<uid>` steht (schreibt nur ein Admin). Vorher galt nur die E-Mail-Liste – bei offener Registrierung hätte ein Fremder stefan@/martina@ anlegen können. Wer sich selbst registriert, landet nur als `antrag/<uid>` (Anmeldung zeigt „noch nicht freigeschaltet“). Start: kevin@ legt seine Freischaltung beim ersten Login selbst an (Regel nur für kevin@).
+- Registrierung in Firebase muss **an** bleiben, sonst kann der Admin keine Konten anlegen. Fremde Passwörter kann niemand zurücksetzen (Konten ohne echte Mail): sperren + neuer Name oder in der Konsole löschen und neu anlegen.
+- Regel `firebase/firestore.rules` **muss Tiry in der Firebase-Konsole veröffentlichen** (Firestore → Regeln). Bis dahin gilt die alte E-Mail-Liste; neue Konten wären dann ohne Freischaltung gespeichert.

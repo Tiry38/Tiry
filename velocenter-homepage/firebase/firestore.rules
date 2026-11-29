@@ -1,15 +1,25 @@
 rules_version = '2';
 // Velocenter Homepage – Regeln für Cloud Firestore (in der Firebase-Konsole unter Firestore → Regeln einfügen → Veröffentlichen).
 // Besucher dürfen nur lesen, was auf der Homepage steht. Schreiben nur die freigeschalteten Admin-Konten.
-// Neues Admin-Konto: in Authentication anlegen (Benutzer@admin.velo-center.de) UND hier in die Liste eintragen.
+// Admin-Konten (Tiry 29.11.2026): Admin ist, wer in „team/<uid>“ steht. Das schreibt nur ein Admin (Reiter „Benutzer“ im Admin).
+// Wer sich selbst ein Konto anlegt, hat KEINE Rechte – er darf nur eine Anfrage „antrag/<uid>“ stellen.
+// Start: kevin@admin.velo-center.de (gibt es schon) darf seine eigene Freischaltung einmal selbst anlegen.
 service cloud.firestore {
   match /databases/{database}/documents {
     function admin() {
-      return request.auth != null && request.auth.token.email in [
-        'kevin@admin.velo-center.de',
-        'stefan@admin.velo-center.de',
-        'martina@admin.velo-center.de'
-      ];
+      return request.auth != null && exists(/databases/$(database)/documents/team/$(request.auth.uid));
+    }
+    match /team/{u} {
+      allow read: if admin() || (request.auth != null && request.auth.uid == u);
+      allow create: if admin() || (request.auth != null && request.auth.uid == u
+        && request.auth.token.email == 'kevin@admin.velo-center.de');
+      allow update, delete: if admin();
+    }
+    match /antrag/{u} {
+      allow read, delete: if admin();
+      allow create, update: if admin() || (request.auth != null && request.auth.uid == u
+        && request.resource.data.keys().hasOnly(['mail', 'ts'])
+        && request.resource.data.mail == request.auth.token.email);
     }
     match /pub/{d}     { allow read: if true; allow write: if admin(); }
     match /bestand/{d} { allow read: if true; allow write: if admin(); }
