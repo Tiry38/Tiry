@@ -1,0 +1,5 @@
+node_modules/
+aufnahme/frames/
+aufnahme/*.jpg
+aufnahme/*.log
+out/
