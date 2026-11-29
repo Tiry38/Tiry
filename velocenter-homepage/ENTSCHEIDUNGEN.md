@@ -681,3 +681,9 @@
 - **Sicherheit:** Admin ist nur, wer in `team/<uid>` steht (schreibt nur ein Admin). Vorher galt nur die E-Mail-Liste – bei offener Registrierung hätte ein Fremder stefan@/martina@ anlegen können. Wer sich selbst registriert, landet nur als `antrag/<uid>` (Anmeldung zeigt „noch nicht freigeschaltet“). Start: kevin@ legt seine Freischaltung beim ersten Login selbst an (Regel nur für kevin@).
 - Registrierung in Firebase muss **an** bleiben, sonst kann der Admin keine Konten anlegen. Fremde Passwörter kann niemand zurücksetzen (Konten ohne echte Mail): sperren + neuer Name oder in der Konsole löschen und neu anlegen.
 - Regel `firebase/firestore.rules` **muss Tiry in der Firebase-Konsole veröffentlichen** (Firestore → Regeln). Bis dahin gilt die alte E-Mail-Liste; neue Konten wären dann ohne Freischaltung gespeichert.
+
+## Schließtag-Hinweis über dem Showroom (Tiry 29.11.2026)
+- Geschlossene Ausnahme (z. B. Weiterbildung) erscheint rechts **über** dem Showroom (`#hzu` in `#hvis`), nie darin und nie im Laufband.
+- Reine Schrift im Stil der Hero-Überschrift: „Dienstag, 01.12.“ dunkel + „geschlossen.“ groß in Rot-Metall kursiv, darunter Grund + „Ab … wieder für dich da.“ (**immer Du-Form**).
+- **Verboten (Tiry):** Kacheln/Tafeln/Plaketten dahinter, Nebel-Kasten, Fallblatt-Minikacheln, Türschild – „KI-Elemente“.
+- Animation nur transform/opacity: Buchstaben fallen beim Laden wie Laub, alle 7 s Windstoß durchs Wort.

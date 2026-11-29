@@ -1738,6 +1738,20 @@ button.akpi{cursor:pointer;transition:transform .2s,box-shadow .2s}button.akpi:h
 .hnote.warn{--n1:200,16,46;--n2:184,115,51}.hnote.gut{--n1:5,150,105;--n2:13,148,136}
 .hnote .nd{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.2)}.hnote .nd svg{width:15px;height:15px}
 .hnote .na{flex:none;width:16px;height:16px;opacity:.85}
+/* Geschlossen-Hinweis über dem Showroom (Tiry 29.11.2026): Schrift wie die Hero-Überschrift */
+.hzu{position:absolute;z-index:6;left:50%;top:0;translate:-50% calc(-100% - 6px);width:max-content;max-width:calc(100vw - 24px);display:flex;flex-direction:column;align-items:center;text-align:center;text-decoration:none;color:#14161C}
+.hzu[hidden]{display:none}
+@media(max-width:980px){.hgrid:has(.hvis.mitzu) .hh1{margin-bottom:var(--zuh,0px)}}
+@media(min-width:981px){.hgrid>.hvis.mitzu{top:96px}}
+.hzu .z1{font:900 clamp(30px,2.9vw,42px)/1 var(--display);letter-spacing:-.03em;paint-order:stroke fill}
+.hzu .z2{display:inline-block;margin:2px 0 6px;font:900 clamp(54px,5.6vw,84px)/1 var(--display);letter-spacing:-.035em;padding:0 .12em .08em}
+.hzu .z2 span{display:inline-block;color:transparent;background:linear-gradient(135deg,#FF4D63,#C8102E 50%,#8E0B20);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 1px rgba(255,255,255,.95)) drop-shadow(0 0 1px rgba(255,255,255,.9)) drop-shadow(0 1px 6px rgba(255,255,255,.55));animation:zuLaub 1.25s cubic-bezier(.22,1,.36,1) calc(.9s + var(--i)*.085s) both,zuWind 7s cubic-bezier(.45,0,.2,1) calc(3.4s + var(--i)*.055s) infinite;will-change:transform}
+.hzu .z3 span{display:block}.hzu .z3{max-width:440px;font:700 16px/1.3 var(--display);text-wrap:balance;paint-order:stroke fill}
+.hzu:hover .z3{text-decoration:underline 2px #C8102E;text-underline-offset:4px}
+.hzu:focus-visible{outline:2px solid #C8102E;outline-offset:6px;border-radius:8px}
+@keyframes zuLaub{0%{opacity:0;transform:translate(calc(18px - var(--i)*3px),-70px) rotate(calc(28deg - var(--i)*5deg))}55%{opacity:1;transform:translate(-4px,6px) rotate(-6deg)}78%{transform:translate(2px,-2px) rotate(3deg)}to{opacity:1;transform:none}}
+@keyframes zuWind{0%,82%,100%{transform:none}87%{transform:translateY(-9px) rotate(-7deg)}92%{transform:translateY(2px) rotate(3deg)}96%{transform:translateY(-1px) rotate(-1deg)}}
+@media(max-width:600px){.hzu .z1{font-size:28px}.hzu .z2{font-size:52px}.hzu .z3{font-size:14.5px;max-width:330px}}
 a.hnote[href]:hover{filter:brightness(1.08)}
 #ocard .ocx,.axh{margin:12px 0 6px;font:800 11px/1 var(--display);letter-spacing:.14em;text-transform:uppercase;color:#B87333}
 .ocxl{list-style:none;margin:0;padding:0}
@@ -3475,6 +3489,7 @@ m696 -454 c28 -13 46 -31 55 -51 22 -53 -50 -177 -173 -300 -187 -186 -647
      <div class="trust hello" style="--d:1.3s"><a class="tb tgl" href="https://www.google.com/maps/search/?api=1&amp;query=Velocenter+Hessert+W%C3%B6rth+am+Rhein&amp;query_place_id=ChIJcfN0kxMAl0cRiVZY7LUcGy8" target="_blank" rel="noopener" title="Unternehmensprofil bei Google öffnen"><i class="tic"><svg class="tg" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg></i><svg class="tst" aria-hidden="true"><use href="#i-star"/></svg><b data-g="r">4,8</b> bei <b class="ggl" aria-label="Google"><i>G</i><i>o</i><i>o</i><i>g</i><i>l</i><i>e</i></b></a><span class="tb"><i class="tic tbo" aria-hidden="true"></i><b class="bsh">Bosch</b> Service Center</span></div>
     </div>
     <div class="hvis hello" style="--d:.5s" id="hvis">
+     <a class="hzu" id="hzu" href="#besuch" hidden></a>
      <div class="hring"></div>
      <img class="hlg" id="hlg" src="img/marke-isy.svg" alt="" aria-hidden="true">
      <img class="hb" src="img/p-isy.webp" alt="i:SY E-Kompaktrad" data-l="img/marke-isy.svg" width="1600" height="1104">
@@ -5652,6 +5667,16 @@ function noteApply(){const el=$('#hnote');if(!el)return;let n=SITE.meldung;
  if(!noteAktiv(n)){const a=ausKommend()[0];n=a?{on:1,typ:'warn',link:'besuch',txt:(a.txt?a.txt+': ':'')+dSpan(a)+' '+(zParse(a.zeiten).length?ausZeit(a):'geschlossen')}:null}
  if(!n){el.hidden=true;return}el.className='hnote'+(n.typ&&n.typ!=='info'?' '+n.typ:'');el.innerHTML=noteHtml(n);
  if(NLINK[n.link]){el.setAttribute('href',NLINK[n.link]);el.removeAttribute('aria-disabled')}else el.removeAttribute('href');el.hidden=false}
+/* Geschlossen-Tag über dem Showroom (Tiry 29.11.2026): Schrift wie die Hero-Überschrift, Buchstaben fallen ein wie Herbstlaub */
+function zuHtml(a){const v=a.von,b=a.bis||a.von,dv=new Date(v+'T12:00:00Z'),db=new Date(b+'T12:00:00Z'),ein=v===b;
+ let w='';for(let i=1;i<=14;i++){const k=dPlus(b,i),x=new Date(k+'T12:00:00Z');if(slotsAt(x.getUTCFullYear(),x.getUTCMonth()+1,x.getUTCDate(),x.getUTCDay()).length){w=DN[x.getUTCDay()]+', '+k.slice(8)+'.'+k.slice(5,7)+'.';break}}
+ const d1=ein?DN[dv.getUTCDay()]+', '+v.slice(8)+'.'+v.slice(5,7)+'.':v.slice(8)+'.'+v.slice(5,7)+'. bis '+b.slice(8)+'.'+b.slice(5,7)+'.';
+ const lt=[...'geschlossen.'].map((c,i)=>'<span style="--i:'+i+'">'+c+'</span>').join('');
+ return '<span class="z1 hgTxL">'+d1+'</span><span class="z2 it" aria-hidden="true">'+lt+'</span><span class="z3 hgTxL">'+(a.txt?'<span>'+esc(a.txt)+'.</span>':'')+(w?'<span>Ab '+w+' wieder für dich da.</span>':'')+'</span>'}
+{const na0=noteApply;let zk='';noteApply=function(){na0();const z=$('#hzu');if(!z)return;const a=noteAktiv(SITE.meldung)?null:ausKommend()[0];
+ if(!a||zParse(a.zeiten).length){z.hidden=true;zk='';document.documentElement.style.removeProperty('--zuh');$('#hvis')&&$('#hvis').classList.remove('mitzu');return}
+ const el=$('#hnote');if(el)el.hidden=true;const k=JSON.stringify(a);if(k!==zk){zk=k;z.innerHTML=zuHtml(a);z.setAttribute('aria-label','Geschlossen am '+dSpan(a)+(a.txt?': '+a.txt:''))}
+ z.hidden=false;$('#hvis')&&$('#hvis').classList.add('mitzu');requestAnimationFrame(()=>document.documentElement.style.setProperty('--zuh',(z.offsetHeight+24)+'px'))}}
 
 /* ---------- Ansicht: Öffnungszeiten ---------- */
 function admZeiten(b){const z=SITE.zeiten||{},h=heuteK();
