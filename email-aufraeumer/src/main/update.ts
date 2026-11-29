@@ -28,8 +28,9 @@ export function starteUpdater(opt: { melde: (s: UpdateStand) => void; log: (t: s
   let neu = '';
   autoUpdater.on('checking-for-update', () => { if (aktuell.stand !== 'bereit' && aktuell.stand !== 'laedt') setze({ stand: 'sucht', version }); });
   autoUpdater.on('update-not-available', () => setze({ stand: 'aktuell', version }));
-  autoUpdater.on('update-available', (i) => { neu = i.version; setze({ stand: 'laedt', version, neu, prozent: 0 }); });
-  autoUpdater.on('download-progress', (p) => setze({ stand: 'laedt', version, neu, prozent: Math.round(p.percent) }));
+  let ladeSeit = 0, letzterFortschritt = 0;
+  autoUpdater.on('update-available', (i) => { neu = i.version; ladeSeit = letzterFortschritt = Date.now(); setze({ stand: 'laedt', version, neu, prozent: 0 }); });
+  autoUpdater.on('download-progress', (p) => { letzterFortschritt = Date.now(); setze({ stand: 'laedt', version, neu, prozent: Math.round(p.percent) }); });
   autoUpdater.on('update-downloaded', (i) => { neu = i.version; setze({ stand: 'bereit', version, neu }); });
   autoUpdater.on('error', (e) => { if (aktuell.stand !== 'bereit') setze({ stand: 'fehler', version, grund: String(e?.message ?? e).slice(0, 200) }); });
 
@@ -41,6 +42,15 @@ export function starteUpdater(opt: { melde: (s: UpdateStand) => void; log: (t: s
   setInterval(() => { if (aktuell.stand !== 'laedt' && aktuell.stand !== 'bereit') void suchen(); }, 60 * 1000).unref();
   // Sobald das Update geladen ist: gleich neu starten – nur nicht mitten in einer Arbeit (Aufräumen läuft, Mail wird geschrieben).
   // Dann wird alle 10 Sekunden neu geprüft und direkt danach eingespielt. Das Fenster kommt so wieder, wie es war.
+  // Sicherung: hängt der Download (3 Min. ohne Fortschritt bzw. 10 Min. insgesamt), neu anstoßen
+  setInterval(() => {
+    if (aktuell.stand !== 'laedt') return;
+    const jetzt = Date.now();
+    if (jetzt - letzterFortschritt > 3 * 60_000 || jetzt - ladeSeit > 10 * 60_000) {
+      opt.log('Update-Download hängt – neuer Versuch'); ladeSeit = letzterFortschritt = jetzt;
+      void autoUpdater.downloadUpdate().catch(() => void suchen());
+    }
+  }, 30_000).unref();
   let startet = false;
   setInterval(async () => {
     if (startet || aktuell.stand !== 'bereit') return;
