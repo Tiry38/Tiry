@@ -4,3 +4,4 @@ aufnahme/*.jpg
 aufnahme/*.log
 out/
 aufnahme/live-bestand.json
+render.log
