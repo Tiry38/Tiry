@@ -9,7 +9,7 @@ Physikalisch angelehnt (wie in Film/Spielen):
     (verbreitert die Spiegelbahnen realistisch statt zu flimmern)
   • Lichtsäulen / Neonschrift als selbstleuchtende Körper in einer Ebene, HDR, Bloom, filmische Tonkurve (ACES)
   • 2×2-Überabtastung, Ausgabe als JPEG 4:4:4 (keine Farbunschärfe an dünnen Lichtlinien)
-  • Ränder laufen exakt in die Mail-Fläche (#0b0e12) aus – keine Kanten
+  • Ränder laufen fließend in die Mail-Fläche (#0b0e12) aus: Schimmer über breite Strecken, Lichter enger – keine Kanten
 
 Aufruf:  python3 scripts/post-render.py   → web/public/post/nachtsee.jpg, web/public/post/kontakt.jpg
 """
@@ -203,20 +203,46 @@ def tonkurve(x, belichtung=1.0):
     return np.clip((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0, 1)
 
 
-def raender(rgb, oben, unten, links, rechts):
+def weich(m, r):
+    """Gauß-ähnliche Unschärfe (3 × Kastenfilter) mit gespiegelten Rändern – nichts „wickelt“ von rechts nach links."""
+    for achse in (0, 1):
+        for _ in range(3):
+            p = np.concatenate([np.flip(m.take(range(r), axis=achse), achse), m,
+                                np.flip(m.take(range(m.shape[achse] - r, m.shape[achse]), axis=achse), achse)], axis=achse)
+            c = np.cumsum(p, axis=achse, dtype=np.float64)
+            c = np.concatenate([np.zeros_like(c.take([0], axis=achse)), c], axis=achse)
+            n = m.shape[achse]
+            m = ((c.take(range(2 * r + 1, 2 * r + 1 + n), axis=achse) - c.take(range(0, n), axis=achse)) / (2 * r + 1)).astype(np.float32)
+    return m
+
+
+def raender(rgb, oben, unten, links, rechts, licht=None):
+    """Fließende Übergänge in die Mail-Fläche (#0b0e12).
+    Der schwache Schimmer (Dunst, Wasser) läuft über eine breite Strecke mit sehr weicher Kurve aus (smootherstep, flach
+    an beiden Enden – kein Knick, keine Kante). Helle Lichter (Röhren, ihre Spiegelbahnen) dürfen näher an den Rand –
+    sie bekommen die engere Maske `licht`; dazwischen wird nach Helligkeit stufenlos gemischt."""
     h, w = rgb.shape[:2]
     def s(v, b):
         if b <= 0: return np.ones_like(v)
-        t = np.clip(v / b, 0, 1); return t * t * (3 - 2 * t)
+        t = np.clip(v / b, 0, 1); return t * t * t * (t * (t * 6 - 15) + 10)
     yy = np.arange(h, dtype=np.float32)[:, None]; xx = np.arange(w, dtype=np.float32)[None, :]
-    m = s(yy, oben * h) * s(h - 1 - yy, unten * h) * s(xx, links * w) * s(w - 1 - xx, rechts * w)
-    return GRUND + (rgb - GRUND) * m[..., None]
+    maske = lambda o, u, l, r: s(yy, o * h) * s(h - 1 - yy, u * h) * s(xx, l * w) * s(w - 1 - xx, r * w)
+    m = maske(oben, unten, links, rechts)
+    d = rgb - GRUND
+    if licht is not None:
+        # „Nähe zu einem Licht“ räumlich weich (kein Pixel-für-Pixel-Schalter → keine Konturen im Lichthof).
+        # Vereinzelter Wellen-Glitzer mittelt sich weg und läuft mit dem Schimmer aus.
+        hell = np.clip((d.max(axis=2) - 0.06) / 0.30, 0, 1).astype(np.float32)
+        hell = weich(hell, max(4, int(w * 0.018)))
+        hell = np.clip(hell * 3.0, 0, 1); hell = hell * hell * (3 - 2 * hell)
+        m = m + np.maximum(maske(*licht) - m, 0) * hell
+    return GRUND + d * m[..., None]
 
 
-def speichern(lin, pfad, belichtung, rand):
+def speichern(lin, pfad, belichtung, rand, licht=None):
     rgb = linear_zu_srgb(tonkurve(lin, belichtung))
     rgb = 1 - (1 - rgb) * (1 - GRUND)   # Schwarz des Bildes = Mail-Fläche (Aufhellen wie „Negativ multiplizieren“) – Lichter bleiben gleich
-    rgb = raender(rgb, *rand)
+    rgb = raender(rgb, *rand, licht=licht)
     rgb = rgb + (rng.random(rgb.shape, dtype=np.float32) - 0.5) / 255.0   # feinste Körnung gegen Stufen im Dunkeln
     Image.fromarray(np.clip(rgb * 255 + 0.5, 0, 255).astype(np.uint8)).save(pfad, 'JPEG', quality=90, subsampling=0, optimize=True, progressive=True)
     import os
@@ -325,7 +351,7 @@ if __name__ == '__main__':
         print('Nachtsee (2400 × 1200) …', file=sys.stderr)
         D = 140.0
         bild = render(2400, 1200, 0.58, saeulen_quelle(D), kam_h=1.6, fov_grad=46, D=D, sternendichte=0.0009)
-        speichern(bloom(bild), 'web/public/post/nachtsee.jpg', 1.15, (0.10, 0.14, 0.10, 0.10))
+        speichern(bloom(bild), 'web/public/post/nachtsee.jpg', 1.15, (0.30, 0.42, 0.36, 0.36), licht=(0.12, 0.36, 0.14, 0.14))
     if nur in ('alle', 'logo'):
         print('TIRY-Logo (2400 × 760) …', file=sys.stderr)
         D = 60.0
@@ -335,7 +361,7 @@ if __name__ == '__main__':
         hoehe_m = hoehe_px * D / f
         X0 = (128 * ss - W * ss / 2) / f * D
         bild = render(W, H, 0.58, schrift_quelle(D, X0, hoehe_m), kam_h=1.2, fov_grad=46, D=D)
-        speichern(bloom(bild, 0.45), 'web/public/post/kontakt.jpg', 0.9, (0.08, 0.18, 0.02, 0.22))
+        speichern(bloom(bild, 0.45), 'web/public/post/kontakt.jpg', 0.9, (0.34, 0.50, 0.22, 0.42), licht=(0.12, 0.42, 0.03, 0.24))
     if nur in ('alle', 'wasser'):
         # Leeres Nachtwasser für die Signatur – die Leuchtschrift (dein Name) setzt das Programm erst beim Schreiben ein,
         # damit persönliche Daten nie im öffentlichen Code landen. Horizont bei 66 % der Höhe.
