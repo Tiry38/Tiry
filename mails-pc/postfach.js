@@ -557,11 +557,18 @@ export class PostfachUI {
             const p = balken.querySelector('p');
             if (!p)
                 return;
-            p.innerHTML = `Ich ordne ein … <b class="zaehlwerk">${gezeigt.toLocaleString('de-DE')}</b> von ${gesamt.toLocaleString('de-DE')}`;
+            p.innerHTML = `Ich ordne ein … <b class="zaehlwerk">${gezeigt.toLocaleString('de-DE')}</b> von ${gesamt.toLocaleString('de-DE')}${warten ? '<br><small>Google bremst gerade kurz – ich warte und mache gleich von selbst weiter.</small>' : ''}`;
             balken.querySelector('i').style.width = `${Math.max(1, (gezeigt / Math.max(1, gesamt)) * 100)}%`;
             raf = gezeigt < ziel ? requestAnimationFrame(zeichne) : 0;
         };
         let letzteMeldung = performance.now();
+        // kommt 8 s lang nichts von Google: ansagen, dass gewartet wird (statt stumm stehen zu bleiben)
+        let warten = false;
+        const wache = setInterval(() => { const w = performance.now() - letzteMeldung > 8000; if (w !== warten) {
+            warten = w;
+            if (!raf)
+                raf = requestAnimationFrame(zeichne);
+        } }, 1000);
         window.__einordnen = (st) => {
             if (st.phase !== 'laeuft')
                 return;
@@ -570,6 +577,7 @@ export class PostfachUI {
             if (neu > 0)
                 tempo = Math.max(30, Math.min(4000, neu / Math.max(0.25, (jetzt - letzteMeldung) / 1000)));
             letzteMeldung = jetzt;
+            warten = false;
             ziel = st.erledigt;
             gesamt = st.gesamt;
             if (!raf) {
@@ -584,7 +592,9 @@ export class PostfachUI {
         };
         try {
             const r = await this.api.rufe('allesEinordnen');
-            this.melde(r.gesamt ? `${r.gesamt.toLocaleString('de-DE')} Mails in ${r.ordner} Ordner verteilt${r.fehler ? ` – ${r.fehler} gingen gerade nicht, nochmal drücken` : ' – Posteingang leer'}.` : 'Der Posteingang ist schon leer.', r.gesamt ? async () => {
+            const grenze = /quota|rate ?limit|429/i.test(r.grund ?? '');
+            const problem = r.fehler ? ` ${r.fehler.toLocaleString('de-DE')} Mails konnten NICHT verschoben werden – ${grenze ? 'Google bremst gerade (Anfrage-Grenze). In 2–3 Minuten nochmal drücken.' : `Grund: ${r.grund ?? 'unbekannt'}`}` : '';
+            this.melde(r.gesamt ? `${r.gesamt.toLocaleString('de-DE')} Mails in ${r.ordner} Ordner verteilt.${problem || ' Posteingang leer.'}` : r.fehler ? `Nichts verschoben.${problem}` : 'Der Posteingang ist schon leer.', r.gesamt ? async () => {
                 const n = await this.api.rufe('einordnenRueckgaengig');
                 this.melde(`${n.toLocaleString('de-DE')} Mails sind zurück im Posteingang.`);
                 this.listen.clear();
@@ -596,6 +606,7 @@ export class PostfachUI {
             this.melde(e.message);
         }
         finally {
+            clearInterval(wache);
             window.__einordnen = null;
             balken.hidden = true;
             knopf.disabled = false;

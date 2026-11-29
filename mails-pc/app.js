@@ -1095,4 +1095,23 @@ async function start() {
     window.__bereit = true;
     setTimeout(zeigeNeu, 1200);
 }
+// Nachtsee-Spiegel: die Mail unter der Maus wirft ihre Sortenfarbe als Lichtstreifen auf den Horizont
+{
+    let letzte = null;
+    document.addEventListener('pointerover', (e) => {
+        const el = e.target?.closest?.('.pf-zeile, .pruef, .eintrag, .absender, .regel') ?? null;
+        if (el === letzte)
+            return;
+        letzte = el;
+        const b = document.body.style;
+        if (!el) {
+            b.setProperty('--spiegel', 'transparent');
+            return;
+        }
+        const k = getComputedStyle(el).getPropertyValue('--k').trim();
+        b.setProperty('--spiegel', k || '#ecc98f');
+        const r = el.getBoundingClientRect();
+        b.setProperty('--spiegel-x', `${Math.round(((r.left + r.width / 2) / innerWidth) * 100)}%`);
+    }, { passive: true });
+}
 void start();

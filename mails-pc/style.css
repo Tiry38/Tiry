@@ -814,3 +814,133 @@ body.handy [data-nur-pc], body.handy #update { display: none !important; }
 @media (prefers-reduced-motion: reduce) { .fern-punkt.an { animation: none; } }
 .lichtwerk { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 70; }
 .licht-geist { will-change: transform, opacity; }
+
+/* =================== Nachtsee – die ganze Oberfläche im Stil der Mails (29.11.2026) ===================
+   Konzept: Tiry's Mails liegt nachts am See. Oben Nacht, unten Wasser mit Horizont; alles schwebt darüber.
+   Titel in Champagner, Sortenfarben als Licht auf dem Wasser. Signatur: Die Mail unter der Maus spiegelt
+   ihre Farbe als Lichtstreifen auf den Horizont (reaktive Umgebung). Keine Glas-Karten, keine Blobs. */
+:root {
+  --grund: #07090c;
+  --flaeche: #0c1015;
+  --flaeche-2: #141a21;
+  --linie: #1f262f;
+  --text: #f3efe8;
+  --text-2: #c3c8d0;
+  --text-3: #8f959f;
+  --dunkel: #07090c;
+  --champagner: #ecc98f;
+  --akzent: #f6c945;
+  --knopf: #f6c945;
+  --c-wichtig: #5fd38a;
+  --c-persoenlich: #ecc98f;
+  --c-benachrichtigung: #4fc3b8;
+  --c-newsletter: #f6c945;
+  --c-werbung: #f59a3c;
+  --c-muell: #ec5a3f;
+  --rund: 8px;
+  --rund-gross: 12px;
+  --spiegel: transparent;
+}
+html {
+  background-color: var(--grund);
+  background-image: url('post/wasser.jpg'), linear-gradient(180deg, #05070a 0%, #0a0d12 58%, #07090c 100%);
+  background-repeat: no-repeat, no-repeat;
+  background-size: 100% auto, 100% 100%;
+  background-position: center bottom, 0 0;
+  background-attachment: fixed, fixed;
+}
+body { background: transparent; }
+/* Spiegelung: Lichtstreifen auf dem Horizont in der Farbe der Mail unter der Maus */
+body::before {
+  content: ''; position: fixed; left: 0; right: 0; bottom: 0; height: 34vw; max-height: 52vh; pointer-events: none; z-index: -1;
+  background:
+    radial-gradient(38% 5% at var(--spiegel-x, 60%) 38%, color-mix(in oklch, var(--spiegel) 70%, transparent), transparent 70%),
+    repeating-linear-gradient(180deg, transparent 0 7px, color-mix(in oklch, var(--spiegel) 9%, transparent) 7px 8px);
+  -webkit-mask: linear-gradient(180deg, transparent 30%, #000 40%, #000 80%, transparent);
+          mask: linear-gradient(180deg, transparent 30%, #000 40%, #000 80%, transparent);
+  transition: --spiegel .6s ease, opacity .6s;
+}
+@property --spiegel { syntax: '<color>'; inherits: true; initial-value: transparent; }
+main, .pf, .pf-ordner { background: transparent; }
+@media (min-width: 1101px) { .pf-lesen { background: transparent; } }
+.schiene { border-right: 1px solid var(--linie); background: linear-gradient(180deg, #06080b, rgba(6, 8, 11, .82)); }
+
+/* Typografie: Champagner-Titel wie der Betreff der Mails */
+.kopf h1, .pf-titel, .lage h2, .maschine-kopf h2, .abschnitt, dialog h2, .alt-kopf h2, .lesen-kopf h2, .pf-mailkopf h2 { color: var(--champagner); }
+.kopf h1 { font-weight: 800; letter-spacing: -.035em; font-size: clamp(38px, 4.2vw, 60px); }
+.marke-name { color: var(--champagner); }
+/* gesperrte Versalien raus (KI-Klischee) – ruhige, normale Schreibweise */
+.nav-trenner, .pf-ordner h2, .pf-gruppe { text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 600; color: var(--text-3); }
+
+/* Flächen: dunkle Nacht, feine Linie, kaum Rundung – wie die Mail selbst */
+.lage, .maschine, .pruef, .leer, .eintrag, .regel, .absender, .karte, .einst-gruppe, .alt-karte, .pf-einordnen, .update, .pf-wahl-leiste, dialog {
+  background: rgba(12, 16, 21, .94); border: 1px solid var(--linie); border-radius: var(--rund-gross); box-shadow: none;
+}
+.lage[data-art], .lage[data-art='probe'], .lage[data-art='laeuft'], .lage[data-art='fehler'] {
+  background: rgba(12, 16, 21, .94); background-image: none; color: var(--text);
+  border-left: 3px solid var(--lage-farbe, var(--akzent));
+}
+.lage[data-art='probe'] { --lage-farbe: var(--c-newsletter); }
+.lage[data-art='laeuft'] { --lage-farbe: var(--c-wichtig); }
+.lage[data-art='fehler'] { --lage-farbe: var(--c-muell); }
+.lage .knopf { background: var(--akzent); color: var(--dunkel); }
+.pf-liste { background: rgba(10, 13, 17, .9); }
+.pf-kopf { background: linear-gradient(180deg, rgba(10, 13, 17, .98) 70%, rgba(10, 13, 17, .0)); }
+.pf-suche, #pf-ordnerwahl { border-radius: var(--rund); background: #10151b; border: 1px solid var(--linie); }
+.pf-inhalt { border-radius: var(--rund-gross); background: #0b0e12; }
+.pf-aufr { background: rgba(12, 16, 21, .94); border: 1px solid var(--linie); border-left: 3px solid var(--akzent); border-radius: var(--rund-gross); }
+.alt-zahlen > div, .assistent li, .alt-ordner > span:not(.etikett), .pf-namen span { background: #10151b; border: 1px solid var(--linie); border-radius: var(--rund); }
+.alt-zahlen > div { background: #10151b; border-top: 2px solid var(--k); }
+
+/* Knöpfe: ein klarer Akzent, sonst Linie – keine wandernden Verläufe */
+.knopf { border-radius: var(--rund); background: #121820; border: 1px solid var(--linie); color: var(--text); }
+.knopf:hover { border-color: #39424d; filter: none; }
+.knopf.voll, .pf-neu { background: var(--akzent); background-image: none; border-color: transparent; color: var(--dunkel); }
+.knopf.voll:hover, .pf-neu:hover { background: #ffd65c; }
+.knopf.rot { background: var(--c-muell); border-color: transparent; }
+.knopf.leise { border: 0; background: transparent; }
+.knopf.gross { border-radius: 10px; }
+
+/* Navigation: aktiver Punkt = Champagner-Schrift + Spektrum-Faden links, kein weißer Block */
+.nav button { border-radius: var(--rund); }
+.nav button:hover { background: rgba(255, 255, 255, .04); }
+.nav button[aria-current='page'] { background: rgba(236, 201, 143, .08); border: 0; color: var(--champagner); box-shadow: inset 3px 0 0 0 var(--champagner); }
+.nav button[aria-current='page'] svg { stroke: var(--champagner); }
+.zustand { background: transparent; border: 1px solid var(--linie); border-radius: var(--rund); }
+
+/* Postfach-Liste: offene Mail = Champagner-Faden statt weißer Block */
+.pf-zeile { border-radius: var(--rund); }
+.pf-zeile:hover { background: rgba(255, 255, 255, .035); }
+.pf-zeile.offen { background: rgba(236, 201, 143, .09); color: var(--text); box-shadow: inset 0 0 0 1px rgba(236, 201, 143, .28); }
+.pf-zeile.offen .pf-betreff { color: var(--champagner); }
+.pf-zeile.offen .pf-zeit, .pf-zeile.offen .pf-vorschau { color: var(--text-3); }
+.pf-li:has(.pf-zeile.offen) .pf-weg { color: var(--text-3); }
+.pf-zeile.neu .pf-von::before { background: var(--akzent); }
+.pf-ordner ul button { border-radius: var(--rund); }
+.pf-ordner ul button[aria-current] { background: rgba(236, 201, 143, .08); color: var(--champagner); box-shadow: inset 3px 0 0 0 var(--champagner); }
+.pf-ordner ul button:hover { background: rgba(255, 255, 255, .04); }
+.pf-ordner ul button b, .nav-zahl:not(:empty) { background: var(--akzent); background-image: none; color: var(--dunkel); border-radius: 6px; }
+.pf-mailkopf .pf-kat { border-radius: 6px; }
+.pf-warnung { border-radius: var(--rund); }
+/* Lichtkegel unter der Maus: schmaler, in Sortenfarbe, kein weißer Schleier */
+.lage:hover::after { background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), color-mix(in oklch, var(--lage-farbe, var(--akzent)) 14%, transparent), transparent 60%); }
+
+/* Fortschritt: Spektrum-Faden wie unten in den Mails */
+.fortschritt { background: #141a21; border-radius: 2px; height: 4px; }
+.fortschritt i { background: linear-gradient(90deg, #5fd38a, #4fc3b8 25%, #f6c945 50%, #f59a3c 75%, #ec5a3f); border-radius: 2px; background-size: 100vw 100%; }
+.zaehlwerk { font-variant-numeric: tabular-nums; color: var(--champagner); }
+dialog::backdrop { background: rgba(3, 4, 6, .72); }
+main::-webkit-scrollbar-thumb, textarea::-webkit-scrollbar-thumb { background: #1f262f; border-color: transparent; }
+
+@media (max-width: 760px) {
+  html { background-size: 260% auto, 100% 100%; }
+  nav { background: rgba(6, 8, 11, .96); }
+}
+@media (prefers-reduced-motion: reduce) { body::before { transition: none; } }
+/* Handy: Regel-Formular nie breiter als der Bildschirm */
+@media (max-width: 760px) {
+  .neue-regel { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .neue-regel .feld, .neue-regel select, .neue-regel input, .neue-regel .knopf { min-width: 0; width: 100%; max-width: 100%; }
+  .neue-regel .knopf { white-space: normal; }
+  .regel, .regel * { overflow-wrap: anywhere; }
+}
