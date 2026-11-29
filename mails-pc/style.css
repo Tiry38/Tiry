@@ -812,3 +812,5 @@ body.handy [data-nur-pc], body.handy #update { display: none !important; }
 .fern-punkt.an { background: var(--c-wichtig); box-shadow: 0 0 0 0 color-mix(in oklch, var(--c-wichtig) 60%, transparent); animation: fernPuls 1.4s ease-out infinite; }
 @keyframes fernPuls { to { box-shadow: 0 0 0 9px transparent; } }
 @media (prefers-reduced-motion: reduce) { .fern-punkt.an { animation: none; } }
+.lichtwerk { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 70; }
+.licht-geist { will-change: transform, opacity; }
