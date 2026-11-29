@@ -3,7 +3,7 @@
 // Aufruf: node scripts/post-logo.mjs → web/public/post/tiry.gif (und tiry-still.png-ähnlicher erster Frame im GIF)
 import fs from 'node:fs';
 import path from 'node:path';
-import { SPEKTRUM, TINTE, naechste, koern, rausch, schreibeGif } from './gif-kern.mjs';
+import { SPEKTRUM, TINTE, rausch, schreibeGif, rand, punkt } from './gif-kern.mjs';
 
 const W = 600, H = 190, N = 30, DELAY = 10;
 const LINKS = 32, OBEN = 40, HOCH = 78, HORIZONT = OBEN + HOCH + 8;
@@ -76,8 +76,7 @@ function bild(t) {
       // Nebel über dem Wasser
       const nb = Math.exp(-((y - HORIZONT - 4) ** 2) / 120);
       if (nb > 0.02) { const n = rausch(x / 38 - t * (W / 38), y / 9, Math.round(W / 38)); const k = nb * n * 18; r += k; g += k * 1.05; b += k * 1.2; }
-      const dd = koern(x, y, r, g, b);
-      idx[y * W + x] = naechste(r + dd, g + dd, b + dd);
+      idx[y * W + x] = punkt(x, y, r, g, b, rand(x, y, W, H, { oben: 36, unten: 50, links: 20, rechts: 160 }));
     }
   }
   return idx;

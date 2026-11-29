@@ -3,6 +3,8 @@ import { Buffer } from 'node:buffer';
 // fester Farbsatz in Tirys Spektrum, geordnetes Dithering (gewollte Körnung), periodisches Rauschen, eigener GIF/LZW-Kodierer.
 export const SPEKTRUM = [[95, 211, 138], [79, 195, 184], [246, 201, 69], [245, 154, 60], [236, 90, 63]];
 export const TINTE = [9, 11, 15];
+/** Fläche der Mail (#0b0e12) – an den Rändern läuft jedes Bild genau in diese Farbe aus, damit keine Kante zu sehen ist. */
+export const GRUND = [11, 14, 18];
 // ---------- Farbsatz (127 Farben + 1 durchsichtig) ----------
 export const pal = [];
 for (let i = 0; i < 22; i++) { const t = i / 21; pal.push([TINTE[0] + t * 40, TINTE[1] + t * 44, TINTE[2] + t * 54].map(Math.round)); } // Nacht-Blau-Rampe
@@ -12,6 +14,7 @@ for (const f of SPEKTRUM) for (let i = 1; i <= 21; i++) {
   pal.push(c.map(Math.round));
 }
 while (pal.length < 127) pal.push([235, 232, 226]);
+pal[1] = [...GRUND]; // exakt die Mail-Fläche im Farbsatz
 export const TRANSP = 127; pal.push([0, 0, 0]);
 
 const cache = new Map();
@@ -27,6 +30,18 @@ export function naechste(r, g, b) {
 // ---------- Hilfen ----------
 /** Körnung passend zur Helligkeit: im Dunkeln liegen die Farbstufen dicht (fein körnen), im Licht weit (kräftig körnen). */
 export function koern(x, y, r, g, b) { const l = (r + g + b) / 3; return BAYER[(y & 3) * 4 + (x & 3)] * Math.min(1, Math.max(0.12, (l - 20) / 60)); }
+/** Gewicht 0 (Rand = Mail-Fläche) … 1 (volles Bild), weich (smoothstep) je Seite. */
+export function rand(x, y, W, H, { oben = 0, unten = 0, links = 0, rechts = 0 }) {
+  const s = (v, w) => (w <= 0 ? 1 : v <= 0 ? 0 : v >= w ? 1 : (v / w) * (v / w) * (3 - 2 * v / w));
+  return s(y, oben) * s(H - 1 - y, unten) * s(x, links) * s(W - 1 - x, rechts);
+}
+/** Bildpunkt mit Rand-Gewicht in den Farbsatz: am Rand exakt die Mail-Fläche, ohne Körnung. */
+export function punkt(x, y, r, g, b, w) {
+  r = GRUND[0] + (r - GRUND[0]) * w; g = GRUND[1] + (g - GRUND[1]) * w; b = GRUND[2] + (b - GRUND[2]) * w;
+  if (w <= 0.001) return 1;
+  const d = koern(x, y, r, g, b) * w;
+  return naechste(r + d, g + d, b + d);
+}
 export const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v / 16 - 0.5) * 22);
 export function hash(x, y) { let h = (x * 374761393 + y * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967295; }
 // periodisches Wert-Rauschen (Periode px in x) – damit der Nebel nahtlos weiterzieht

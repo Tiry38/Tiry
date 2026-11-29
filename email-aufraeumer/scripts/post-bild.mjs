@@ -7,15 +7,15 @@
 // Aufruf: node scripts/post-bild.mjs  → web/public/post/nachtsee.gif
 import fs from 'node:fs';
 import path from 'node:path';
-import { SPEKTRUM, TINTE, pal, naechste, koern, hash, rausch, schreibeGif } from './gif-kern.mjs';
+import { SPEKTRUM, TINTE, hash, rausch, schreibeGif, rand, punkt } from './gif-kern.mjs';
 
 const W = 600, H = 300, N = 30, DELAY = 10; // 30 Bilder × 100 ms = 3 s, nahtlose Schleife
 const HORIZONT = 168;
 
 const sterne = Array.from({ length: 70 }, (_, i) => ({ x: Math.floor(hash(i, 1) * W), y: Math.floor(hash(i, 2) * (HORIZONT - 40)), h: hash(i, 3) }));
 
-// Lichtsäulen – asymmetrisch rechts vom Goldenen Schnitt, Höhen wie das Logo
-const SAEULEN = [46, 30, 40, 20, 34].map((h, i) => ({ x: 372 + i * 30, h: h * 2.3, f: SPEKTRUM[i], ph: i * 1.3 }));
+// Lichtsäulen – mittig, Höhen wie das Logo
+const SAEULEN = [46, 30, 40, 20, 34].map((h, i) => ({ x: 240 + i * 30, h: h * 2.3, f: SPEKTRUM[i], ph: i * 1.3 }));
 
 function bild(t) { // t = 0..1
   const a = t * Math.PI * 2;
@@ -68,8 +68,8 @@ function bild(t) { // t = 0..1
   // auf Farbsatz mit geordnetem Dithering
   const idx = new Uint8Array(W * H);
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
-    const o = (y * W + x) * 3, d = koern(x, y, px[o], px[o + 1], px[o + 2]);
-    idx[y * W + x] = naechste(px[o] + d, px[o + 1] + d, px[o + 2] + d);
+    const o = (y * W + x) * 3;
+    idx[y * W + x] = punkt(x, y, px[o], px[o + 1], px[o + 2], rand(x, y, W, H, { oben: 70, unten: 80, links: 110, rechts: 110 }));
   }
   return idx;
 }

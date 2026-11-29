@@ -575,7 +575,7 @@ body.blitz::after { animation: spektrumLauf 14s linear infinite, blitz 1.4s var(
 .tm-b-kopf { display: flex; align-items: center; gap: 12px; padding: 20px 32px 18px; }
 .tm-b-kopf b { font: 600 11px/1 var(--m-mono); letter-spacing: .22em; text-transform: uppercase; color: var(--m-hell); }
 .tm-b-kopf time { margin-left: auto; font: 500 11px/1 var(--m-mono); letter-spacing: .15em; color: var(--m-leise); }
-.tm-b-held, .tm-b-logo { display: block; width: 100%; height: auto; background: #090b0f; }
+.tm-b-held, .tm-b-logo { display: block; width: 100%; height: auto; background: var(--m-grund); }
 .tm-b-marke { display: flex; align-items: center; gap: 12px; padding: 34px 64px 0 32px; font: 600 11px/1 var(--m-mono); letter-spacing: .22em; text-transform: uppercase; color: var(--m-akzent); }
 .tm-b-marke i { width: 48px; height: 2px; background: var(--m-akzent); }
 .tm-b-titelfeld, .tm-b-textfeld { display: block; }
