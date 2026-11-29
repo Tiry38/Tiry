@@ -21,6 +21,16 @@ Wenn ja → verwerfen und neu denken. Erste Idee ist fast immer Durchschnitt.
 - Systemschrift/Inter in einer Größe, gleichmäßige Abstände, alles symmetrisch
 - Deko-Animationen ohne Bedeutung (Fade-in-up bei jedem Element)
 - Schatten `0 4px 20px rgba(0,0,0,.1)` auf allem
+- **KI-Detail-Klischees (Tiry hat sie erkannt – NIE WIEDER):**
+  - Eyebrow-Kennung über Überschriften (kurze Linie + „NACHRICHT“/„FEATURES“/„ÜBER UNS“ in Versalien)
+  - Gesperrte Mono-Versalien als Beschriftung überall (ANSCHRIFT, MOBIL, DATUM …) – „Tech-Look“ als Deko
+  - Nummerierung als Schmuck („01“, „02“ vor Einträgen), Datenblatt-Zeilen mit Haarlinien als Standard
+  - Akzentfarbe auf jedem kleinen Etikett (Farbe wird Tapete statt Ereignis)
+
+## DETAIL-PRÜFUNG (Pflicht vor jeder Abgabe – Gesamtkonzept reicht NICHT)
+Jedes einzelne Element (Beschriftung, Linie, Zahl, Knopf, Abstand, Schriftart) einzeln prüfen:
+**„Würde jede KI genau dieses Detail so setzen?“** → ersetzen oder weglassen. Erst danach Screenshot zeigen.
+Ein durchgerutschtes Klischee ist ein Regelbruch, kein Geschmacksfehler.
 
 ## PFLICHT – das Zukunfts-Werkzeug
 Pro Projekt mindestens **3** davon, eines davon als **Signatur-Moment**, den man nie vergisst:
