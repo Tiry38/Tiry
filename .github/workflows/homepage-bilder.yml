@@ -163,13 +163,26 @@ jobs:
           [ -n "$WEB_TOKEN" ] || { echo "GitHub-Secret WEB_TOKEN fehlt – gespeichert, aber nicht live."; exit 1; }
           git clone -q --depth 1 "https://x-access-token:${WEB_TOKEN}@github.com/${WEB_REPO}.git" "$RUNNER_TEMP/web"
           cd "$RUNNER_TEMP/web"
-          # CNAME = eigene Domain www.velo-center.de (seit 28.11.2026) – nie löschen, sonst ist die Seite weg
-          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name README.md ! -name google.json ! -name CNAME -exec rm -rf {} +
+          # CNAME = eigene Domain www.velo-center.de (seit 28.11.2026) – nie löschen, sonst ist die Seite weg; .claude = Gedächtnis-Skill + Hooks, bleibt
+          find . -mindepth 1 -maxdepth 1 ! -name .git ! -name README.md ! -name google.json ! -name CNAME ! -name .claude -exec rm -rf {} +
           cp -a "$RUNNER_TEMP/live/." . && echo "www.velo-center.de" > CNAME
           git config user.name "Homepage-Bilder-Agent"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
           if ! git diff --cached --quiet; then
+            # Wächter vorher: Domain-Datei, alle Seiten, alle benutzten Bilder, keine Massenlöschung – sonst NICHT veröffentlichen
+            python3 "$GITHUB_WORKSPACE/velocenter-homepage/tools/live_wache.py" vorher . || { echo "::error::Wächter: neuer Stand fehlerhaft – nichts veröffentlicht, Seite unverändert"; exit 1; }
             git commit -q -m "$(cat "$BILDER_TMP/zusammenfassung.txt" 2>/dev/null || echo "$MSG")"
             for i in 1 2 3 4; do git push -q origin main && break; sleep $((3*i)); done
+            echo "PRUEF=1" >> "$GITHUB_ENV"
           fi
+
+      - name: Live-Prüfung (Wächter, bei Fehler automatischer Rückfall)
+        if: env.PRUEF == '1'
+        env:
+          WEB_TOKEN: ${{ secrets.WEB_TOKEN }}
+        run: |
+          # Wächter (Tiry 29.11.2026): echter Browser für den Rundgang nach dem Live-Stellen
+          node -e "require('playwright')" 2>/dev/null || { npm i -q --no-save --prefix "$RUNNER_TEMP/pw" playwright@1.63.0 && "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium >/dev/null && export NODE_PATH="$RUNNER_TEMP/pw/node_modules"; }
+          git -C "$RUNNER_TEMP/web" config user.name "Homepage-Waechter"
+          python3 "$GITHUB_WORKSPACE/velocenter-homepage/tools/live_wache.py" nachher "$RUNNER_TEMP/web" || { echo "::error::Wächter: Live-Prüfung nicht bestanden – automatisch auf den vorherigen Stand zurückgesetzt"; exit 1; }

@@ -97,3 +97,9 @@ Datenschutzerklärung: Absatz zu Google Firebase setzt das Bau-Skript automatisc
 - **Kostenbremse geht erst nach dem Upgrade** (im Testzeitraum sind Kontingent-Änderungen gesperrt): direkt nach „Pay as you go“ unter https://console.cloud.google.com/apis/api/places.googleapis.com/quotas → ⋮ → „Kontingent bearbeiten“: **GetPlaceRequest per day = 10**, **SearchTextRequest per day = 5**.
 
 - **Seit 22.11.2026:** Nach `plus_design()` legt `entwurf-modern/hintergrund12/live_hg12.py` den Herbstallee-Hintergrund, die Laub-Verwandlung und den Handy-Kopf auf alle Seiten (Bilder `img/hg12/`). Änderungen am Hintergrund nur in `entwurf-modern/hintergrund12/` machen.
+
+## Wächter beim Live-Stellen (29.11.2026, Tiry: „alles, was löscht, prüft sich selbst“)
+- `tools/live_wache.py` läuft in Bilder-Agent und Admin-Chat bei JEDEM Live-Stellen.
+- **vorher** (vor dem Push): CNAME = www.velo-center.de, README/google.json da, alle 10 Seiten vollständig, jedes benutzte Bild vorhanden, keine geschützten Dateien gelöscht, keine Massenlöschung (> 10 % bzw. > 40 Dateien). Fehler → nichts wird veröffentlicht.
+- **nachher** (nach dem Push): wartet bis GitHub Pages ausliefert, prüft alle 10 Seiten byte-gleich, Domain-Datei, http→https und github.io→Domain, 25 Bilder, echter Browser-Rundgang PC + Handy (Start, Service, Lager ≥ 5 Räder, keine Skriptfehler). Fehler → automatischer Rückfall (git revert genau dieses Stands, CNAME bleibt), Rückfall wird ebenfalls geprüft, Lauf wird rot (GitHub-Mail an Tiry).
+- Von Hand prüfen: `python3 velocenter-homepage/tools/live_wache.py pruefen <klon von velo-center-web>`.
