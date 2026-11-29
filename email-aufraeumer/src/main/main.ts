@@ -46,6 +46,7 @@ let tray: Tray | null = null;
 let beenden = false;
 let dienst: Aufraeumer | null = null;
 let updater: ReturnType<typeof starteUpdater> | null = null;
+let letzteGelesen: string[] = [];
 let postfach: Postfach | null = null;
 /** Zuletzt geöffnete Mails für die Anzeige über tmail:// (id → HTML + Anhänge). */
 const anzeige = new Map<string, { html: string; cids: Record<string, string> }>();
@@ -180,6 +181,9 @@ const API: Record<string, Fn> = {
   trockenlaufWieder: () => dienst!.trockenlaufWieder(),
   einordnenVorschau: () => dienst!.einordnenVorschau(),
   einordnenStarten: () => dienst!.einordnenStarten(), // nur einmalig – danach verschiebt Tiry selbst
+  allesEinordnen: () => dienst!.allesEinordnen(),
+  async pfAlleGelesen(id) { const ids = await postfach!.alleGelesen(id); letzteGelesen = ids; return ids.length; },
+  async pfAlleGelesenZurueck() { const ids = letzteGelesen; letzteGelesen = []; await postfach!.wiederUngelesen(ids); return ids.length; },
   einordnenRueckgaengig: () => dienst!.einordnenRueckgaengig(),
   entruempelnVorschau: () => dienst!.entruempelnVorschau(),
   entruempelnStarten: () => dienst!.entruempelnStarten(),

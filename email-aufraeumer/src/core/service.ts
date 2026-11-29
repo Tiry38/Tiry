@@ -686,6 +686,56 @@ export class Aufraeumer extends Ereignisse {
     return this.einordnen;
   }
 
+  /**
+   * Posteingang auf 0 in einem Rutsch: in Häppchen von 500 Mails lesen → Ordner bestimmen → sofort verschieben.
+   * Jedes Häppchen wird gleich für „Rückgängig“ gemerkt – bricht etwas ab, ist das Erledigte trotzdem sicher.
+   * Danach wird nachgesehen, ob noch etwas im Posteingang liegt (z. B. neu angekommen), bis er leer ist.
+   */
+  async allesEinordnen(): Promise<{ gesamt: number; ordner: number; fehler: number }> {
+    if (this.einordnen.phase === 'laeuft' || this.einordnen.phase === 'zaehlt') throw new Error('Das Einordnen läuft schon.');
+    const Q = 'in:inbox -is:starred';
+    const rueck: Record<string, string[]> = {};
+    let ids = await this.alleIds(Q);
+    let gesamt = ids.length, erledigt = 0, fehler = 0;
+    this.einordnen = { phase: 'laeuft', gesamt, erledigt: 0, ziele: [] };
+    this.emit('einordnen', { ...this.einordnen });
+    const merke = () => this.db.set('einordnenLetzter', { zeit: this.jetzt(), ordner: rueck });
+    for (let runde = 0; runde < 4 && ids.length; runde++) {
+      for (let i = 0; i < ids.length; i += 500) {
+        const teil = ids.slice(i, i + 500);
+        for (let versuch = 0; ; versuch++) {
+          try {
+            const gruppen = new Map<string, string[]>();
+            for (const m of await this.gmail.holeMetadaten(teil)) {
+              if (!m.labelIds.includes('INBOX') || m.labelIds.includes('STARRED')) continue;
+              const z = this.zielOrdnerFuer(m); if (!gruppen.has(z)) gruppen.set(z, []); gruppen.get(z)!.push(m.id);
+            }
+            for (const [name, g] of gruppen) {
+              const label = name === 'SPAM' ? 'SPAM' : await this.aus.labelId(name);
+              await this.gmail.batchModify(g, [label], ['INBOX']);
+              rueck[name] = [...(rueck[name] ?? []), ...g];
+            }
+            merke();
+            break;
+          } catch (e) {
+            if (versuch >= 2) { fehler += teil.length; this.log(`Einordnen: ${teil.length} Mails übersprungen – ${(e as Error).message}`); break; }
+            await new Promise((r) => setTimeout(r, 5000 * (versuch + 1)));
+          }
+        }
+        erledigt += teil.length;
+        this.einordnen = { phase: 'laeuft', gesamt, erledigt, ziele: Object.entries(rueck).map(([name, l]) => ({ name: name === 'SPAM' ? 'Spam' : name, anzahl: l.length })).sort((a, b) => b.anzahl - a.anzahl) };
+        this.emit('einordnen', { ...this.einordnen });
+      }
+      ids = await this.alleIds(Q);
+      gesamt += ids.length;
+    }
+    const verschoben = Object.values(rueck).reduce((s, l) => s + l.length, 0);
+    this.einordnen = { ...this.einordnen, phase: 'fertig', gesamt: verschoben, erledigt: verschoben, zeit: this.jetzt() };
+    this.log(`Posteingang eingeordnet: ${verschoben} Mails in ${Object.keys(rueck).length} Ordner${fehler ? `, ${fehler} übersprungen` : ''}.`);
+    this.emit('einordnen', this.einordnen); this.emit('postfach', { neu: 0 });
+    return { gesamt: verschoben, ordner: Object.keys(rueck).length, fehler };
+  }
+
   async einordnenRueckgaengig(): Promise<number> {
     const l = this.db.get<{ zeit: number; ordner: Record<string, string[]> } | null>('einordnenLetzter', null);
     if (!l) return 0;

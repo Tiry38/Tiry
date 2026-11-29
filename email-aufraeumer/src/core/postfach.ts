@@ -49,7 +49,9 @@ export class Postfach {
     const sorten = eigen.filter((l) => l.name.startsWith('Aufräumer/')).map((l) => ({ id: l.id, name: l.name.slice('Aufräumer/'.length), art: 'sorte' as const }));
     const rest = eigen.filter((l) => !l.name.startsWith('Aufräumer/')).map((l) => ({ id: l.id, name: l.name, art: 'firma' as const }));
     let ungelesen = 0;
-    try { ungelesen = (await this.gmail.labelInfo('INBOX')).ungelesen; } catch { /* egal */ }
+    // gezählt wird genau das, was die Liste zeigt: ungelesene Mails im Posteingang
+    try { const r = await this.gmail.listeOrdner('INBOX', 'is:unread', undefined, 500); ungelesen = r.nextPageToken ? Math.max(r.ids.length, r.geschaetzt ?? 0) : r.ids.length; }
+    catch { try { ungelesen = (await this.gmail.labelInfo('INBOX')).ungelesen; } catch { /* egal */ } }
     const sys = SYSTEM.map((o) => (o.id === 'INBOX' ? { ...o, ungelesen } : o));
     return [...sys, ...rest.sort((a, b) => a.name.localeCompare(b.name, 'de')), ...sorten.sort((a, b) => a.name.localeCompare(b.name, 'de'))];
   }
@@ -200,6 +202,18 @@ export class Postfach {
       const stern = (await this.alleIds(id, 'is:starred')).length;
       return { name, gesamt: (await this.gmail.labelInfo(id)).gesamt, stern };
     } catch (e) { if (nichtGefunden(e)) return { name, gesamt: 0, stern: 0, fehlt: true }; throw e; }
+  }
+
+  /** Alles in einem Ordner als gelesen markieren. Gibt die IDs zurück (für Rückgängig). */
+  async alleGelesen(labelId: string): Promise<string[]> {
+    const ids = await this.alleIds(labelId, 'is:unread');
+    for (let i = 0; i < ids.length; i += 1000) await this.gmail.batchModify(ids.slice(i, i + 1000), [], ['UNREAD']);
+    for (const id of ids) { const c = this.cache.get(id); if (c) c.mail.labelIds = c.mail.labelIds.filter((l) => l !== 'UNREAD'); }
+    return ids;
+  }
+  async wiederUngelesen(ids: string[]) {
+    for (let i = 0; i < ids.length; i += 1000) await this.gmail.batchModify(ids.slice(i, i + 1000), ['UNREAD'], []);
+    for (const id of ids) { const c = this.cache.get(id); if (c && !c.mail.labelIds.includes('UNREAD')) c.mail.labelIds.push('UNREAD'); }
   }
 
   private async alleIds(labelId: string, q = ''): Promise<string[]> {

@@ -744,3 +744,26 @@ body.handy [data-nur-pc], body.handy #update { display: none !important; }
 .pf-alles { flex: none; min-height: 44px; gap: 7px; }
 .pf-alles svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .pf-alles[hidden] { display: none; }
+
+/* Posteingang: Knöpfe neben dem Titel, Fortschritt beim Einordnen */
+.pf-titelknoepfe { display: flex; gap: 6px; flex: none; }
+.pf-alles:disabled { opacity: .55; cursor: progress; }
+.pf-einordnen { margin: 2px 18px 10px; padding: 12px 14px; border-radius: 12px; background: var(--flaeche); border: 1px solid var(--linie); }
+.pf-einordnen[hidden] { display: none; }
+.pf-einordnen p { margin: 0 0 8px; font-size: 14px; color: var(--text-2); }
+.pf-einordnen .fortschritt i { transition: width .4s ease; }
+/* Ordner suchen */
+.pf-osuche { display: flex; align-items: center; gap: 8px; min-height: 44px; margin: 0 0 10px; padding: 0 12px; border-radius: 12px; background: var(--flaeche); border: 1px solid var(--linie); color: var(--text-3); }
+.pf-osuche:focus-within { border-color: var(--text-2); color: var(--text); }
+.pf-osuche svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; flex: none; }
+.pf-osuche input { all: unset; flex: 1; min-width: 0; font: 500 15px/1.2 var(--sans); color: var(--text); }
+.pf-osuche input::placeholder { color: var(--text-3); }
+.pf-ordner li[hidden], .pf-ordner ul[hidden], .pf-ordner h2[hidden] { display: none; }
+#pf-ordnerliste[data-suche="ja"] .pf-aufr { display: none; }
+.pf-okein { margin: 8px 12px; color: var(--text-3); font-size: 14px; }
+@media (prefers-reduced-motion: reduce) { .pf-einordnen .fortschritt i { transition: none; } }
+.pf-titelzeile { flex-wrap: wrap; row-gap: 6px; }
+.pf-titelzeile .pf-titel { flex: 1 1 auto; overflow: visible; white-space: normal; text-overflow: clip; overflow-wrap: anywhere; }
+.pf-titelzeile { margin: 4px 18px 6px; }
+.pf-titelzeile .pf-titel { margin: 0; }
+.pf-titelknoepfe { align-items: center; } .pf-titelknoepfe .knopf { display: inline-flex; align-items: center; }

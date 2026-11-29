@@ -48,6 +48,7 @@ export class PostfachUI {
   private weiter?: string;
   private offen: string | null = null;
   private laedt = false;
+  private zaehlTimer: any;
 
   constructor(private wurzel: HTMLElement, private api: Api, private melde: (t: string, rueck?: () => void) => void,
     private aufraeumer: () => { probe: boolean; weg: number; pruefen: number } = () => ({ probe: true, weg: 0, pruefen: 0 }), private gehe: (ansicht: string) => void = () => {}) {}
@@ -59,6 +60,7 @@ export class PostfachUI {
         <div class="pf" data-offen="nein">
           <aside class="pf-ordner" aria-label="Ordner">
             <button class="knopf voll gross pf-neu" data-pf="neu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Neue Mail</button>
+            <label class="pf-osuche"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg><span class="unsichtbar">Ordner suchen</span><input type="search" id="pf-osuche" placeholder="Ordner suchen" autocomplete="off"></label>
             <nav id="pf-ordnerliste"></nav>
           </aside>
           <section class="pf-liste" aria-label="Mails">
@@ -70,7 +72,12 @@ export class PostfachUI {
               </div>
               <select id="pf-ordnerwahl" aria-label="Ordner"></select>
             </div>
-            <div class="pf-titelzeile"><h1 class="pf-titel" id="pf-titel">Posteingang</h1><button class="knopf klein pf-alles" id="pf-alles" title="Alle Mails aus dem Posteingang in ihre Ordner verteilen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM12 11v5M9.5 13.5 12 16l2.5-2.5"/></svg>Alles einordnen</button></div>
+            <div class="pf-titelzeile"><h1 class="pf-titel" id="pf-titel">Posteingang</h1>
+              <div class="pf-titelknoepfe">
+                <button class="knopf klein pf-alles" id="pf-gelesen" title="Alle Mails hier als gelesen markieren"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12.5l4 4 8-9M10 16.5l1 1 9-10"/></svg>Alle gelesen</button>
+                <button class="knopf klein pf-alles" id="pf-alles" title="Alle Mails aus dem Posteingang in ihre Ordner verteilen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM12 11v5M9.5 13.5 12 16l2.5-2.5"/></svg>Alles einordnen</button>
+              </div></div>
+            <div class="pf-einordnen" id="pf-einordnen" hidden></div>
             <ol class="pf-zeilen" id="pf-zeilen"></ol>
             <button class="knopf pf-mehr" id="pf-mehr" hidden>Ältere Mails laden</button>
           </section>
@@ -89,9 +96,32 @@ export class PostfachUI {
       });
       this.wurzel.querySelector('[data-pf="neu"]')!.addEventListener('click', () => this.schreiben({}));
       $('#pf-alles', this.wurzel).addEventListener('click', () => void this.allesEinordnen());
+      $('#pf-gelesen', this.wurzel).addEventListener('click', () => void this.alleGelesen());
+      $('#pf-osuche', this.wurzel).addEventListener('input', () => this.ordnerFiltern());
+      $('#pf-osuche', this.wurzel).addEventListener('keydown', (e) => {
+        // Enter öffnet den ersten Treffer
+        if ((e as KeyboardEvent).key === 'Enter') this.wurzel.querySelector<HTMLButtonElement>('#pf-ordnerliste li:not([hidden]) button[data-ordner]')?.click();
+        if ((e as KeyboardEvent).key === 'Escape') { (e.target as HTMLInputElement).value = ''; this.ordnerFiltern(); }
+      });
     }
     await this.ordnerLaden();
     await this.laden();
+  }
+
+  /** Ordnerliste links nach Namen filtern (Groß/Klein egal). */
+  private ordnerFiltern() {
+    const q = (this.wurzel.querySelector<HTMLInputElement>('#pf-osuche')?.value ?? '').trim().toLocaleLowerCase('de');
+    const liste = $('#pf-ordnerliste', this.wurzel);
+    liste.dataset.suche = q ? 'ja' : '';
+    let treffer = 0;
+    for (const li of liste.querySelectorAll<HTMLElement>('li.pf-oli')) {
+      const name = li.querySelector('button[data-ordner] span')?.textContent?.toLocaleLowerCase('de') ?? '';
+      const ja = !q || name.includes(q); li.hidden = !ja; if (ja) treffer++;
+    }
+    for (const ul of liste.querySelectorAll<HTMLElement>('ul')) { const leer = ![...ul.children].some((c) => !(c as HTMLElement).hidden); ul.hidden = leer; const kopf = ul.previousElementSibling as HTMLElement | null; if (kopf?.tagName === 'H2') kopf.hidden = leer; }
+    let hinweis = liste.querySelector<HTMLElement>('.pf-okein');
+    if (q && !treffer) { if (!hinweis) { hinweis = document.createElement('p'); hinweis.className = 'pf-okein'; liste.prepend(hinweis); } hinweis.textContent = `Kein Ordner mit „${q}“.`; }
+    else hinweis?.remove();
   }
 
   async ordnerLaden() {
@@ -128,6 +158,7 @@ export class PostfachUI {
     this.wurzel.querySelector('[data-wahlmodus]')?.addEventListener('click', () => { this.wahlModus = !this.wahlModus; if (!this.wahlModus) this.gewaehlt.clear(); void this.ordnerLaden(); });
     for (const c of this.wurzel.querySelectorAll<HTMLInputElement>('[data-owahl]')) c.addEventListener('change', () => { if (c.checked) this.gewaehlt.add(c.dataset.owahl!); else this.gewaehlt.delete(c.dataset.owahl!); this.wahlLeiste(); });
     this.wahlLeiste();
+    this.ordnerFiltern();
     $('#pf-ordnerwahl', this.wurzel).innerHTML = this.ordner.map((o) => `<option value="${h(o.id)}" ${o.id === this.aktiv ? 'selected' : ''}>${h(o.name)}${o.ungelesen ? ` (${o.ungelesen})` : ''}</option>`).join('');
   }
 
@@ -150,6 +181,7 @@ export class PostfachUI {
     const name = this.ordner.find((o) => o.id === this.aktiv)?.name ?? 'Posteingang';
     $('#pf-titel', this.wurzel).textContent = this.suche ? `Suche: „${this.suche}“` : name;
     ($('#pf-alles', this.wurzel) as HTMLElement).hidden = this.aktiv !== 'INBOX' || !!this.suche;
+    ($('#pf-gelesen', this.wurzel) as HTMLElement).hidden = ['SENT', 'TRASH', 'DRAFT'].includes(this.aktiv) || !!this.suche;
     // Sofort zeigen, was wir von diesem Ordner schon kennen – frische Liste kommt im Hintergrund nach
     const schluessel = `${this.aktiv}|${this.suche}`;
     const bekannt = this.listen.get(schluessel);
@@ -214,12 +246,13 @@ export class PostfachUI {
   async oeffnen(id: string) {
     this.offen = id;
     for (const b of this.wurzel.querySelectorAll<HTMLElement>('.pf-zeile')) b.classList.toggle('offen', b.dataset.id === id);
-    const z = this.zeilen.find((x) => x.id === id); if (z && z.ungelesen) { z.ungelesen = false; this.wurzel.querySelector(`.pf-zeile[data-id="${CSS.escape(id)}"]`)?.classList.remove('neu'); }
+    const z = this.zeilen.find((x) => x.id === id); const warNeu = !!z?.ungelesen; if (z && z.ungelesen) { z.ungelesen = false; this.wurzel.querySelector(`.pf-zeile[data-id="${CSS.escape(id)}"]`)?.classList.remove('neu'); }
     $('.pf', this.wurzel).dataset.offen = 'ja';
     const ziel = $('#pf-lesen', this.wurzel);
     // Kopf sofort aus der Liste zeigen – der Inhalt kommt (meist schon vorgeladen) direkt hinterher
     ziel.innerHTML = z ? `<div class="pf-kopf-vorab"><h2>${h(z.betreff || '(ohne Betreff)')}</h2><p>${h(z.von)}</p></div>` : '';
     let m: any;
+    if (warNeu) { clearTimeout(this.zaehlTimer); this.zaehlTimer = setTimeout(() => void this.ordnerLaden(), 1500); }
     try { m = await this.api.rufe('pfLesen', id); } catch (e) { ziel.innerHTML = `<div class="pf-leer"><b>Konnte die Mail nicht öffnen.</b><span>${h((e as Error).message)}</span></div>`; return; }
     if (this.offen !== id) return;
     const sperre = m.kategorie === 'phishing';
@@ -337,39 +370,53 @@ export class PostfachUI {
     });
   }
 
-  /** Posteingang auf 0: jede Mail (auch ungelesen) in ihren Ordner – mit Vorschau, Fortschritt und Rückgängig. */
+  /** Posteingang auf 0: jede Mail (auch ungelesen) in ihren Ordner. Läuft im Hintergrund weiter, Fortschritt oben in der Liste. */
   private async allesEinordnen() {
-    const d = $<HTMLDialogElement>('#dialog');
-    const stand = (t: string, p: number) => `<h2 id="dialog-titel">${t}</h2><div class="fortschritt"><i id="ei-balken" data-stil="width:${p}%"></i></div><p class="alt-status" id="ei-stand"></p>`;
-    d.innerHTML = stand('Ich sehe mir den Posteingang an …', 2);
-    if (!d.open) d.showModal();
-    (window as any).__einordnen = (s: { phase: string; gesamt: number; erledigt: number }) => {
-      const b = d.querySelector<HTMLElement>('#ei-balken'); if (b) b.style.width = `${Math.max(2, Math.round((s.erledigt / Math.max(1, s.gesamt)) * 100))}%`;
-      const t = d.querySelector('#ei-stand'); if (t) t.textContent = `${s.erledigt.toLocaleString('de-DE')} von ${s.gesamt.toLocaleString('de-DE')} Mails`;
+    if (!(await this.frage('Alles einordnen?', `Jede Mail im Posteingang kommt in ihren Ordner – Firmen in den Firmen-Ordner, Leute nach „Privat“, Betrug in den Spam. Danach ist der Posteingang <b>leer</b>. <b>Gelöscht wird nichts</b>, ungelesene bleiben ungelesen, mit Stern bleibt drin. Neue Mails kommen weiter in den Posteingang. Ein Klick macht alles rückgängig.`, 'Ja, alles einordnen'))) return;
+    const knopf = $<HTMLButtonElement>('#pf-alles', this.wurzel); knopf.disabled = true;
+    const balken = $('#pf-einordnen', this.wurzel); balken.hidden = false;
+    balken.innerHTML = '<p>Ich lese den Posteingang …</p><div class="fortschritt"><i></i></div>';
+    (window as any).__einordnen = (st: { phase: string; gesamt: number; erledigt: number }) => {
+      if (st.phase !== 'laeuft') return;
+      balken.querySelector('p')!.innerHTML = `Ich ordne ein … <b>${st.erledigt.toLocaleString('de-DE')}</b> von ${st.gesamt.toLocaleString('de-DE')}`;
+      balken.querySelector<HTMLElement>('i')!.style.width = `${Math.max(3, Math.round((st.erledigt / Math.max(1, st.gesamt)) * 100))}%`;
+      if (st.erledigt % 1500 < 500) { this.listen.clear(); void this.laden(); }
     };
     try {
-      const v = await this.api.rufe('einordnenVorschau');
-      if (!v.gesamt) { d.close(); this.melde('Der Posteingang ist schon leer.'); return; }
-      const spam = v.ziele.find((o: any) => o.name === 'Spam')?.anzahl ?? 0;
-      d.innerHTML = `<h2 id="dialog-titel">${v.gesamt.toLocaleString('de-DE')} Mails in ${v.ziele.length} Ordner verteilen?</h2>
-        <p class="pf-namen">${v.ziele.slice(0, 40).map((o: any) => `<span>${h(o.name)} <small>${o.anzahl.toLocaleString('de-DE')}</small></span>`).join('')}${v.ziele.length > 40 ? `<span>+ ${v.ziele.length - 40} weitere</span>` : ''}</p>
-        <p>Danach ist der Posteingang <b>leer</b>. <b>Gelöscht wird nichts</b>, ungelesene Mails bleiben ungelesen.${spam ? ` ${spam} betrügerische Mails kommen in den Spam.` : ''} „Privat“ sind Mails von Leuten, „Zum Einordnen“ der Rest ohne Absender. Neue Mails landen weiter im Posteingang.</p>
-        <div class="zeile" data-stil="margin-top:18px"><button class="knopf voll" data-ja>Ja, alles einordnen</button><button class="knopf" data-nein>Abbrechen</button></div>`;
-      const ok = await new Promise<boolean>((fertig) => {
-        d.querySelector('[data-ja]')!.addEventListener('click', () => fertig(true));
-        d.querySelector('[data-nein]')!.addEventListener('click', () => fertig(false));
-        d.addEventListener('cancel', () => fertig(false), { once: true });
-      });
-      if (!ok) { d.close(); return; }
-      d.innerHTML = stand('Ich ordne ein …', 2);
-      const r = await this.api.rufe('einordnenStarten');
-      d.close();
-      this.melde(`${r.gesamt.toLocaleString('de-DE')} Mails in ${r.ziele.length} Ordner verteilt – Posteingang leer.`, async () => {
+      const r = await this.api.rufe('allesEinordnen');
+      this.melde(r.gesamt ? `${r.gesamt.toLocaleString('de-DE')} Mails in ${r.ordner} Ordner verteilt${r.fehler ? ` – ${r.fehler} gingen gerade nicht, nochmal drücken` : ' – Posteingang leer'}.` : 'Der Posteingang ist schon leer.', r.gesamt ? async () => {
         const n = await this.api.rufe('einordnenRueckgaengig'); this.melde(`${n.toLocaleString('de-DE')} Mails sind zurück im Posteingang.`); this.listen.clear(); void this.laden(); void this.ordnerLaden();
-      });
-      this.listen.clear(); void this.laden(); void this.ordnerLaden();
-    } catch (e) { if (d.open) d.close(); this.melde((e as Error).message); }
-    finally { (window as any).__einordnen = null; }
+      } : undefined);
+    } catch (e) { this.melde((e as Error).message); }
+    finally { (window as any).__einordnen = null; balken.hidden = true; knopf.disabled = false; this.listen.clear(); void this.laden(); void this.ordnerLaden(); }
+  }
+
+  /** Alle Mails im aktuellen Ordner als gelesen markieren – mit Rückgängig. */
+  private async alleGelesen() {
+    const o = this.ordner.find((x) => x.id === this.aktiv);
+    const k = $<HTMLButtonElement>('#pf-gelesen', this.wurzel); k.disabled = true;
+    // sofort sichtbar
+    for (const z of this.zeilen) z.ungelesen = false;
+    this.wurzel.querySelectorAll('.pf-zeile.neu').forEach((e) => e.classList.remove('neu'));
+    if (o) { o.ungelesen = 0; this.wurzel.querySelector(`button[data-ordner="${CSS.escape(o.id)}"] b`)?.remove(); }
+    try {
+      const n = await this.api.rufe('pfAlleGelesen', this.aktiv);
+      this.melde(n ? `${n.toLocaleString('de-DE')} Mails als gelesen markiert.` : 'Hier war schon alles gelesen.', n ? async () => { await this.api.rufe('pfAlleGelesenZurueck'); this.listen.clear(); void this.laden(); void this.ordnerLaden(); this.melde('Wieder ungelesen.'); } : undefined);
+    } catch (e) { this.melde((e as Error).message); }
+    finally { k.disabled = false; this.listen.clear(); void this.ordnerLaden(); }
+  }
+
+  /** Bestätigen im eigenen Dialog. */
+  private frage(titel: string, text: string, ja: string): Promise<boolean> {
+    const d = $<HTMLDialogElement>('#dialog');
+    d.innerHTML = `<h2 id="dialog-titel">${titel}</h2><p>${text}</p><div class="zeile" data-stil="margin-top:18px"><button class="knopf voll" data-ja>${ja}</button><button class="knopf" data-nein>Abbrechen</button></div>`;
+    if (!d.open) d.showModal();
+    return new Promise<boolean>((fertig) => {
+      const zu = (w: boolean) => { if (d.open) d.close(); fertig(w); };
+      d.querySelector('[data-ja]')!.addEventListener('click', () => zu(true));
+      d.querySelector('[data-nein]')!.addEventListener('click', () => zu(false));
+      d.addEventListener('cancel', () => zu(false), { once: true });
+    });
   }
 
   private async mehrereLoeschen() {

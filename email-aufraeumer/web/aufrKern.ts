@@ -68,6 +68,7 @@ async function baue(gmail: GmailPort, opt: { hintergrund?: boolean }): Promise<H
     trockenlaufWieder: () => dienst.trockenlaufWieder(),
     einordnenVorschau: () => dienst.einordnenVorschau(),
     einordnenStarten: () => dienst.einordnenStarten(),
+    allesEinordnen: () => dienst.allesEinordnen(),
     einordnenRueckgaengig: () => dienst.einordnenRueckgaengig(),
     entruempelnVorschau: () => dienst.entruempelnVorschau(),
     entruempelnStarten: () => dienst.entruempelnStarten(),
