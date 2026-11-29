@@ -105,7 +105,7 @@ export class Aufraeumer extends Ereignisse {
       // einmalig nach dem Update: alte Ordner-Regeln umstellen und verpasste neue Mails zurück in den Posteingang
       if (!this.ohneGmailRegeln && !this.db.einstellungen().trockenlauf) void this.ordnerFilterUmstellen().catch((e) => this.log(`Umstellen: ${(e as Error).message}`));
       void this.geschaeftZurueck().catch((e) => this.log(`Geschäftsmails zurückholen: ${(e as Error).message}`));
-      if (!this.ohneGmailRegeln) void this.werbungNachpruefen().catch((e) => this.log(`Nachprüfung: ${(e as Error).message}`));
+      if (!this.ohneGmailRegeln) setTimeout(() => void this.werbungNachpruefen().catch((e) => this.log(`Nachprüfung: ${(e as Error).message}`)), 60_000);
     } catch (err) {
       this.setStatus('fehler', (err as Error).message);
     }
@@ -249,9 +249,11 @@ export class Aufraeumer extends Ereignisse {
       }
     }
     this.db.markiereVerarbeitet(mail.id, zeit);
-    this.emit('aktion', this.db.eintrag(id));
+    if (!this.massenlauf) this.emit('aktion', this.db.eintrag(id)); // Massenläufe melden nur am Ende einmal (sonst hängt die Oberfläche)
     return true;
   }
+  /** Läuft gerade eine Nachprüfung über viele Mails? Dann keine Einzelmeldungen an die Oberfläche. */
+  private massenlauf = false;
 
   // ---------------- Ordner für Vielschreiber ----------------
   /** Kommt diese Mail grundsätzlich für einen Firmen-Ordner in Frage (ohne Mengen-Schwelle)? */
@@ -556,14 +558,18 @@ export class Aufraeumer extends Ereignisse {
     const katVon = (id: string) => (this.db.db.prepare('SELECT kategorie FROM protokoll WHERE mail_id = ? ORDER BY id DESC LIMIT 1').get(id) as any)?.kategorie;
     const kandidaten = ids.filter((id) => katVon(id) === 'persoenlich' || !this.db.istVerarbeitet(id));
     let neu = 0;
-    for (let i = 0; i < kandidaten.length; i += 100) {
-      for (const m of await this.gmail.holeMetadaten(kandidaten.slice(i, i + 100))) {
-        this.db.vergiss(m.id);
-        await this.verarbeite(m, 'nachpruefung');
-        const k = katVon(m.id);
-        if (k === 'werbung' || k === 'newsletter') neu++;
+    this.massenlauf = true;
+    try {
+      for (let i = 0; i < kandidaten.length; i += 50) {
+        for (const m of await this.gmail.holeMetadaten(kandidaten.slice(i, i + 50))) {
+          this.db.vergiss(m.id);
+          await this.verarbeite(m, 'nachpruefung');
+          const k = katVon(m.id);
+          if (k === 'werbung' || k === 'newsletter') neu++;
+        }
+        await new Promise((r) => setTimeout(r, 400)); // Luft für Oberfläche und Gmail
       }
-    }
+    } finally { this.massenlauf = false; }
     this.db.set('werbungNachpruefung1', true);
     if (neu) { this.log(`Nachprüfung: ${neu} getarnte Werbe-Mails im Posteingang erkannt und weggeräumt.`); this.emit('postfach', { neu: 0 }); }
     return neu;
@@ -829,16 +835,26 @@ export class Aufraeumer extends Ereignisse {
   arbeitetSelbst(): boolean { return aktiv(this.altbestand?.phase) || aktiv(this.einordnen.phase) || aktiv(this.entruempeln.phase); }
   /** Stand gebündelt (≤ 1,5 s) ablegen. Das Handy nur, solange es selbst arbeitet (und einmal danach). */
   standBald(): void {
+    if (this.massenlauf) return;
     const a = this.arbeitetSelbst();
     if (this.ohneGmailRegeln && !a && !this.warArbeit) return;
     this.warArbeit = a;
     if (this.standTimer) return;
-    this.standTimer = setTimeout(() => { this.standTimer = null; void this.standSchreiben().catch((e) => this.log(`Stand: ${(e as Error).message}`)); }, 1500);
+    this.standTimer = setTimeout(() => {
+      this.standTimer = null;
+      if (this.standSchreibt) return; // vorige Ablage läuft noch – nicht aufstauen
+      this.standSchreibt = true;
+      void this.standSchreiben().catch((e) => this.log(`Stand: ${(e as Error).message}`)).finally(() => { this.standSchreibt = false; });
+    }, a ? 1500 : 5000);
   }
+  private standSchreibt = false;
+  private fernLaeuft = false;
   /** Stand des anderen Geräts lesen; bei Änderung die Anzeige sofort nachziehen. */
   async fernLesen(): Promise<void> {
-    if (!this.gmail.standText) return;
-    const t = await this.gmail.standText(this.ohneGmailRegeln ? STAND_BETREFF : HANDY_STAND_BETREFF);
+    if (!this.gmail.standText || this.fernLaeuft) return; // vorige Abfrage läuft noch – nicht aufstauen
+    this.fernLaeuft = true;
+    let t: string | null;
+    try { t = await this.gmail.standText(this.ohneGmailRegeln ? STAND_BETREFF : HANDY_STAND_BETREFF); } finally { this.fernLaeuft = false; }
     const s = t ? standLesen(t) : null;
     if (!s || s.zeit === this.fern?.zeit) return;
     const alt = this.fern; this.fern = s;

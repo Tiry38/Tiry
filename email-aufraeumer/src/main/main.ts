@@ -82,7 +82,15 @@ async function dienstStarten(gmail: GmailPort) {
   const d = dienst;
   postfach = new Postfach(gmail, (id) => (db.db.prepare('SELECT kategorie FROM protokoll WHERE mail_id = ? ORDER BY id DESC LIMIT 1').get(id) as any)?.kategorie ?? null, () => d.email || 'ich');
   postfach.platz = (b) => db.platzMerken(b);
-  for (const k of ['aktion', 'status', 'altbestand', 'frage', 'postfach', 'entruempeln', 'einordnen']) dienst.on(k, (d) => { sende(k, d); if (k === 'status') aktualisiereTray(); });
+  // Sicherung: viele Meldungen in kurzer Zeit (z. B. Nachsortieren nach dem Start) → eine Sammelmeldung statt Flut
+  let fenster0 = 0, anzahl = 0, sammel: ReturnType<typeof setTimeout> | null = null;
+  const aktionWeiter = (d: unknown) => {
+    const jetzt = Date.now();
+    if (jetzt - fenster0 > 1000) { fenster0 = jetzt; anzahl = 0; }
+    if (++anzahl <= 8) { sende('aktion', d); return; }
+    if (!sammel) sammel = setTimeout(() => { sammel = null; sende('postfach', { neu: 0 }); sende('status', dienst?.statusInfo()); }, 1200);
+  };
+  for (const k of ['aktion', 'status', 'altbestand', 'frage', 'postfach', 'entruempeln', 'einordnen']) dienst.on(k, (d) => { if (k === 'aktion') aktionWeiter(d); else sende(k, d); if (k === 'status') aktualisiereTray(); });
   dienst.on('log', log);
   await dienst.starten();
 }

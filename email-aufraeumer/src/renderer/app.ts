@@ -669,11 +669,6 @@ function updateText(s: any): string {
 
 function ereignis(kanal: string, d: any) {
   if (kanal === 'update') { zeigeUpdate(d); return; }
-  if (kanal === 'aktion' || (kanal === 'postfach' && d?.neu)) {
-    // Spektrum-Leiste oben blitzt einmal auf: es ist gerade eine Mail angekommen
-    document.body.classList.remove('blitz'); void document.body.offsetWidth; document.body.classList.add('blitz');
-    clearTimeout((window as any).__blitz); (window as any).__blitz = setTimeout(() => document.body.classList.remove('blitz'), 1500);
-  }
   if ((kanal === 'postfach' || kanal === 'aktion') && ansicht === 'postfach' && post) {
     clearTimeout(postTimer); postTimer = setTimeout(() => { void post.laden(); void post.ordnerLaden(); }, 300);
   }
