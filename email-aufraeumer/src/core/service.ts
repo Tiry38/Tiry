@@ -78,6 +78,11 @@ export class Aufraeumer extends Ereignisse {
     }
     // Tirys Wunsch: alles bleibt im Posteingang (außer Werbung/Newsletter/Spam) – verschieben macht er selbst
     // Apple-/HEY-Muster: Benachrichtigungen gehören zu „Updates“ (raus aus dem Posteingang; Zeitkritisches bleibt)
+    // Kleinanzeigen-Anfragen standen fälschlich als „Betrug“ in „Du entscheidest“ → raus da, sie bleiben im Posteingang
+    if (!this.db.get('kleinanzeigen1', false)) {
+      for (const p of this.db.zuPruefen()) if (/@(mail\.)?(ebay-)?kleinanzeigen\.de$/.test(p.absender)) this.db.pruefenErledigt(p.mailId, this.jetzt());
+      this.db.set('kleinanzeigen1', true);
+    }
     if (!this.db.get('apfelMuster1', false)) {
       const a = this.db.einstellungen().aktionen;
       if (!a.benachrichtigung.includes('archivieren')) this.db.speichereEinstellungen({ aktionen: { ...a, benachrichtigung: [...new Set([...a.benachrichtigung, 'label', 'archivieren'])] as any } });
@@ -386,6 +391,16 @@ export class Aufraeumer extends Ereignisse {
    * Tiry entscheidet für einen Absender: Regel lernen und ALLE offenen Mails dieses Absenders gleich mit erledigen
    * (behalten: bleiben; weg: wie Werbung/Newsletter behandeln – nie endgültig gelöscht).
    */
+  /** Gmail-Filter im Hintergrund nachziehen – die Oberfläche wartet nie darauf. */
+  private filterLaeuft: Promise<unknown> | null = null;
+  filterVerzoegerung = 3000;
+  async filterFertig(): Promise<void> { await this.filterLaeuft; }
+  filterBald(): void {
+    if (this.filterLaeuft) return;
+    this.filterLaeuft = new Promise((r) => setTimeout(r, this.filterVerzoegerung)).then(() => this.filterExport())
+      .catch((e) => this.log(`Gmail-Filter: ${(e as Error).message}`)).finally(() => { this.filterLaeuft = null; });
+  }
+
   async entscheide(mailId: string, wahl: 'behalten' | 'weg', opt: { ohneFilter?: boolean } = {}): Promise<{ regel: Regel; eintrag: number | null; anzahl: number }> {
     const alleOffen = this.db.zuPruefen();
     const offen = alleOffen.find((p) => p.mailId === mailId);
@@ -417,7 +432,8 @@ export class Aufraeumer extends Ereignisse {
     }
     for (const p of gruppe) this.db.pruefenErledigt(p.mailId, this.jetzt());
     if (eintrag && !this.massenlauf) this.emit('aktion', this.db.eintrag(eintrag));
-    if (!opt.ohneFilter) await this.filterExport();
+    if (!opt.ohneFilter) this.filterBald();
+    this.emit('postfach', { neu: 0 });
     return { regel, eintrag, anzahl: gruppe.length };
   }
 
@@ -434,7 +450,7 @@ export class Aufraeumer extends Ereignisse {
         catch (e) { this.log(`Vorschlag für ${g[0].absender}: ${(e as Error).message}`); }
       }
     } finally { this.massenlauf = false; }
-    await this.filterExport().catch(() => {});
+    this.filterBald();
     this.emit('postfach', { neu: 0 });
     return { absender: gruppen.size, weg, behalten, mails };
   }

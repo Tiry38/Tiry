@@ -10,7 +10,7 @@ export const MARKEN: Record<string, string[]> = {
   n26: ['n26.'], comdirect: ['comdirect.'], dkb: ['dkb.'], dhl: ['dhl.'], 'deutsche post': ['deutschepost.', 'dhl.'],
   dpd: ['dpd.'], hermes: ['hermes', 'myhermes.'], gls: ['gls-', 'gls.'], ups: ['ups.'], apple: ['apple.', 'icloud.'],
   microsoft: ['microsoft.', 'outlook.', 'live.', 'office.'], netflix: ['netflix.'], telekom: ['telekom.', 't-online.'],
-  vodafone: ['vodafone.'], ebay: ['ebay.'], google: ['google.', 'youtube.'], elster: ['elster.'], finanzamt: ['elster.', 'finanzamt'],
+  vodafone: ['vodafone.'], ebay: ['ebay.', 'ebay-kleinanzeigen.', 'kleinanzeigen.'], google: ['google.', 'youtube.'], elster: ['elster.'], finanzamt: ['elster.', 'finanzamt'],
   dazn: ['dazn.'], disney: ['disney', 'disneyplus.'], spotify: ['spotify.'], klarna: ['klarna.'],
 };
 

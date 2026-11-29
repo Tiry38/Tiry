@@ -177,12 +177,12 @@ describe('Hintergrunddienst', () => {
 describe('Zu prüfen, Lernen und Gmail-Filter', () => {
   it('„Weg damit“ trainiert eine Regel; nach 3 Bestätigungen Filter – erst nach Zustimmung', async () => {
     const t = aufbau(); await t.dienst.starten(); t.dienst.stoppen(); await scharf(t);
-    const fragen: any[] = []; t.dienst.on('frage', (f) => fragen.push(f));
+    const fragen: any[] = []; t.dienst.on('frage', (f) => fragen.push(f)); t.dienst.filterVerzoegerung = 0;
     for (let i = 0; i < 3; i++) {
       const m: Mail = { ...fall('Werbung ohne Header'), id: `weko${i}` };
       t.gmail.hinzufuegen(m); await t.dienst.tick();
       expect(t.db.zuPruefen().map((p) => p.mailId)).toContain(m.id);
-      const r = await t.dienst.entscheide(m.id, 'weg');
+      const r = await t.dienst.entscheide(m.id, 'weg'); await t.dienst.filterFertig();
       expect(r.regel.bestaetigt).toBe(i + 1);
       expect(t.gmail.get(m.id).labelIds).not.toContain('INBOX');
       if (i < 2) t.db.regelSchalten(r.regel.id, true);

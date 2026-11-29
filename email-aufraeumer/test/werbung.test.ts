@@ -26,4 +26,9 @@ describe('Getarnte Werbung', () => {
     expect(kat(mail('Bosch eBike Systems <news@bosch-ebike.com>', 'Jetzt im Shop: Flow+ und ConnectModule', 'Flow+ 24 Monate Sollte diese Nachricht nicht'))).toBe('werbung');
     expect(kat(mail('Stefan <stefan@werkstatt-mueller.de>', 'Ersatzteil', 'Hi Kevin, das Teil ist im Shop bestellt, kommt Montag'))).toBe('persoenlich');
   });
+  it('Kleinanzeigen-Anfragen sind Menschen, kein Betrug', () => {
+    expect(kat(mail('Max über eBay Kleinanzeigen <interessent-lgmz4zqdrjwb0@mail.ebay-kleinanzeigen.de>', 'Nutzer-Anfrage zu deiner Anzeige "E-Bike Stevens"', 'Hallo, ist das noch da?'))).toBe('persoenlich');
+    expect(kat(mail('sinan über Kleinanzeigen <anbieter-dckw3p1b7z7vv@mail.kleinanzeigen.de>', 'Re: Nutzer-Anfrage zu deiner Anzeige "Katze"', 'Ja gerne'))).toBe('persoenlich');
+    expect(kat(mail('eBay Kleinanzeigen <service@paypal-sicher.ru>', 'Konto gesperrt', 'Jetzt bestätigen'))).toBe('phishing');
+  });
 });

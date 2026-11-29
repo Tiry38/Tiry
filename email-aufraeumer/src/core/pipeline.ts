@@ -62,6 +62,9 @@ export function stufeSignale(mail: Mail, s: Signale): Entscheidung {
     ({ kategorie, sicherheit: Math.max(0, Math.min(100, sicherheit)), stufe: 'signale', begruendung });
 
   const dringend = dringlichkeit(`${s.betreff} ${mail.snippet}`);
+  // Kleinanzeigen-Nachrichten (Käufer/Verkäufer schreiben über die Relay-Adresse) sind echte Menschen
+  if (/^(mail\.)?(ebay-)?kleinanzeigen\.de$/.test(s.domain) && /^(interessent|anbieter|nutzer)-/.test(s.absender) && !s.authFehler)
+    return e('persoenlich', 90, 'Nachricht über Kleinanzeigen – ein Mensch schreibt dir zu einer Anzeige.');
   const gefaelscht = s.phishingMerkmale.length > 0;
   if (gefaelscht) {
     const verstaerkt = s.authFehler || dringend.length > 0 || s.replyToAndereDomain;
