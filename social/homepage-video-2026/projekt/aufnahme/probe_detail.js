@@ -1,0 +1,18 @@
+const {open}=require('./cap');
+const S='/tmp/claude-0/-home-user/8cfc6800-04c3-58f0-b8a5-07e760722d49/scratchpad/';
+(async()=>{const c=await open({w:1920,h:1080,dpr:0.6,url:'https://www.velo-center.de/'});const p=c.p;
+const st=async n=>{for(let i=0;i<n;i++)await c.step(1000/60)};
+const nav=await p.evaluate(()=>{const a=[...document.querySelectorAll('a')].find(e=>/^Auf Lager/.test(e.textContent.trim())&&e.offsetParent);const r=a.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2,a.getAttribute('href')]});
+console.log('nav',nav);
+await p.mouse.click(nav[0],nav[1]);await st(180);
+const q=await p.evaluate(()=>{const r=document.querySelector('#lgQ').getBoundingClientRect();return [r.x+60,r.y+r.height/2,scrollY]});console.log('suche',q);
+await p.mouse.click(q[0],q[1]);await p.keyboard.type('Tour',{delay:40});await st(40);
+const cards=await p.evaluate(()=>[...document.querySelectorAll('article.lgc')].filter(e=>e.offsetParent).map(e=>{const r=e.getBoundingClientRect();return [Math.round(r.x),Math.round(r.y+scrollY),Math.round(r.width),Math.round(r.height)]}));console.log('karten',JSON.stringify(cards));
+await p.evaluate(()=>{const a=document.querySelector('article.lgc');a.click()});await st(90);
+const d=await p.evaluate(()=>{const els=[...document.querySelectorAll('*')].filter(e=>{const s=getComputedStyle(e);return (s.overflowY==='auto'||s.overflowY==='scroll')&&e.scrollHeight>e.clientHeight+20&&e.offsetParent});
+ const btn=[...document.querySelectorAll('button,a')].filter(e=>e.offsetParent&&/Reserv|Probe|kauf|Merk|Vergl|Teil/i.test(e.textContent)).map(e=>{const r=e.getBoundingClientRect();return e.textContent.trim().slice(0,40)+' @'+Math.round(r.x)+','+Math.round(r.y)});
+ return {scroll:els.map(e=>e.className.slice(0,40)+' '+e.scrollHeight+'/'+e.clientHeight),btn}});
+console.log(JSON.stringify(d,null,1));
+await p.evaluate(()=>{const els=[...document.querySelectorAll('*')].filter(e=>{const s=getComputedStyle(e);return (s.overflowY==='auto'||s.overflowY==='scroll')&&e.scrollHeight>e.clientHeight+20&&e.offsetParent});const e=els[els.length-1];e&&(e.scrollTop=e.scrollHeight)});await st(30);
+await p.screenshot({path:S+'l_detail2.jpg',quality:60,type:'jpeg'});
+await c.b.close();})();

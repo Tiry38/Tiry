@@ -3,6 +3,7 @@ import {Composition} from 'remotion';
 import {Reel} from './Reel';
 import {DUR} from './schnitt';
 import {Cover} from './Cover';
+import {ReelV2, DUR2} from './ReelV2';
 
 export const Root: React.FC = () => (
   <>
@@ -11,5 +12,7 @@ export const Root: React.FC = () => (
     <Composition id="Feed" component={Reel} durationInFrames={DUR} fps={30} width={1080} height={1350} defaultProps={{feed: true, bgm: true, ton: true}} />
     <Composition id="Titel" component={Cover} durationInFrames={1} fps={30} width={1080} height={1920} defaultProps={{feed: false}} />
     <Composition id="TitelFeed" component={Cover} durationInFrames={1} fps={30} width={1080} height={1350} defaultProps={{feed: true}} />
+    <Composition id="ReelV2" component={ReelV2} durationInFrames={DUR2} fps={30} width={1080} height={1920} defaultProps={{feed: false, bgm: true, ton: true}} />
+    <Composition id="FeedV2" component={ReelV2} durationInFrames={DUR2} fps={30} width={1080} height={1350} defaultProps={{feed: true, bgm: true, ton: true}} />
   </>
 );
