@@ -2,6 +2,13 @@
 // Pflege: Bei jeder Änderung, die Tiry merkt, oben einen Eintrag mit der nächsthöheren Nummer ergänzen (einfaches Deutsch).
 
 export const NEU: Array<{ nr: number; datum: string; texte: string[] }> = [
+  { nr: 7, datum: '29.11.2026', texte: [
+    'Neues Aussehen „Nachtsee“: Die ganze Oberfläche hat jetzt den Stil deiner Mails – Nacht, Wasser am Horizont, Titel in Champagner.',
+    'Fährst du mit der Maus über eine Mail, spiegelt sich ihre Farbe als Licht auf dem Wasser.',
+    '„Alles einordnen“ sagt jetzt ehrlich, wenn Google bremst und Mails nicht verschoben wurden – statt so zu tun, als wäre alles erledigt.',
+    'Während du einordnest, pausieren die Hintergrund-Aufgaben, damit du Vorrang hast.',
+    'Am Handy ist die Seite „Deine Regeln“ nicht mehr zu breit.',
+  ] },
   { nr: 6, datum: '29.11.2026', texte: [
     'Löschen: Die Mail zerfällt in Licht und sinkt ins Wasser.',
     'Verschieben: Die Mail fliegt als Lichtstrahl in ihren Ordner.',

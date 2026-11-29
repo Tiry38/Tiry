@@ -506,3 +506,20 @@ describe('Einordnen schnell (Altbestand)', () => {
     expect(abgefragt).toBeLessThan(vorher); // höchstens Mails ohne Verlauf (z. B. eigene) werden abgefragt
   });
 });
+
+describe('Einordnen ehrlich', () => {
+  it('lehnt Google das Verschieben ab, wird nichts als erledigt gemeldet und der Grund genannt', async () => {
+    const t = aufbau(); gesendet(t.gmail); await t.dienst.starten(); t.dienst.stoppen(); await scharf(t);
+    for (let i = 0; i < 6; i++) t.gmail.hinzufuegen({ id: `q${i}`, threadId: `q${i}`, labelIds: ['INBOX'], snippet: 'x', internalDate: 3000 + i,
+      headers: { from: `Laden <info@laden${i}.de>`, subject: 'Info', 'authentication-results': 'dkim=pass; spf=pass; dmarc=pass' } } as Mail);
+    await t.dienst.tick();
+    t.gmail.batchModify = async () => { const e: any = new Error("Quota exceeded for quota metric 'Units per minute per user'"); throw e; };
+    const vorher = (await t.gmail.liste('in:inbox -is:starred')).ids.length;
+    const gemeldet: number[] = []; t.dienst.on('einordnen', (s: any) => gemeldet.push(s.erledigt));
+    const r = await t.dienst.allesEinordnen();
+    expect(r.gesamt).toBe(0);
+    expect(r.fehler).toBe(vorher);
+    expect(r.grund).toMatch(/Quota/);
+    expect(Math.max(...gemeldet)).toBe(0);
+  }, 30000);
+});

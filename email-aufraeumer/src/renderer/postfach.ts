@@ -390,27 +390,32 @@ export class PostfachUI {
       const dt = Math.min(0.1, (t - zuletzt) / 1000); zuletzt = t;
       if (gezeigt < ziel) gezeigt = Math.min(ziel, gezeigt + Math.max(1, Math.round(tempo * dt + (ziel - gezeigt) * 0.04)));
       const p = balken.querySelector('p'); if (!p) return;
-      p.innerHTML = `Ich ordne ein … <b class="zaehlwerk">${gezeigt.toLocaleString('de-DE')}</b> von ${gesamt.toLocaleString('de-DE')}`;
+      p.innerHTML = `Ich ordne ein … <b class="zaehlwerk">${gezeigt.toLocaleString('de-DE')}</b> von ${gesamt.toLocaleString('de-DE')}${warten ? '<br><small>Google bremst gerade kurz – ich warte und mache gleich von selbst weiter.</small>' : ''}`;
       balken.querySelector<HTMLElement>('i')!.style.width = `${Math.max(1, (gezeigt / Math.max(1, gesamt)) * 100)}%`;
       raf = gezeigt < ziel ? requestAnimationFrame(zeichne) : 0;
     };
     let letzteMeldung = performance.now();
+    // kommt 8 s lang nichts von Google: ansagen, dass gewartet wird (statt stumm stehen zu bleiben)
+    let warten = false;
+    const wache = setInterval(() => { const w = performance.now() - letzteMeldung > 8000; if (w !== warten) { warten = w; if (!raf) raf = requestAnimationFrame(zeichne); } }, 1000);
     (window as any).__einordnen = (st: { phase: string; gesamt: number; erledigt: number }) => {
       if (st.phase !== 'laeuft') return;
       const jetzt = performance.now(), neu = st.erledigt - ziel;
       // so schnell zählen, dass die Zahl ungefähr bis zur nächsten Meldung ankommt
       if (neu > 0) tempo = Math.max(30, Math.min(4000, neu / Math.max(0.25, (jetzt - letzteMeldung) / 1000)));
-      letzteMeldung = jetzt; ziel = st.erledigt; gesamt = st.gesamt;
+      letzteMeldung = jetzt; warten = false; ziel = st.erledigt; gesamt = st.gesamt;
       if (!raf) { zuletzt = performance.now(); raf = requestAnimationFrame(zeichne); }
       if (st.erledigt - letzteListe >= 1500) { letzteListe = st.erledigt; this.listen.clear(); void this.laden(); }
     };
     try {
       const r = await this.api.rufe('allesEinordnen');
-      this.melde(r.gesamt ? `${r.gesamt.toLocaleString('de-DE')} Mails in ${r.ordner} Ordner verteilt${r.fehler ? ` – ${r.fehler} gingen gerade nicht, nochmal drücken` : ' – Posteingang leer'}.` : 'Der Posteingang ist schon leer.', r.gesamt ? async () => {
+      const grenze = /quota|rate ?limit|429/i.test(r.grund ?? '');
+      const problem = r.fehler ? ` ${r.fehler.toLocaleString('de-DE')} Mails konnten NICHT verschoben werden – ${grenze ? 'Google bremst gerade (Anfrage-Grenze). In 2–3 Minuten nochmal drücken.' : `Grund: ${r.grund ?? 'unbekannt'}`}` : '';
+      this.melde(r.gesamt ? `${r.gesamt.toLocaleString('de-DE')} Mails in ${r.ordner} Ordner verteilt.${problem || ' Posteingang leer.'}` : r.fehler ? `Nichts verschoben.${problem}` : 'Der Posteingang ist schon leer.', r.gesamt ? async () => {
         const n = await this.api.rufe('einordnenRueckgaengig'); this.melde(`${n.toLocaleString('de-DE')} Mails sind zurück im Posteingang.`); this.listen.clear(); void this.laden(); void this.ordnerLaden();
       } : undefined);
     } catch (e) { this.melde((e as Error).message); }
-    finally { (window as any).__einordnen = null; balken.hidden = true; knopf.disabled = false; this.listen.clear(); void this.laden(); void this.ordnerLaden(); }
+    finally { clearInterval(wache); (window as any).__einordnen = null; balken.hidden = true; knopf.disabled = false; this.listen.clear(); void this.laden(); void this.ordnerLaden(); }
   }
 
   /** „Alles einordnen“ läuft auf dem anderen Gerät: Fortschritt live über der Liste, Liste zieht mit. */
