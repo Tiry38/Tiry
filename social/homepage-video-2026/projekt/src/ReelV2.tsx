@@ -15,7 +15,7 @@ const B = (n: number) => n * 75;
 export const S2 = {
   bang: [0, B(1)], homepage: [B(1), B(4)], lager: [B(4), B(16)], drei: [B(16), B(18)], treffen: [B(18), B(20)], termin: [B(20), B(22)], ende: [B(22), DUR2],
 } as const;
-const LAGER_CLIP_START = 1.0; // Sekunde in v2-lager.mp4, die bei S2.lager[0] läuft
+const LAGER_CLIP_START = 0.0; // Sekunde in v2-lager.mp4, die bei S2.lager[0] läuft
 
 export type V2Props = {feed: boolean; bgm: boolean; ton: boolean};
 
@@ -87,8 +87,8 @@ const camAt = (keys: Cam[], t: number) => {
   }
   return keys[keys.length - 1];
 };
-const DeskCam: React.FC<{src: string; from: number; to: number; start: number; rate?: number; keys: Cam[]; W0: number; tx: number; ty: number; enter: number; exit: number; maus?: number[][]; klicks?: number[]}> =
-  ({src, from, to, start, rate = 1, keys, W0, tx, ty, enter, exit, maus, klicks = []}) => {
+const DeskCam: React.FC<{src: string; from: number; to: number; start: number; rate?: number; keys: Cam[]; W0: number; tx: number; ty: number; enter: number; exit: number; maus?: number[][]; klicks?: number[]; crop?: {x: number; y: number}}> =
+  ({src, from, to, start, rate = 1, keys, W0, tx, ty, enter, exit, maus, klicks = [], crop}) => {
   const f = useCurrentFrame();
   if (f < from - 20 || f > to + 20) return null;
   const t = start + ((f - from) / 30) * rate; // Sekunde in der Aufnahme
@@ -107,13 +107,16 @@ const DeskCam: React.FC<{src: string; from: number; to: number; start: number; r
   return (
     <>
       <div style={{position: 'absolute', left: 0, top: 0, width: 1080, height: '100%', perspective: 2600, opacity: enter * (1 - exit)}}>
-        <div style={{position: 'absolute', left: x, top: y + (1 - enter) * 260, width: w, height: h, transform: `rotateY(${ry}deg) rotateX(${rx}deg) scale(${0.9 + 0.1 * enter})`, transformOrigin: `${c.fx * 100}% ${c.fy * 100}%`}}>
+        <div style={{position: 'absolute', left: x, top: y + (1 - enter) * 260, width: w, height: h, transform: `rotateY(${ry}deg) rotateX(${rx}deg) scale(${0.9 + 0.1 * enter})`, transformOrigin: `${c.fx * 100}% ${c.fy * 100}%`,
+          ...(crop ? {WebkitMaskImage: `linear-gradient(90deg, #000 ${crop.x * 100 - 8}%, transparent ${crop.x * 100}%)`, maskImage: `linear-gradient(90deg, #000 ${crop.x * 100 - 8}%, transparent ${crop.x * 100}%)`} : {})}}>
+         <div style={{position: 'absolute', inset: 0, ...(crop ? {WebkitMaskImage: `linear-gradient(180deg, #000 ${crop.y * 100 - 8}%, transparent ${crop.y * 100}%)`, maskImage: `linear-gradient(180deg, #000 ${crop.y * 100 - 8}%, transparent ${crop.y * 100}%)`} : {})}}>
           <div style={{position: 'absolute', inset: 0, borderRadius: 16, background: `linear-gradient(120deg,#3a3e48,${T.graphit} 45%,#0d0f13)`, boxShadow: '0 50px 110px rgba(45,25,8,.45), inset 0 0 0 1.5px rgba(255,255,255,.1)'}} />
           <div style={{position: 'absolute', left: fr, top: fr, width: w - 2 * fr, height: h - 2 * fr, borderRadius: 10, overflow: 'hidden', background: T.papier}}>
             <Sequence from={from - 20} durationInFrames={to - from + 40} layout="none">
               <OffthreadVideo src={staticFile(src)} startFrom={Math.max(0, Math.round((start - (20 / 30) * rate) * 30))} playbackRate={rate} muted style={{width: '100%', height: '100%', objectFit: 'cover'}} />
             </Sequence>
           </div>
+         </div>
         </div>
       </div>
       {cur}
@@ -132,7 +135,7 @@ export const ReelV2: React.FC<V2Props> = ({feed, bgm, ton}) => {
   // Mausbahn der Lager-Aufnahme
   const [mausD, setM] = React.useState<{maus: number[][]; ev: [string, number][]} | null>(null);
   const [hM] = React.useState(() => delayRender('Maus'));
-  React.useEffect(() => {fetch(staticFile('clips/v2-lager-maus.json')).then(r => r.json()).then(d => {setM(d); continueRender(hM);});}, [hM]);
+  React.useEffect(() => {fetch(staticFile('clips/v2-lager-maus.json')).then(r => r.json()).then(d => {setM(d && d.ev ? d : {maus: [], ev: []}); continueRender(hM);}).catch(() => {setM({maus: [], ev: []}); continueRender(hM);});}, [hM]);
   const ev = (n: string, d: number) => (mausD?.ev.find(e => e[0] === n)?.[1] ?? d);
   const klicks = mausD ? mausD.ev.filter(e => /^klick/.test(e[0])).map(e => e[1]) : [];
   const lt = (sec: number) => S2.lager[0] + Math.round((sec - LAGER_CLIP_START) * 30); // Aufnahmesekunde → Bild im Video
@@ -147,26 +150,26 @@ export const ReelV2: React.FC<V2Props> = ({feed, bgm, ton}) => {
   const lagerOut = easeIO((f - (S2.lager[1] - 12)) / 18);
   const W0 = 1000 * (feed ? 0.96 : 1);
   const camL: Cam[] = [
-    {t: 1.0, s: 1.0, fx: 0.5, fy: 0.5},
-    {t: 2.0, s: 1.85, fx: 0.38, fy: 0.12},
-    {t: 3.1, s: 1.85, fx: 0.38, fy: 0.12},
-    {t: 3.6, s: 1.0, fx: 0.5, fy: 0.5},
-    {t: 5.4, s: 1.0, fx: 0.5, fy: 0.5},
-    {t: 6.4, s: 1.55, fx: 0.42, fy: 0.36},
-    {t: 7.4, s: 1.7, fx: 0.66, fy: 0.27},
-    {t: 9.4, s: 1.75, fx: 0.4, fy: 0.78},
-    {t: 11.6, s: 1.75, fx: 0.4, fy: 0.78},
-    {t: 13.6, s: 1.8, fx: 0.27, fy: 0.62},
-    {t: 16.2, s: 1.8, fx: 0.27, fy: 0.62},
-    {t: 17.2, s: 1.3, fx: 0.5, fy: 0.5},
-    {t: 19.6, s: 1.3, fx: 0.5, fy: 0.5},
-    {t: 20.6, s: 1.75, fx: 0.68, fy: 0.5},
-    {t: 23.2, s: 1.85, fx: 0.66, fy: 0.68},
-    {t: 25.6, s: 1.85, fx: 0.66, fy: 0.68},
-    {t: 26.6, s: 1.6, fx: 0.42, fy: 0.3},
-    {t: 28.6, s: 1.6, fx: 0.42, fy: 0.3},
-    {t: 29.6, s: 1.55, fx: 0.33, fy: 0.55},
-    {t: 31.0, s: 1.5, fx: 0.33, fy: 0.55},
+    {t: 0.0, s: 1.0, fx: 0.5, fy: 0.5},
+    {t: 1.4, s: 1.85, fx: 0.38, fy: 0.12},
+    {t: 2.5, s: 1.85, fx: 0.38, fy: 0.12},
+    {t: 3.1, s: 1.0, fx: 0.5, fy: 0.5},
+    {t: 4.9, s: 1.0, fx: 0.5, fy: 0.5},
+    {t: 5.8, s: 1.5, fx: 0.42, fy: 0.36},
+    {t: 6.8, s: 1.7, fx: 0.66, fy: 0.27},
+    {t: 8.4, s: 1.75, fx: 0.4, fy: 0.78},
+    {t: 9.8, s: 1.75, fx: 0.4, fy: 0.78},
+    {t: 11.6, s: 1.75, fx: 0.33, fy: 0.6},
+    {t: 13.3, s: 1.75, fx: 0.33, fy: 0.6},
+    {t: 14.2, s: 1.75, fx: 0.4, fy: 0.3},
+    {t: 15.2, s: 1.8, fx: 0.27, fy: 0.6},
+    {t: 17.3, s: 1.8, fx: 0.27, fy: 0.6},
+    {t: 18.1, s: 1.3, fx: 0.5, fy: 0.5},
+    {t: 20.2, s: 1.75, fx: 0.68, fy: 0.45},
+    {t: 22.9, s: 1.8, fx: 0.67, fy: 0.62},
+    {t: 24.6, s: 1.75, fx: 0.67, fy: 0.55},
+    {t: 26.4, s: 1.85, fx: 0.65, fy: 0.5},
+    {t: 30.5, s: 1.85, fx: 0.65, fy: 0.55},
   ];
 
   // ---- Akt 3 ----
@@ -192,7 +195,7 @@ export const ReelV2: React.FC<V2Props> = ({feed, bgm, ton}) => {
 
       {/* === Akt 1: Einleitung – die Seite schwebt herein === */}
       {f >= S2.homepage[0] - 10 && f < B(3) + 24 && (
-        <DeskCam src="clips/v2-home.mp4" from={S2.homepage[0]} to={B(3) + 20} start={0.5} keys={[{t: 0.5, s: 0.92, fx: 0.5, fy: 0.5}, {t: 4, s: 1.05, fx: 0.42, fy: 0.45}, {t: 8, s: 1.25, fx: 0.32, fy: 0.42}]} W0={W0} tx={540} ty={feed ? 560 : top + 560} enter={homeIn} exit={homeOut} />
+        <DeskCam src="clips/v2-home.mp4" from={S2.homepage[0]} to={B(3) + 20} start={0.5} keys={[{t: 0.5, s: 1.35, fx: 0.33, fy: 0.42}, {t: 8, s: 1.6, fx: 0.31, fy: 0.45}]} W0={W0} tx={540} ty={feed ? 560 : top + 580} enter={homeIn} exit={homeOut} crop={{x: 0.52, y: 0.84}} />
       )}
       <Type lines={[{t: 'Neue Homepage.', size: 104 * k}, {t: 'Viele Vorteile für dich.', it: true, size: 72 * k, color: T.wein}]} x={60} y={top + (feed ? 0 : 20)} size={104} inF={S2.homepage[0] + 6} outF={B(3) - 6} seed={5} lead={1.05} />
       <Info titel="www.velo-center.de" info="Was im Laden steht, was es kostet, was bald kommt: Du siehst es live, bevor du losfährst." from={S2.homepage[0] + 30} to={B(3) - 8} y={infoY} k={k} seed={6} />
@@ -203,18 +206,17 @@ export const ReelV2: React.FC<V2Props> = ({feed, bgm, ton}) => {
       <Type lines={[{t: 'Und was steht', size: 104 * k}, {t: 'gerade im Laden?', it: true, size: 104 * k, color: T.rot}]} x={60} y={top + (feed ? 0 : 20)} size={104} inF={B(3) + 8} outF={S2.lager[0] - 4} seed={7} lead={1.0} />
 
       {/* === Akt 2: Auf Lager – eine durchgehende Bedienung === */}
-      <DeskCam src="clips/v2-lager.mp4" from={S2.lager[0]} to={S2.lager[1]} start={LAGER_CLIP_START} keys={camL} W0={W0} tx={540} ty={feed ? 470 : top + 520} enter={lagerIn} exit={lagerOut} maus={mausD?.maus} klicks={klicks} />
-      <Info titel="Auf Lager" info="Ein Klick im Menü, und du bist in unserem Live-Bestand." from={S2.lager[0] + 4} to={lt(5.3)} y={infoY} k={k} seed={10} />
-      <Info titel="Immer aktuell" info="Mit Stand-Datum und den aktuellen Sonderangeboten." from={lt(5.5)} to={lt(9.8)} y={infoY} k={k} seed={11} />
-      <Info titel="Suchen" info="Marke, Modell oder Farbe eintippen. Die Liste filtert sofort." from={lt(10.0)} to={lt(13.8)} y={infoY} k={k} seed={12} />
-      <Info titel="Grüner Punkt" info="Das Rad steht jetzt im Laden in Wörth." from={lt(14.0)} to={lt(ev('klickKarte', 16.4) - 0.1)} y={infoY} k={k} seed={13} />
-      <Info titel="Alle Details" info="Größe, Farbe, Motor, Akku und Preis auf einen Blick." from={lt(ev('klickKarte', 16.4) + 0.2)} to={lt(22.8)} y={infoY} k={k} seed={14} />
-      <Info titel="Anfragen" info="Rad anfragen oder Probefahrt per WhatsApp, direkt vom Rad aus." from={lt(23.0)} to={lt(26.2)} y={infoY} k={k} seed={15} />
-      <Info titel="Bald im Laden" info="Bestellte Räder mit voraussichtlicher Lieferwoche." from={lt(26.4)} to={S2.lager[1] - 10} y={infoY} k={k} seed={16} />
+      <DeskCam src="clips/v2-lager.mp4" from={S2.lager[0]} to={S2.lager[1]} start={LAGER_CLIP_START} keys={camL} W0={W0} tx={540} ty={feed ? 470 : top + 520} enter={lagerIn} exit={lagerOut} maus={mausD && mausD.maus.length ? mausD.maus : undefined} klicks={klicks} />
+      <Info titel="Auf Lager" info="Ein Klick im Menü, und du bist in unserem Live-Bestand." from={S2.lager[0] + 4} to={lt(4.8)} y={infoY} k={k} seed={10} />
+      <Info titel="Immer aktuell" info="Mit Stand-Datum und den aktuellen Sonderangeboten." from={lt(5.0)} to={lt(8.9)} y={infoY} k={k} seed={11} />
+      <Info titel="Bald im Laden" info="Schon bestellt? Du siehst die voraussichtliche Lieferwoche." from={lt(9.1)} to={lt(14.3)} y={infoY} k={k} seed={12} />
+      <Info titel="Steht im Laden" info="Grüner Punkt: sofort da, Probe fahren in Wörth." from={lt(14.5)} to={lt(17.3)} y={infoY} k={k} seed={13} />
+      <Info titel="Alle Details" info="Größe, Farbe, Motor, Akku und Preis auf einen Blick." from={lt(17.5)} to={lt(23.8)} y={infoY} k={k} seed={14} />
+      <Info titel="Kaufen, reservieren, Probe fahren" info="Direkt beim Rad anfragen, per WhatsApp oder E-Mail." from={lt(24.0)} to={S2.lager[1] - 10} y={infoY} k={k} seed={15} />
 
       {/* === Akt 3: E-Dreiräder + Handy === */}
-      <DeskCam src="clips/v2-drei.mp4" from={S2.drei[0]} to={S2.drei[1]} start={1.0} rate={1.35} keys={[{t: 1, s: 1.0, fx: 0.5, fy: 0.5}, {t: 4, s: 1.15, fx: 0.45, fy: 0.45}, {t: 12, s: 1.2, fx: 0.48, fy: 0.5}]} W0={W0} tx={540} ty={feed ? 470 : top + 470} enter={dreiIn} exit={dreiOut} />
-      <Info titel="E-Dreiräder" info="Van Raam Easy Rider: standsicher auf drei Rädern. Probe fahren bei uns." from={S2.drei[0] + 4} to={S2.drei[1] - 8} y={infoY} k={k} seed={20} />
+      <DeskCam src="clips/v2-drei.mp4" from={S2.drei[0]} to={S2.drei[1]} start={4.6} rate={1.0} keys={[{t: 4.6, s: 1.45, fx: 0.4, fy: 0.42}, {t: 6.6, s: 1.45, fx: 0.4, fy: 0.42}, {t: 9.6, s: 1.35, fx: 0.48, fy: 0.62}]} W0={W0} tx={540} ty={feed ? 470 : top + 470} enter={dreiIn} exit={dreiOut} />
+      <Info titel="E-Dreiräder" info="Van Raam Easy Rider: kippt beim Anhalten nicht. Probe fahren bei uns." from={S2.drei[0] + 4} to={S2.drei[1] - 8} y={infoY} k={k} seed={20} />
 
       {/* i:SY-Treffen (nur Überschrift, Plakette, 283, Urkunde – keine Personenfotos) + Handy */}
       <DeskCam src="clips/treffen-desktop.mp4" from={S2.treffen[0]} to={S2.treffen[1]} start={0.6} rate={1.0} keys={[{t: 0.6, s: 1.0, fx: 0.5, fy: 0.5}, {t: 3, s: 1.2, fx: 0.4, fy: 0.45}, {t: 7, s: 1.25, fx: 0.38, fy: 0.5}]} W0={W0} tx={540} ty={feed ? 470 : top + 470} enter={trIn} exit={trOut} />
@@ -230,12 +232,12 @@ export const ReelV2: React.FC<V2Props> = ({feed, bgm, ton}) => {
         <AbsoluteFill style={{opacity: termIn}}>
           <div style={{position: 'absolute', left: (1080 - 1080 * 0.9 * k) / 2, top: feed ? 30 : top + 10, width: 1080 * 0.9 * k, height: 1000 * 0.9 * k, borderRadius: 30, overflow: 'hidden', boxShadow: '0 50px 120px rgba(40,22,8,.45)'}}>
             <Sequence from={S2.termin[0] - 10} durationInFrames={S2.termin[1] - S2.termin[0] + 16} layout="none">
-              <OffthreadVideo src={staticFile('clips/explo.mp4')} startFrom={12} muted style={{position: 'absolute', top: 0, left: 0, width: 1080 * 0.9 * k, height: 1920 * 0.9 * k}} />
+              <OffthreadVideo src={staticFile('clips/explo.mp4')} startFrom={Math.round(3.1 * 30)} playbackRate={0.5} muted style={{position: 'absolute', top: 0, left: 0, width: 1080 * 0.9 * k, height: 1920 * 0.9 * k}} />
             </Sequence>
           </div>
         </AbsoluteFill>
       )}
-      <Info titel="Probefahrt anfragen" info="Wunschtag wählen, per WhatsApp oder E-Mail senden." from={S2.termin[0] + 10} to={S2.termin[1] - 6} y={infoY} k={k} seed={22} />
+      <Info titel="Termin in 30 Sekunden" info="Probefahrt oder Werkstatt: Wunschtag wählen und absenden." from={S2.termin[0] + 10} to={S2.termin[1] - 6} y={infoY} k={k} seed={22} />
 
       {/* === Finale === */}
       <AbsoluteFill style={{background: `linear-gradient(180deg, rgba(244,239,234,0) ${feed ? 10 : 14}%, rgba(244,239,234,.8) 30%, rgba(244,239,234,.8) ${feed ? 80 : 70}%, rgba(244,239,234,0) ${feed ? 98 : 86}%)`, opacity: interpolate(f, [S2.ende[0] + 20, S2.ende[0] + 60], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})}} />
