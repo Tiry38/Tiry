@@ -1,3 +1,22 @@
+# Homepage-Reel – Fassung 3 (aktuell)
+
+Stand 29.11.2026, nach Tirys Rückmeldung zu Fassung 2. 70 s, Musik modern-elektronisch (Bääm bei 0 / 10 / 62,5 s).
+
+| Zeit | Inhalt |
+|---|---|
+| 0–10 s | „Neu. Unsere Homepage ist da.“ → Startseite (Ausschnitt) → Laub wird zum **KTM Macina Aera 872 LFC, Sage Green** |
+| 10–27,5 s | Aufnahme A: Kontakt → Menü „Auf Lager“ → Explosionsübergang → Sonderangebote → **Bestand durchscrollen (30 aktuelle Räder)** |
+| 27,5–42,5 s | Laub-Übergang → Aufnahme B: **i:SY Skyfly E5 ZR RT PX** (bestellt, Lieferwoche) → Suche „Aera 872“ → Details → „Probefahrt per WhatsApp“ |
+| 42,5–47,5 s | E-Dreiräder |
+| 47,5–52,5 s | „Warst du dabei? Such dich!“ (i:SY-Treffen) + Handy |
+| 52,5–57,5 s | **Unsere Marken**: KTM, i:SY, Velo de Ville, QiO, Van Raam, Victoria, Stevens |
+| 57,5–62,5 s | Termin in 30 Sekunden |
+| 62,5–70 s | Laub → Logo, www.velo-center.de, „Neue Homepage. **Jetzt live anschauen.**“, Herstellerlogos |
+
+Kein „Kaufen“ im Video. Bestandsliste per unsichtbarem Filter auf aktuelle Modelle (Suchfeld bleibt leer im Bild). Kein Gudereit.
+
+---
+
 # Homepage-Reel – Fassung 2 (Konzept)
 
 Stand 29.11.2026, nach Tirys Rückmeldung zu Fassung 1. Optik bleibt (Herbstallee live, Laub, schwebende Desktop-Fläche, Schrift).
