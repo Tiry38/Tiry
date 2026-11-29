@@ -40,7 +40,7 @@ Geprüfte Funktionen (Stand 29.11.2026, vor der Aufnahme erneut prüfen):
 - **Showroom-Verwandlung:** Das Rad im Showroom löst sich in echte Herbstblätter auf (Ahorn, Buche, Birke, mit Adern und Glanz), die Blätter fliegen in kurzen Bögen, kippen, trudeln, mit goldenem Funkeln, und setzen sich als nächstes Rad oder Markenlogo neu zusammen. Ohne Wirbel, wie Zauberei.
 - **Seitenwechsel „Explosionszeichnung“:** Seite kippt in Schrägansicht, bis zu 12 Bauteile heben sich als Ebenen ab, neue Seite senkt sich Ebene für Ebene ein, Kamera federt zurück.
 - **Reiter „E-Dreiräder“** (`/e-dreiraeder/`): Van Raam **Easy Rider 3** (der Klassiker, bis 140 kg, Einstieg 35 cm, Länge 225 cm) und **Easy Rider Compact Plus** (kompakt, voll ausgestattet, Einstieg 32 cm, Länge 173 cm), „Sicher auf drei Rädern.“ Vorteile: standsicher (kippt beim Anhalten nicht, gibt vielen Menschen ihr Rad und ihre Freiheit zurück), Probefahrt vor Ort, Service in der eigenen Werkstatt. Werte live gegenprüfen. Nie ein Dreirad ohne Motor.
-- **Reiter „i:SY Treffen“** (`/isy-treffen/`): Fotos und Videos der Treffen 2017 bis 2024 nach Jahrgang zum Nachschauen („Bist du drauf?“) plus Weltrekord 09.06.2024: 283 i:SY in einer Schlange, bestätigt vom Rekord-Institut für Deutschland. **Gesichter auf diesen Fotos MÜSSEN unkenntlich sein** (z. B. Fotos zerfallen zu Laub, starke Unschärfe) – oder nur Bildausschnitte ohne Personen.
+- **Reiter „i:SY Treffen“** (`/isy-treffen/`): Fotos und Videos der Treffen 2017 bis 2024 nach Jahrgang zum Nachschauen („Bist du drauf?“) plus Weltrekord 09.06.2024: 283 i:SY in einer Schlange, bestätigt vom Rekord-Institut für Deutschland. **Fotos oder Videobilder, auf denen ein Gesicht erkennbar ist, werden NICHT gezeigt – auch nicht unscharf, verpixelt oder angeschnitten.** Nimm ausschließlich Bilder, auf denen von vornherein kein Gesicht zu erkennen ist (z. B. Räder-Schlange von oben/hinten, Rücken, Hände am Lenker, Urkunde, Straße). Jedes gewählte Bild einzeln in voller Größe prüfen; im Zweifel weglassen. Gibt es nicht genug solche Bilder, zeige den Reiter über Urkunde, Chronik-Texte und Weltrekord-Zahl statt über Fotos.
 - Weitere: Laufband oben mit Google-Bewertung (Wert live), durchlaufende 5-Sterne-Bewertungen, Öffnungsstatus im Kopf, Schriftgröße A+, Menü-Vorschau beim Drüberfahren, Marken-Showroom, Hero „Dein E-Bike & E-Dreirad-Spezialist mit eigener Werkstatt.“
 - Farben aus dem CSS: Velocenter-Rot `#E2232D` (genau prüfen), Weinrot der Überschriften, Herbstgold, Graphit; Schriften aus `velo-center-web/fonts/` verwenden.
 - **Datum im Lager-Schild (Tiry-Entscheidung):** Das Schild „Unser Bestand · Stand <Datum>“ zeigt im Video **immer das Datum des Aufnahmetags** (TT.MM.JJJJ). Umsetzung nur in der Aufnahme: vor dem Filmen per Playwright `page.evaluate` den Datumstext im Schild ersetzen (gleiche Schrift, Farbe, Position – nicht nachträglich überkleben). Die Live-Seite und die Repos werden dafür **nicht** geändert. Nicht nachfragen.
@@ -75,7 +75,7 @@ Länge Reel: **30–40 s**. Jede Szene zeigt **echte Bildschirmaufnahmen** der L
 4. 12–17 s **Signatur-Moment:** Showroom-Verwandlung in Laub → Lagerkarte bzw. nächstes Rad/Markenlogo.
 5. 17–22 s **Die Seite lebt:** Mauszeiger gleitet nach links/rechts → die Allee und die Straße schwenken räumlich mit, das Laub wird weggeblasen, die Schärfe wandert; dann Scrollen → Straße wird nass, Pfützen spiegeln die Bäume. Text kurz: „Die Seite reagiert auf dich.“
 6. 22–26 s **E-Dreiräder:** Easy Rider 3 und Compact Plus nebeneinander, max. 2 Textzeilen: „Sicher auf drei Rädern.“ / „Kippt beim Anhalten nicht. Probe fahren?“
-7. 26–30 s **i:SY Treffen:** Galerie nach Jahrgängen 2017–2024 (Gesichter unkenntlich), kurz der Weltrekord 283. Text: „Warst du dabei? Such dich.“
+7. 26–30 s **i:SY Treffen:** nur Galerie-Bilder ohne erkennbare Gesichter (sonst Urkunde + Chronik), kurz der Weltrekord 283. Text: „Warst du dabei? Such dich.“
 8. 30–33 s **Explosionszeichnung** als Übergang zum Terminformular mit vorausgewählter Probefahrt.
 9. 33–38 s **Abschluss:** Laub setzt sich zum Velocenter-Logo zusammen, darunter **www.velo-center.de**, Call-to-Action: „Jetzt live nachsehen – und Probefahrt sichern.“ Letztes Bild ist als Standbild/Titelbild brauchbar.
 Texte: max. 5–6 Wörter pro Einblendung, groß, lesbar ohne Ton, mindestens 1,2 s stehend. Alle Texte durch `humanizer` – keine Werbefloskeln.
@@ -101,7 +101,7 @@ Wichtige Texte und Logo innerhalb der sicheren Zone (oben 250 px, unten 340 px f
 <pruefung_vor_abgabe>
 Erst „fertig“ sagen, wenn alles selbst geprüft ist:
 1. Video komplett anschauen: aus jedem Video mind. 12 Einzelbilder ziehen und ansehen; Laub, Schrift, Preise scharf; kein Ruckeln (Bildrate prüfen), keine schwarzen Bilder.
-2. Jedes Element gegen die Verbotsliste und den Milliarden-Test prüfen; jedes Gesicht unkenntlich?
+2. Jedes Element gegen die Verbotsliste und den Milliarden-Test prüfen; in keinem einzigen Bild ein erkennbares Gesicht (Einzelbild-Prüfung der ganzen i:SY-Treffen-Szene)?
 3. Jeder Preis im Video = Preis auf der Live-Seite (Aufnahmezeit nennen). Keine Bestandsanzahl, kein Modelljahr.
 4. Text ohne Ton verständlich? Kernbotschaft „Live-Bestand mit Preisen, Angeboten und ‚kommt bald‘“ in den ersten 8 s klar?
 5. Datei-Specs mit `ffprobe` belegen (Auflösung, fps, Dauer, Lautheit).
