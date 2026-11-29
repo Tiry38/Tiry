@@ -100,6 +100,31 @@ export function erzeugeWebGmail(token: () => string | null): GmailPort {
       if (!daten && teil.body?.attachmentId) daten = (await rufe(`/messages/${d.message.id}/attachments/${teil.body.attachmentId}`)).data;
       return daten ? new TextDecoder().decode(base64urlZuBytes(daten)) : null;
     },
+    async entwurfSchreiben(raw, draftId, threadId) {
+      const grenze = `tmw${Date.now().toString(36)}`;
+      const meta = draftId ? { id: draftId, message: { threadId } } : { message: { threadId } };
+      const body = `--${grenze}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${grenze}\r\nContent-Type: message/rfc822\r\n\r\n${raw}\r\n--${grenze}--`;
+      const basis = 'https://gmail.googleapis.com/upload/gmail/v1/users/me';
+      const kopf = { 'Content-Type': `multipart/related; boundary=${grenze}` };
+      if (draftId) {
+        try { await rufe(`/drafts/${draftId}?uploadType=multipart`, { method: 'PUT', body, headers: kopf }, basis); return draftId; }
+        catch (e: any) { if (e?.code !== 404) throw e; }
+      }
+      return (await rufe('/drafts?uploadType=multipart', { method: 'POST', body, headers: kopf }, basis)).id;
+    },
+    async entwurfEntfernen(draftId) {
+      try { await rufe(`/drafts/${draftId}`, { method: 'DELETE' }); } catch (e: any) { if (e?.code !== 404) throw e; }
+    },
+    async entwurfZuNachricht(messageId) {
+      let token = '';
+      do {
+        const r = await rufe(`/drafts?maxResults=500${token ? `&pageToken=${token}` : ''}`);
+        const d = (r.drafts ?? []).find((x: any) => x.message?.id === messageId);
+        if (d) return d.id;
+        token = r.nextPageToken ?? '';
+      } while (token);
+      return null;
+    },
     async standSpeichern(raw, draftId) {
       // Entwurf anlegen/ersetzen (Upload-Weg, damit auch große Daten passen)
       const grenze = `tmw${Date.now().toString(36)}`;

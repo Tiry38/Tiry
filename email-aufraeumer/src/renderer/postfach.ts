@@ -14,6 +14,7 @@ const SYMBOL: Record<string, string> = {
   INBOX: '<path d="M3 13h5l2 3h4l2-3h5M5 5h14l2 8v6H3v-6z"/>',
   STARRED: '<path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8L3.5 9.7l5.9-.8z"/>',
   SENT: '<path d="M4 12l16-8-6 16-3-7z"/>',
+  DRAFT: '<path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/>',
   ALLE: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   SPAM: '<path d="M12 3l9 16H3zM12 10v4M12 17v.5"/>',
   TRASH: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13"/>',
@@ -245,6 +246,11 @@ export class PostfachUI {
   }
 
   async oeffnen(id: string) {
+    // Entwurf: direkt im Schreibfenster weiterschreiben
+    if (this.aktiv === 'DRAFT') {
+      try { this.schreiben(await this.api.rufe('pfEntwurfOeffnen', id)); } catch (e) { this.melde((e as Error).message); }
+      return;
+    }
     this.offen = id;
     for (const b of this.wurzel.querySelectorAll<HTMLElement>('.pf-zeile')) b.classList.toggle('offen', b.dataset.id === id);
     const z = this.zeilen.find((x) => x.id === id); const warNeu = !!z?.ungelesen; if (z && z.ungelesen) { z.ungelesen = false; this.wurzel.querySelector(`.pf-zeile[data-id="${CSS.escape(id)}"]`)?.classList.remove('neu'); }
@@ -420,6 +426,18 @@ export class PostfachUI {
     finally { k.disabled = false; this.listen.clear(); void this.ordnerLaden(); }
   }
 
+  /** Auswahl im eigenen Dialog (mehrere Knöpfe). Abbrechen/Esc = null. */
+  private wahl(titel: string, text: string, knoepfe: Array<[string, string, string]>): Promise<string | null> {
+    const d = $<HTMLDialogElement>('#dialog');
+    d.innerHTML = `<h2 id="dialog-titel">${titel}</h2><p>${text}</p><div class="zeile" data-stil="margin-top:18px">${knoepfe.map(([w, t, art]) => `<button class="knopf ${art}" data-wahl="${w}">${t}</button>`).join('')}</div>`;
+    if (!d.open) d.showModal();
+    return new Promise((fertig) => {
+      const zu = (w: string | null) => { if (d.open) d.close(); fertig(w); };
+      d.querySelectorAll<HTMLButtonElement>('[data-wahl]').forEach((b) => b.addEventListener('click', () => zu(b.dataset.wahl!)));
+      d.addEventListener('cancel', () => zu(null), { once: true });
+    });
+  }
+
   /** Bestätigen im eigenen Dialog. */
   private frage(titel: string, text: string, ja: string): Promise<boolean> {
     const d = $<HTMLDialogElement>('#dialog');
@@ -592,7 +610,7 @@ export class PostfachUI {
   }
 
   /** Schreibfenster (neu, Antwort, Weiterleitung): Vollbild mit Tinten-Hintergrund und Live-Vorschau. */
-  schreiben(v: { an?: string[]; cc?: string[]; betreff?: string; text?: string; threadId?: string; inReplyTo?: string; references?: string }) {
+  schreiben(v: { an?: string[]; cc?: string[]; betreff?: string; text?: string; threadId?: string; inReplyTo?: string; references?: string; entwurfId?: string | null }) {
     document.querySelector('.tm-schreiben')?.remove();
     const el = document.createElement('section');
     el.className = 'tm-schreiben'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Mail schreiben');
@@ -632,7 +650,8 @@ export class PostfachUI {
         <button class="knopf" data-anhang><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12l6-6a3 3 0 014 4l-8 8a5 5 0 01-7-7l7-7"/></svg>Dateien</button>
         <label class="tm-gestaltet"><button class="schalter" role="switch" aria-checked="true" data-gestaltet aria-label="Gestaltete Mail"></button><span>Gestaltet</span></label>
         <span class="tm-status" id="tm-status" role="status"></span>
-        <button class="knopf leise" data-x>Verwerfen</button>
+        <span class="tm-entwurf" id="tm-entwurf" aria-live="polite"></span>
+        <button class="knopf leise" data-verwerfen>Verwerfen</button>
       </footer>`;
     document.body.append(el);
     const feld = (n: string) => el.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[name="${n}"]`)!;
@@ -692,10 +711,44 @@ export class PostfachUI {
       }, 500);
     });
 
-    const schliessen = () => { el.remove(); document.removeEventListener('keydown', esc); };
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) schliessen(); };
+    const schliessen = () => { clearTimeout(et); el.remove(); document.removeEventListener('keydown', esc); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) void zumachen(); };
+
+    // ---------------- Entwurf: automatisch in Gmail speichern ----------------
+    let entwurfId: string | null = v.entwurfId ?? null;
+    let gesendet = false, geaendert = false, et: any;
+    const entwurfInfo = el.querySelector('#tm-entwurf')!;
+    const felderJetzt = () => {
+      const liste = (s: string) => s.split(/[,;]/).map((x) => x.trim()).filter(Boolean);
+      return { an: liste(feld('an').value), cc: liste(feld('cc').value), betreff: feld('betreff').value, text: text.value, threadId: v.threadId, inReplyTo: v.inReplyTo, references: v.references };
+    };
+    const hatInhalt = () => { const f = felderJetzt(); return !!(f.an.length || f.cc.length || f.betreff.trim() || f.text.trim()); };
+    const entwurfSpeichern = async () => {
+      clearTimeout(et);
+      if (gesendet || !hatInhalt()) return;
+      entwurfInfo.textContent = 'Entwurf wird gespeichert …';
+      try {
+        entwurfId = await this.api.rufe('pfEntwurf', { ...felderJetzt(), entwurfId });
+        geaendert = false;
+        const z = new Date(); entwurfInfo.textContent = `Entwurf gespeichert · ${String(z.getHours()).padStart(2, '0')}:${String(z.getMinutes()).padStart(2, '0')}`;
+      } catch { entwurfInfo.textContent = 'Entwurf konnte gerade nicht gespeichert werden'; }
+    };
+    for (const n of ['an', 'cc', 'betreff', 'text']) feld(n).addEventListener('input', () => { geaendert = true; clearTimeout(et); et = setTimeout(() => void entwurfSpeichern(), 2500); });
+    if (entwurfId) entwurfInfo.textContent = 'Entwurf geöffnet';
+    /** Schließen (×, Esc): mit Inhalt fragen – behalten oder verwerfen. */
+    const zumachen = async () => {
+      if (gesendet || !hatInhalt()) { if (entwurfId && !hatInhalt()) void this.api.rufe('pfEntwurfLoeschen', entwurfId).catch(() => {}); schliessen(); return; }
+      const w = await this.wahl('Als Entwurf behalten?', 'Du findest ihn links unter „Entwürfe“ – auch am Handy und in Gmail.', [['behalten', 'Als Entwurf behalten', 'voll'], ['weg', 'Verwerfen', 'gefahr'], ['zurueck', 'Weiterschreiben', '']]);
+      if (w === 'behalten') { if (geaendert || !entwurfId) await entwurfSpeichern(); schliessen(); this.melde('Als Entwurf gespeichert – du findest ihn unter „Entwürfe“.'); if (this.aktiv === 'DRAFT') void this.laden(); }
+      else if (w === 'weg') { if (entwurfId) await this.api.rufe('pfEntwurfLoeschen', entwurfId).catch(() => {}); schliessen(); if (this.aktiv === 'DRAFT') void this.laden(); }
+    };
     document.addEventListener('keydown', esc);
-    el.querySelectorAll('[data-x]').forEach((b) => b.addEventListener('click', schliessen));
+    el.querySelectorAll('[data-x]').forEach((b) => b.addEventListener('click', () => void zumachen()));
+    el.querySelector('[data-verwerfen]')!.addEventListener('click', async () => {
+      if (hatInhalt() && !(await this.frage('Mail verwerfen?', entwurfId ? 'Die Mail und ihr Entwurf werden gelöscht.' : 'Was du geschrieben hast, geht verloren.', 'Ja, verwerfen'))) return;
+      if (entwurfId) await this.api.rufe('pfEntwurfLoeschen', entwurfId).catch(() => {});
+      schliessen(); if (this.aktiv === 'DRAFT') void this.laden();
+    });
     (v.an?.length ? text : feld('an')).focus();
     if (v.an?.length) text.setSelectionRange(0, 0);
     el.querySelector<HTMLButtonElement>('[data-gestaltet]')!.addEventListener('click', (ev) => {
@@ -739,7 +792,8 @@ export class PostfachUI {
       const liste = (s: string) => s.split(/[,;]/).map((x) => x.trim()).filter(Boolean);
       try {
         const r = await this.api.rufe('pfSenden', { an: liste(feld('an').value), cc: liste(feld('cc').value), betreff: feld('betreff').value, text: text.value,
-          threadId: v.threadId, inReplyTo: v.inReplyTo, references: v.references, anhaenge, gestaltet, persoenlich });
+          threadId: v.threadId, inReplyTo: v.inReplyTo, references: v.references, anhaenge, gestaltet, persoenlich, entwurfId });
+        gesendet = true;
         schliessen();
         this.melde(r.links ? `Gesendet – ${r.links} große ${r.links === 1 ? 'Datei' : 'Dateien'} als Download-Link.` : 'Gesendet.');
         if (this.aktiv === 'SENT') void this.laden();

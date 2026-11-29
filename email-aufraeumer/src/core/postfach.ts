@@ -19,6 +19,7 @@ const SYSTEM: Ordner[] = [
   { id: 'INBOX', name: 'Posteingang', art: 'system' },
   { id: 'STARRED', name: 'Mit Stern', art: 'system' },
   { id: 'SENT', name: 'Gesendet', art: 'system' },
+  { id: 'DRAFT', name: 'Entwürfe', art: 'system' },
   { id: 'ALLE', name: 'Alle Mails', art: 'system' },
   { id: 'SPAM', name: 'Spam', art: 'system' },
   { id: 'TRASH', name: 'Papierkorb', art: 'system' },
@@ -80,7 +81,9 @@ export class Postfach {
     const fehlt = r.ids.filter((id) => { const c = this.cache.get(id); return !c || jetzt - c.zeit > 120_000; });
     if (fehlt.length) for (const m of await this.gmail.holeMetadaten(fehlt)) this.cache.set(m.id, { mail: m, zeit: jetzt });
     if (this.cache.size > 3000) for (const k of [...this.cache.keys()].slice(0, 1000)) this.cache.delete(k);
-    const zeilen = r.ids.map((id) => this.cache.get(id)?.mail).filter((m): m is Mail => !!m).map((m) => this.zeile(m));
+    let zeilen = r.ids.map((id) => this.cache.get(id)?.mail).filter((m): m is Mail => !!m).map((m) => this.zeile(m));
+    // Abgleich-Entwürfe des Programms (PC ⇄ Handy) sind keine Mails – nicht unter „Entwürfe“ zeigen
+    if (ordnerId === 'DRAFT') zeilen = zeilen.filter((z) => !z.betreff.startsWith("Tiry's Mails · "));
     return { zeilen, weiter: r.nextPageToken, gesamt: r.geschaetzt };
   }
 
@@ -127,6 +130,24 @@ export class Postfach {
   async anhang(mailId: string, a: Pick<Anhang, 'anhangId'>): Promise<Uint8Array> { return this.gmail.anhang(mailId, a.anhangId); }
 
   /** Vorlage für Antworten/Weiterleiten. */
+  // ---------------- Entwürfe ----------------
+  /** Entwurf speichern – ein echter Gmail-Entwurf (auch am Handy und in Gmail sichtbar). Nur der Text, gestaltet wird beim Senden. */
+  async entwurfSpeichern(e: { an?: string[]; cc?: string[]; betreff?: string; text?: string; threadId?: string; inReplyTo?: string; references?: string; entwurfId?: string | null }): Promise<string | null> {
+    if (!this.gmail.entwurfSchreiben) return null;
+    const liste = (l?: string[]) => (l ?? []).flatMap((x) => x.split(/[,;]/)).map((x) => x.trim()).filter(Boolean);
+    const raw = baueMail({ von: this.eigeneAdresse(), an: liste(e.an), cc: liste(e.cc), betreff: e.betreff ?? '', text: e.text ?? '', inReplyTo: e.inReplyTo, references: e.references });
+    return this.gmail.entwurfSchreiben(raw, e.entwurfId ?? null, e.threadId);
+  }
+  async entwurfLoeschen(entwurfId: string) { await this.gmail.entwurfEntfernen?.(entwurfId); }
+  /** Entwurf aus dem Ordner „Entwürfe“ zum Weiterschreiben öffnen. */
+  async entwurfOeffnen(messageId: string) {
+    const [entwurfId, roh] = await Promise.all([this.gmail.entwurfZuNachricht?.(messageId) ?? null, this.gmail.holeVoll(messageId)]);
+    const v = zerlegeVoll(roh);
+    const liste = (s?: string) => (s ?? '').split(',').map((x) => x.trim()).filter(Boolean);
+    return { entwurfId, an: liste(v.headers['to']), cc: liste(v.headers['cc']), betreff: dekodiereMimeWort(v.headers['subject'] ?? ''), text: v.text ?? '',
+      threadId: roh.threadId, inReplyTo: v.headers['in-reply-to'], references: v.headers['references'] };
+  }
+
   async vorlage(id: string, art: 'antworten' | 'allen' | 'weiter') {
     const m = await this.lesen(id);
     const ich = this.eigeneAdresse().toLowerCase();

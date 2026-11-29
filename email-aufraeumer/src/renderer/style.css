@@ -617,6 +617,7 @@ body::after { content: ''; position: fixed; left: 0; right: 0; top: 0; height: 3
 .tm-aktionen svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .tm-gestaltet { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 650; color: var(--text-2); }
 .tm-status { flex: 1; min-width: 160px; font-size: 14px; color: var(--text-2); }
+.tm-entwurf { font-size: 13px; color: var(--text-3); white-space: nowrap; }
 @media (max-width: 620px) {
   .tm-flaeche { padding: 0 0 30px; }
   .tm-brief { box-shadow: none; }

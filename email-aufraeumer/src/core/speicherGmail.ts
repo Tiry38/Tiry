@@ -93,6 +93,23 @@ export class SpeicherGmail implements GmailPort {
       payload: { mimeType: 'multipart/alternative', headers: Object.entries(m.headers).map(([name, value]) => ({ name, value })), parts } };
   }
   async anhang() { return new Uint8Array(); }
+  /** Mail-Entwürfe: Entwurfs-ID → Nachrichten-ID (die Nachricht liegt mit Label DRAFT in mails) */
+  mailEntwuerfe = new Map<string, string>();
+  async entwurfSchreiben(raw: string, draftId: string | null, threadId?: string) {
+    const id = draftId && this.mailEntwuerfe.has(draftId) ? draftId : `d${this.mailEntwuerfe.size + 1}-${Date.now().toString(36)}`;
+    const alt = this.mailEntwuerfe.get(id); if (alt) this.mails.delete(alt);
+    const msg = `dm-${id}-${Date.now().toString(36)}`;
+    const kopf = (k: string) => (new RegExp(`^${k}: (.*)$`, 'mi').exec(raw)?.[1] ?? '').trim();
+    const teil = raw.split(/\r?\n\r?\n/).slice(1).join('\n\n').replace(/\s+/g, '');
+    let text = ''; try { text = new TextDecoder().decode(Uint8Array.from(atob(teil), (c) => c.charCodeAt(0))); } catch { /* egal */ }
+    this.hinzufuegen({ id: msg, threadId: threadId ?? msg, labelIds: ['DRAFT'], snippet: text.slice(0, 120), internalDate: Date.now(),
+      headers: { from: kopf('From'), to: kopf('To'), cc: kopf('Cc'), subject: dekodiereMimeWort(kopf('Subject')) } }, false);
+    this.inhalte.set(msg, { text });
+    this.mailEntwuerfe.set(id, msg);
+    return id;
+  }
+  async entwurfEntfernen(draftId: string) { const m = this.mailEntwuerfe.get(draftId); if (m) this.mails.delete(m); this.mailEntwuerfe.delete(draftId); }
+  async entwurfZuNachricht(messageId: string) { for (const [d, m] of this.mailEntwuerfe) if (m === messageId) return d; return null; }
   /** Entwürfe (nur für den Aufräumer-Stand): id → roher Text */
   entwuerfe = new Map<string, string>();
   async standSpeichern(raw: string, id: string | null) { const neu = id && this.entwuerfe.has(id) ? id : `entwurf${this.entwuerfe.size + 1}`; this.entwuerfe.set(neu, raw); return neu; }

@@ -36,6 +36,12 @@ export interface GmailPort {
   labelInfo(id: string): Promise<{ ungelesen: number; gesamt: number }>;
   /** Aufräumer-Stand als ein Gmail-Entwurf (PC schreibt, Handy liest). Liefert die Entwurfs-ID. */
   standSpeichern?(raw: string, draftId: string | null): Promise<string>;
+  /** Mail-Entwurf (in Gmail unter „Entwürfe“) anlegen oder ersetzen – gibt die Entwurfs-ID zurück */
+  entwurfSchreiben?(raw: string, draftId: string | null, threadId?: string): Promise<string>;
+  /** Entwurf löschen (nicht gefunden = schon weg, kein Fehler) */
+  entwurfEntfernen?(draftId: string): Promise<void>;
+  /** Entwurfs-ID zur Nachricht im Ordner „Entwürfe“ */
+  entwurfZuNachricht?(messageId: string): Promise<string | null>;
   /** Text des Stand-Entwurfs (oder null). */
   standText?(betreff: string): Promise<string | null>;
   /** Inhalt der Datei „daten.json“ im Entwurf mit diesem Betreff (Abgleich PC ⇄ Handy). */
@@ -275,6 +281,29 @@ export function erzeugeGoogleGmail(auth: any, zaehle: (methode: string, einheite
       standIds.set(betreff, id);
       const d = await ruf('drafts.get', () => gmail.users.drafts.get({ userId: me, id, format: 'full' }));
       return text(d.data);
+    },
+    async entwurfSchreiben(raw, draftId, threadId) {
+      const media = { mimeType: 'message/rfc822', body: raw };
+      if (draftId) {
+        try { await ruf('drafts.update', () => gmail.users.drafts.update({ userId: me, id: draftId, requestBody: { id: draftId, message: { threadId } }, media })); return draftId; }
+        catch (e: any) { if ((e?.code ?? e?.status) !== 404) throw e; }
+      }
+      const r = await ruf('drafts.create', () => gmail.users.drafts.create({ userId: me, requestBody: { message: { threadId } }, media }));
+      return r.data.id!;
+    },
+    async entwurfEntfernen(draftId) {
+      try { await ruf('drafts.delete', () => gmail.users.drafts.delete({ userId: me, id: draftId })); }
+      catch (e: any) { if ((e?.code ?? e?.status) !== 404) throw e; }
+    },
+    async entwurfZuNachricht(messageId) {
+      let pageToken: string | undefined;
+      do {
+        const r = await ruf('drafts.list', () => gmail.users.drafts.list({ userId: me, maxResults: 500, pageToken }));
+        const d = (r.data.drafts ?? []).find((x) => x.message?.id === messageId);
+        if (d?.id) return d.id;
+        pageToken = r.data.nextPageToken ?? undefined;
+      } while (pageToken);
+      return null;
     },
     async standSpeichern(raw, draftId) {
       const b64 = Buffer.from(raw, 'utf8').toString('base64url');

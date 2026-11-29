@@ -246,6 +246,9 @@ const API: Record<string, Fn> = {
     return { ...m, html: undefined, text: undefined, fernBilder: fern, bilderAuto: db.einstellungen().bilderAuto !== false, anzeigeUrl: `tmail://mail/${encodeURIComponent(id)}` };
   },
   pfVorlage: (id, art) => postfach!.vorlage(id, art),
+  pfEntwurf: (e) => postfach!.entwurfSpeichern(e),
+  pfEntwurfLoeschen: (id) => postfach!.entwurfLoeschen(id),
+  pfEntwurfOeffnen: (id) => postfach!.entwurfOeffnen(id),
   async pfSenden(e) {
     const dateien: Array<{ name: string; mime: string; groesse: number; pfad: string }> = (e.anhaenge ?? []).filter((a: any) => erlaubtePfade.has(a.pfad));
     // kleinste zuerst als Anhang, bis die Grenze erreicht ist; der Rest über Google Drive
@@ -269,6 +272,7 @@ const API: Record<string, Fn> = {
     sende('senden', 'Wird gesendet …');
     await postfach!.senden({ ...e, persoenlich: undefined, signatur: db.einstellungen().signatur, bilder: mailBilderAus(e.persoenlich), text, links, anhaenge: anhang.map((d) => ({ name: d.name, mime: d.mime, daten: new Uint8Array(fs.readFileSync(d.pfad)) })) });
     for (const d of dateien) erlaubtePfade.delete(d.pfad);
+    if (e.entwurfId) void postfach!.entwurfLoeschen(e.entwurfId).catch(() => {}); // gesendet → Entwurf weg
     return { anhaenge: anhang.length, links: links.length };
   },
   /** Testmail: genau diese Mail an Tiry selbst – damit er sieht, wie sie beim Empfänger ankommt. */
