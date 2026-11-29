@@ -13,8 +13,8 @@ const SCHRIFT = 'TMQuicksand';
 const TAGE = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 
-export interface MailBildDaten { name: string; ort: string; datum: Date }
-export interface MailBilder { kopf: string; signatur: string; anruf: string; whatsapp: string } // data:-URLs
+export interface MailBildDaten { name: string; ort: string; datum: Date; strasse?: string; plz?: string; mobil?: string }
+export interface MailBilder { kopf: string; signatur: string; anruf: string; whatsapp: string; karte: string } // data:-URLs
 
 let schrift: Promise<void> | null = null;
 function schriftLaden(basis: string): Promise<void> {
@@ -141,7 +141,7 @@ const HOERER = 'M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 
  * Knopf als Licht auf dem Wasser (kein Kasten, keine Umrandung): Symbol als Leuchtröhre (Hörer in Bernstein,
  * Sprechblase in WhatsApp-Grün), daneben das Wort, beides spiegelt sich im Wasser. 1080 × 300 (angezeigt 270 × 75).
  */
-async function knopfbild(_basis: string, art: 'anruf' | 'whatsapp'): Promise<string> {
+async function knopfbild(_basis: string, art: 'anruf' | 'whatsapp', mobil = ''): Promise<string> {
   const W = 1080, H = 300, grund = 190;
   const farbe = art === 'anruf' ? '#f6c945' : '#25d366';
   const roehre = leinwand(W, H);
@@ -157,7 +157,10 @@ async function knopfbild(_basis: string, art: 'anruf' | 'whatsapp'): Promise<str
   r.restore();
   // Wort: leichte Schrift, die Farbe der Röhre leuchtet leise mit
   r.font = `400 88px ${SCHRIFT}`; (r as any).letterSpacing = '1px'; r.textBaseline = 'alphabetic';
-  r.fillStyle = HELL; r.fillText(art === 'anruf' ? 'Anrufen' : 'WhatsApp', 280, grund - 44);
+  // Anrufen-Knopf zeigt die Nummer selbst (Nummer und Knopf sind eins), WhatsApp-Knopf das Wort
+  const wort = art === 'anruf' ? (mobil.replace(/\s+/g, '') || 'Anrufen') : 'WhatsApp';
+  r.font = `400 ${wort.length > 9 ? 80 : 88}px ${SCHRIFT}`;
+  r.fillStyle = HELL; r.fillText(wort, 280, grund - 44);
   await pause();
   const licht = leuchten(roehre.c, null, W, H, 0.8, 0.45);
   await pause();
@@ -183,11 +186,31 @@ async function knopfbild(_basis: string, art: 'anruf' | 'whatsapp'): Promise<str
   return alsUrl(halb.c, 'image/png');
 }
 
+/**
+ * Visitenkarte unter „KONTAKT“: Name groß im Spektrum-Verlauf mit sanftem Leuchten, Anschrift in Champagner-Gold.
+ * Durchsichtiges PNG (1200 × 200, angezeigt 600 × 100) – ohne Bildfläche, ohne Rand.
+ */
+async function visitenkarte(d: MailBildDaten): Promise<string> {
+  const W = 1200, H = 200, L = 14;
+  const { c, x } = leinwand(W, H);
+  x.textBaseline = 'alphabetic'; x.textAlign = 'left'; x.letterSpacing = '0px';
+  const name = d.name || 'Tiry';
+  x.font = `400 76px ${SCHRIFT}`;
+  const nameB = x.measureText(name).width;
+  const v = x.createLinearGradient(L, 0, L + Math.max(nameB, 360), 0); SPEKTRUM.forEach((f, i) => v.addColorStop(i / (SPEKTRUM.length - 1), f));
+  x.shadowColor = 'rgba(236,201,143,.4)'; x.shadowBlur = 22;
+  x.fillStyle = v; x.fillText(name, L, 96);
+  x.shadowBlur = 0;
+  const anschrift = [d.strasse?.trim(), [d.plz?.trim(), d.ort?.trim()].filter(Boolean).join(' ')].filter(Boolean).join('  ·  ');
+  if (anschrift) { x.font = `400 34px ${SCHRIFT}`; x.letterSpacing = '0.5px'; x.fillStyle = CHAMPAGNER; x.fillText(anschrift, L + 2, 156); }
+  return alsUrl(c, 'image/png');
+}
+
 /** Alle Bilder für eine Mail. basis = Pfad, unter dem „post/…“ und „fonts/…“ liegen (PC: '', Handy: './'). */
 const fertig = new Map<string, Promise<MailBilder>>();
 export async function mailBilder(basis: string, d: MailBildDaten): Promise<MailBilder> {
   // gleiche Daten am selben Tag → fertige Bilder wiederverwenden (Schreibfenster öffnet sofort)
-  const schluessel = `${basis}|${d.name}|${d.ort}|${d.datum.toDateString()}`;
+  const schluessel = `${basis}|${d.name}|${d.ort}|${d.strasse ?? ''}|${d.plz ?? ''}|${d.mobil ?? ''}|${d.datum.toDateString()}`;
   if (!fertig.has(schluessel)) { fertig.set(schluessel, erzeugen(basis, d)); fertig.get(schluessel)!.catch(() => fertig.delete(schluessel)); }
   return fertig.get(schluessel)!;
 }
@@ -196,9 +219,10 @@ async function erzeugen(basis: string, d: MailBildDaten): Promise<MailBilder> {
   // nacheinander mit Pausen – die Oberfläche bleibt auch auf schwachen PCs bedienbar
   const kopf = await kopfbild(basis, d); await pause();
   const signatur = await signaturbild(basis); await pause();
-  const anruf = await knopfbild(basis, 'anruf'); await pause();
-  const whatsapp = await knopfbild(basis, 'whatsapp');
-  return { kopf, signatur, anruf, whatsapp };
+  const anruf = await knopfbild(basis, 'anruf', d.mobil); await pause();
+  const whatsapp = await knopfbild(basis, 'whatsapp'); await pause();
+  const karte = await visitenkarte(d);
+  return { kopf, signatur, anruf, whatsapp, karte };
 }
 
 /** data:-URL → Bytes (zum Einbetten in die Mail). */

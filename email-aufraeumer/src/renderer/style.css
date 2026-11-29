@@ -586,26 +586,24 @@ body::after { content: ''; position: fixed; left: 0; right: 0; top: 0; height: 3
 .tm-anhaenge small { font: 12px var(--m-mono); color: var(--m-leise); }
 .tm-anhaenge li.gross small { color: var(--m-akzent); }
 .tm-b-trenn { margin: 18px 32px 0; border-top: 1px solid var(--m-linie); }
-.tm-b-sig { padding: 6px 32px 22px; }
-.tm-b-sig input { all: unset; box-sizing: border-box; min-height: 28px; font: 400 16px/1.6 var(--m-sans); color: var(--m-text); border-bottom: 1px dashed transparent; }
-.tm-b-sig input:hover { border-bottom-color: var(--m-linie); }
-.tm-b-sig input:focus { border-bottom-color: var(--m-akzent); }
-.tm-b-sig input::placeholder { color: #565c66; }
-.tm-b-sig .tm-sig-name { display: block; width: 100%; min-height: 44px; margin-bottom: 10px; font: 300 30px/1.1 var(--m-sans); letter-spacing: -.7px; color: var(--m-hell); }
-.tm-sig-adresse { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 6px; margin: 0; }
-.tm-sig-adresse span { color: var(--m-text); margin-left: -12px; }
-.tm-b-sig .tm-sig-nummer { display: block; margin-top: 6px; min-height: 40px; font: 300 26px/1.3 var(--m-sans); letter-spacing: .2px; color: var(--m-hell); }
+.tm-b-sig { padding: 4px 32px 22px; }
+.tm-sig-karte { display: block; width: 100%; height: auto; }
+.tm-sig-karte:not([src]) { visibility: hidden; }
 .tm-sig-knoepfe { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; max-width: 552px; margin-top: 14px; }
 .tm-sig-knoepfe img { display: block; width: 100%; height: auto; background: var(--m-grund); }
 .tm-sig-knoepfe img:not([src]) { visibility: hidden; }
 .tm-sig-fuss { display: flex; align-items: flex-end; justify-content: space-between; padding-top: 34px; }
 .tm-sig-fuss small { font: 400 12px/1.4 var(--m-sans); color: var(--m-leise); }
 .tm-sig-fuss .tm-zeichen { height: 20px; gap: 2px; } .tm-sig-fuss .tm-zeichen i { width: 5px; }
-.tm-sig-hinweis { display: block; margin: 0 32px 22px; padding: 12px 14px; border-left: 2px solid var(--m-linie); font: 400 13px/1.45 var(--m-sans); color: var(--m-leise); background: #0f1318; }
-.tm-sig-hinweis label { display: flex; align-items: center; gap: 10px; color: var(--m-text); font-weight: 600; }
-.tm-sig-hinweis input { all: unset; flex: 1; min-width: 0; min-height: 36px; font: 500 16px var(--m-sans); color: var(--m-hell); border-bottom: 1px solid var(--m-linie); }
-.tm-sig-hinweis input:focus { border-bottom-color: var(--m-akzent); }
+.tm-sig-hinweis { margin: 0 32px 22px; padding: 14px 16px; border-left: 2px solid var(--m-linie); background: #0f1318; font: 400 13px/1.45 var(--m-sans); color: var(--m-leise); }
+.tm-sig-hinweis p { margin: 0 0 10px; }
 .tm-schreiben.sig-leer .tm-sig-hinweis { border-left-color: var(--m-akzent); }
+.tm-sig-felder { display: grid; grid-template-columns: 1fr 2fr; gap: 8px 14px; }
+.tm-sig-felder label { display: grid; gap: 2px; font: 600 12px var(--m-sans); color: var(--m-text); }
+.tm-sig-felder .breit { grid-column: 1 / -1; }
+.tm-sig-felder input { all: unset; min-height: 36px; font: 400 15px var(--m-sans); color: var(--m-hell); border-bottom: 1px solid var(--m-linie); }
+.tm-sig-felder input:focus { border-bottom-color: var(--m-akzent); }
+.tm-sig-felder input::placeholder { color: #565c66; }
 .tm-b-spektrum { height: 3px; background: linear-gradient(90deg, #5fd38a, #4fc3b8 25%, #f6c945 50%, #f59a3c 75%, #ec5a3f); }
 .tm-b-spektrum i { display: none; }
 /* Schlicht: als einfache Text-Mail – Bilder und Gestaltung weg */

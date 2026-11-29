@@ -29,7 +29,7 @@ const SYSTEM: Ordner[] = [
 const nichtGefunden = (e: any) => (e?.code ?? e?.status ?? e?.response?.status) === 404 || /not found/i.test(String(e?.message));
 
 /** Bilder der gestalteten Mail. persoenlich = auf dem Gerät erzeugt (Kopfbild mit Name/Datum, Name als Leuchtschrift). */
-export interface MailBildBytes { kopf: Uint8Array; logo: Uint8Array; anruf?: Uint8Array; whatsapp?: Uint8Array; persoenlich?: boolean }
+export interface MailBildBytes { kopf: Uint8Array; logo: Uint8Array; anruf?: Uint8Array; whatsapp?: Uint8Array; karte?: Uint8Array; persoenlich?: boolean }
 
 export class Postfach {
   private cache = new Map<string, { mail: Mail; zeit: number }>();
@@ -177,12 +177,12 @@ export class Postfach {
     if (!an.length) throw new Error('Bitte mindestens einen Empfänger eintragen.');
     for (const x of [...an, ...(e.cc ?? []), ...(e.bcc ?? [])]) if (!/@[^@\s>]+\.[^@\s>]+/.test(x)) throw new Error(`„${x}“ ist keine gültige Adresse.`);
     const b = e.bilder;
-    const ein = b ? { kopf: `cid:${BILD_CID.kopf}`, logo: `cid:${BILD_CID.logo}`, anruf: b.anruf ? `cid:${BILD_CID.anruf}` : undefined, whatsapp: b.whatsapp ? `cid:${BILD_CID.whatsapp}` : undefined } : undefined;
+    const ein = b ? { kopf: `cid:${BILD_CID.kopf}`, logo: `cid:${BILD_CID.logo}`, anruf: b.anruf ? `cid:${BILD_CID.anruf}` : undefined, whatsapp: b.whatsapp ? `cid:${BILD_CID.whatsapp}` : undefined, karte: b.karte ? `cid:${BILD_CID.karte}` : undefined } : undefined;
     const html = e.gestaltet === false ? undefined : vorlageHtml({ betreff: e.betreff, text: e.text, vonName: e.vonName ?? 'Tiry', links: e.links, signatur: e.signatur, bilder: ein, kopfMitText: !!b?.persoenlich, nameImBild: false,
       anhaenge: e.anhaenge?.map((a) => ({ name: a.name, groesse: a.daten.length })) });
     const raw = baueMail({ von: this.eigeneAdresse(), an, cc: e.cc, bcc: e.bcc, betreff: e.betreff, text: e.text + (schonGegruesst(e.text) ? '' : `\n\n${grussText(e.signatur?.name)}`) + signaturText(e.signatur), inReplyTo: e.inReplyTo, references: e.references, anhaenge: e.anhaenge, html,
       bilder: html && b ? [{ cid: BILD_CID.kopf, mime: 'image/jpeg', name: 'kopf.jpg', daten: b.kopf }, { cid: BILD_CID.logo, mime: 'image/jpeg', name: 'signatur.jpg', daten: b.logo },
-        ...(b.anruf ? [{ cid: BILD_CID.anruf, mime: 'image/png', name: 'anrufen.png', daten: b.anruf }] : []), ...(b.whatsapp ? [{ cid: BILD_CID.whatsapp, mime: 'image/png', name: 'whatsapp.png', daten: b.whatsapp }] : [])] : undefined });
+        ...(b.anruf ? [{ cid: BILD_CID.anruf, mime: 'image/png', name: 'anrufen.png', daten: b.anruf }] : []), ...(b.whatsapp ? [{ cid: BILD_CID.whatsapp, mime: 'image/png', name: 'whatsapp.png', daten: b.whatsapp }] : []), ...(b.karte ? [{ cid: BILD_CID.karte, mime: 'image/png', name: 'kontakt-daten.png', daten: b.karte }] : [])] : undefined });
     await this.gmail.sendeMail(raw, e.threadId);
   }
 

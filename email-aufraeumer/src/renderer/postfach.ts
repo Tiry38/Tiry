@@ -634,13 +634,20 @@ export class PostfachUI {
           <ul class="tm-anhaenge" id="tm-anh"></ul>
           <img class="tm-b-logo tm-design" id="tm-sigbild" src="post/kontakt.jpg" alt="Kontakt" width="600" height="150">
           <div class="tm-b-sig">
-            <input data-sig="name" class="tm-sig-name" placeholder="Vor- und Nachname" aria-label="Name">
-            <p class="tm-sig-adresse"><input data-sig="strasse" placeholder="Straße und Hausnummer" aria-label="Straße"><span>,</span><input data-sig="plz" placeholder="PLZ" aria-label="Postleitzahl" inputmode="numeric"><input data-sig="ort" placeholder="Wohnort" aria-label="Wohnort"></p>
-            <input data-sig="mobil" class="tm-sig-nummer" placeholder="Handynummer" aria-label="Handynummer" inputmode="tel">
+            <img class="tm-sig-karte" id="tm-karte" alt="" width="600" height="100">
             <div class="tm-sig-knoepfe"><img id="tm-ico-anruf" alt="Anrufen" width="270" height="75"><img id="tm-ico-wa" alt="WhatsApp" width="270" height="75"></div>
             <div class="tm-sig-fuss"><small>Gesendet mit Tiry&#8217;s Mails</small>${SPEK}</div>
           </div>
-          <p class="tm-sig-hinweis" id="tm-sig-hinweis">Deine Signatur hängt an jeder Mail. Name, Anschrift und Nummer hier direkt ändern – wird sofort gespeichert. Name und Ort stehen auch oben im Bild.</p>
+          <div class="tm-sig-hinweis" id="tm-sig-hinweis">
+            <p id="tm-sig-text">Deine Signatur hängt an jeder Mail. Hier ändern – wird sofort gespeichert.</p>
+            <div class="tm-sig-felder">
+              <label class="breit">Name<input data-sig="name" placeholder="Vor- und Nachname"></label>
+              <label class="breit">Straße<input data-sig="strasse" placeholder="Straße und Hausnummer"></label>
+              <label>PLZ<input data-sig="plz" placeholder="PLZ" inputmode="numeric"></label>
+              <label>Ort<input data-sig="ort" placeholder="Wohnort"></label>
+              <label class="breit">Handy<input data-sig="mobil" placeholder="Handynummer" inputmode="tel"></label>
+            </div>
+          </div>
           <div class="tm-b-spektrum tm-design"><i></i><i></i><i></i><i></i><i></i></div>
         </article>
       </div>
@@ -683,16 +690,15 @@ export class PostfachUI {
     const kopfNachziehen = () => {
       const wert = (k: string) => sigFelder.find((f) => f.dataset.sig === k)?.value.trim() ?? '';
       el.querySelector('#tm-gruss-name')!.textContent = wert('name') || 'Tiry';
-      const mass = document.createElement('canvas').getContext('2d')!;
-      for (const f of sigFelder) if (f.dataset.sig !== 'name') { mass.font = getComputedStyle(f).font; f.style.width = `${Math.ceil(mass.measureText(f.value || f.placeholder).width) + 6}px`; }
       // nur Name und Ort ändern die Bilder – Adresse/Nummer nicht; erst rechnen, wenn das Fenster ruht
-      const neu = `${wert('name')}|${wert('ort')}`;
+      const neu = ['name', 'ort', 'strasse', 'plz', 'mobil'].map(wert).join('|');
       if (neu === bildStand) return;
       bildStand = neu;
       clearTimeout(bt);
       bt = setTimeout(() => (window.requestIdleCallback ?? setTimeout)(async () => {
         try {
-          persoenlich = await mailBilder('', { name: wert('name'), ort: wert('ort'), datum: new Date() });
+          persoenlich = await mailBilder('', { name: wert('name'), ort: wert('ort'), strasse: wert('strasse'), plz: wert('plz'), mobil: wert('mobil'), datum: new Date() });
+          (el.querySelector('#tm-karte') as HTMLImageElement).src = persoenlich.karte;
           (el.querySelector('#tm-kopfbild') as HTMLImageElement).src = persoenlich.kopf;
           (el.querySelector('#tm-ico-anruf') as HTMLImageElement).src = persoenlich.anruf;
           (el.querySelector('#tm-ico-wa') as HTMLImageElement).src = persoenlich.whatsapp;
@@ -706,7 +712,7 @@ export class PostfachUI {
       clearTimeout(st);
       st = setTimeout(async () => {
         const signatur = Object.fromEntries(sigFelder.map((x) => [x.dataset.sig!, x.value.trim()]));
-        try { await this.api.rufe('speichereEinstellungen', { signatur }); el.querySelector('#tm-sig-hinweis')!.textContent = '✓ Signatur gespeichert – hängt ab jetzt an jeder Mail.'; } catch (e) { this.melde((e as Error).message); }
+        try { await this.api.rufe('speichereEinstellungen', { signatur }); el.querySelector('#tm-sig-text')!.textContent = '✓ Signatur gespeichert – hängt ab jetzt an jeder Mail.'; } catch (e) { this.melde((e as Error).message); }
         el.classList.toggle('sig-leer', !sigFelder.some((x) => x.value.trim()));
       }, 500);
     });

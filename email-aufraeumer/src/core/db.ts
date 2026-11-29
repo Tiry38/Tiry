@@ -28,6 +28,7 @@ CREATE TABLE IF NOT EXISTS protokoll (
 );
 CREATE INDEX IF NOT EXISTS protokoll_zeit ON protokoll(zeit);
 CREATE INDEX IF NOT EXISTS protokoll_lauf ON protokoll(durchlauf);
+CREATE INDEX IF NOT EXISTS protokoll_mail ON protokoll(mail_id, id); -- Einordnung je Mail schnell finden (sonst Volldurchlauf je Mail → Hänger)
 CREATE TABLE IF NOT EXISTS regeln (
   id INTEGER PRIMARY KEY AUTOINCREMENT, art TEXT NOT NULL, feld TEXT NOT NULL, wert TEXT NOT NULL,
   kategorie TEXT, aktiv INTEGER NOT NULL DEFAULT 1, bestaetigt INTEGER NOT NULL DEFAULT 1,

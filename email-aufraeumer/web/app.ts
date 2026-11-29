@@ -546,8 +546,8 @@ async function mailZusatz() {
   try { signatur = kernLaeuft ? (await kernLaeuft).db.einstellungen().signatur : undefined; } catch { /* egal */ }
   // Persönliche Bilder (Kopfbild mit Name/Ort/Datum, Name als Leuchtschrift, Knopf-Symbole) hier auf dem Handy erzeugen
   try {
-    const b = await mailBilder('./', { name: signatur?.name ?? '', ort: signatur?.ort ?? '', datum: new Date() });
-    return { bilder: { kopf: dataZuBytes(b.kopf), logo: dataZuBytes(b.signatur), anruf: dataZuBytes(b.anruf), whatsapp: dataZuBytes(b.whatsapp), persoenlich: true }, signatur };
+    const b = await mailBilder('./', { name: signatur?.name ?? '', ort: signatur?.ort ?? '', strasse: signatur?.strasse, plz: signatur?.plz, mobil: signatur?.mobil, datum: new Date() });
+    return { bilder: { kopf: dataZuBytes(b.kopf), logo: dataZuBytes(b.signatur), anruf: dataZuBytes(b.anruf), whatsapp: dataZuBytes(b.whatsapp), karte: dataZuBytes(b.karte), persoenlich: true }, signatur };
   } catch { /* Rückfall: feste Bilder */ }
   if (!bilderWeb) {
     const lade = async (n: string) => new Uint8Array(await (await fetch(`post/${n}`)).arrayBuffer());

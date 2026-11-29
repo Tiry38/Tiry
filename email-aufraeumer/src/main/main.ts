@@ -158,10 +158,10 @@ function linkOeffnen(url: string) {
 /** Die bewegten Bilder der Mail-Vorlage (werden eingebettet, damit jeder Empfänger das Design sofort sieht). */
 let bilderCache: { kopf: Uint8Array; logo: Uint8Array } | null = null;
 /** Auf dem Gerät erzeugte Bilder (data:-URLs vom Schreibfenster) → Bytes; sonst die festen Bilder. */
-function mailBilderAus(p?: { kopf?: string; signatur?: string; anruf?: string; whatsapp?: string }) {
+function mailBilderAus(p?: { kopf?: string; signatur?: string; anruf?: string; whatsapp?: string; karte?: string }) {
   const bytes = (u?: string) => (u && u.startsWith('data:') ? new Uint8Array(Buffer.from(u.slice(u.indexOf(',') + 1), 'base64')) : undefined);
   const kopf = bytes(p?.kopf), logo = bytes(p?.signatur);
-  if (kopf && logo) return { kopf, logo, anruf: bytes(p?.anruf), whatsapp: bytes(p?.whatsapp), persoenlich: true };
+  if (kopf && logo) return { kopf, logo, anruf: bytes(p?.anruf), whatsapp: bytes(p?.whatsapp), karte: bytes(p?.karte), persoenlich: true };
   return mailBilder();
 }
 function mailBilder() {
@@ -421,6 +421,11 @@ app.whenReady().then(async () => {
     },
     vorBeenden: (still) => { beenden = true; dienst?.stoppen(); if (still) try { fs.writeFileSync(STILL_MARKE, '1'); } catch { /* egal */ } },
   });
+  // Hänger-Erkennung: steht das Hauptprogramm > 1 s oder reagiert das Fenster nicht, ins Protokoll schreiben
+  let takt = Date.now();
+  setInterval(() => { const jetzt = Date.now(), stand = jetzt - takt - 500; takt = jetzt; if (stand > 1000) log(`Hänger: Hauptprogramm stand ${(stand / 1000).toFixed(1)} s`); }, 500).unref();
+  fenster?.on('unresponsive', () => log('Hänger: Fenster reagiert nicht'));
+  fenster?.on('responsive', () => log('Fenster reagiert wieder'));
   // Live-Abgleich: alle 2 s nachsehen, ob das Handy gerade etwas erledigt (nur wenn das Fenster offen ist)
   if (!SMOKE) setInterval(() => { if (dienst && fenster && !fenster.isDestroyed() && fenster.isVisible()) void dienst.fernLesen().catch(() => {}); }, 2000);
   // Sobald Tiry das Fenster öffnet oder anklickt: gleich nach einer neuen Version schauen (höchstens jede Minute)

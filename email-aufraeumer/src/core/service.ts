@@ -797,12 +797,11 @@ export class Aufraeumer extends Ereignisse {
     const tag = new Date(this.jetzt()); tag.setHours(0, 0, 0, 0);
     const heute: Stand['heute'] = {};
     for (const f of ['wichtig', 'persoenlich', 'benachrichtigung', 'newsletter', 'werbung', 'muell']) heute[f] = { echt: 0, probe: 0 };
-    const alle = this.db.protokoll({ limit: 3000 });
-    for (const e of alle) {
-      if (e.zeit < tag.getTime() || e.mailId === '-') continue;
-      const weg = e.aktionen.includes('papierkorb') || e.aktionen.includes('archivieren');
-      heute[fachVon(e.kategorie)][e.trocken && weg ? 'probe' : 'echt']++;
-    }
+    // nur heutige Einträge zählen (per SQL) und die letzten 25 holen – nicht mehr 3000 Einträge je Ablage lesen
+    const zeilen = this.db.db.prepare(`SELECT kategorie k, trocken t, (aktionen LIKE '%papierkorb%' OR aktionen LIKE '%archivieren%') w, COUNT(*) n
+      FROM protokoll WHERE zeit >= ? AND mail_id <> '-' GROUP BY k, t, w`).all(tag.getTime()) as Array<{ k: Kategorie; t: number; w: number; n: number }>;
+    for (const z of zeilen) heute[fachVon(z.k)][z.t && z.w ? 'probe' : 'echt'] += z.n;
+    const alle = this.db.protokoll({ limit: 40 });
     const a = this.altbestand;
     const ei = this.einordnen, en = this.entruempeln;
     return {

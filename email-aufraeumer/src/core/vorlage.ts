@@ -23,7 +23,7 @@ export interface VorlageDaten {
   /** Signatur (Name, Adresse, Handy) – hängt an jeder Mail */
   signatur?: Partial<Signatur>;
   /** Bildquellen (Standard: im Netz). Beim Senden: cid: – eingebettet, damit jeder das Design sofort sieht. */
-  bilder?: { kopf?: string; logo?: string; anruf?: string; whatsapp?: string };
+  bilder?: { kopf?: string; logo?: string; anruf?: string; whatsapp?: string; karte?: string };
   /** Kopfbild enthält schon Name, Ort und Datum (persönlich erzeugt) → keine Text-Kopfzeile */
   kopfMitText?: boolean;
   /** Signaturbild enthält schon den Namen als Leuchtschrift → Name nicht noch einmal als Text */
@@ -31,7 +31,7 @@ export interface VorlageDaten {
 }
 
 /** Eingebettete Bilder: Content-IDs für die Mail. */
-export const BILD_CID = { kopf: 'kopf@tirys-mails', logo: 'signatur@tirys-mails', anruf: 'anruf@tirys-mails', whatsapp: 'whatsapp@tirys-mails' };
+export const BILD_CID = { kopf: 'kopf@tirys-mails', logo: 'signatur@tirys-mails', anruf: 'anruf@tirys-mails', whatsapp: 'whatsapp@tirys-mails', karte: 'karte@tirys-mails' };
 
 /** WhatsApp-Chat-Link (wa.me) aus der Handynummer. */
 export function waLink(nr: string): string { return `https://wa.me/${telLink(nr).replace(/[^\d]/g, '')}`; }
@@ -123,16 +123,22 @@ function signaturBlock(d: VorlageDaten): string {
   const lichtKnopf = (href: string, src: string, alt: string) => `<a href="${esc(href)}" target="_blank" style="display:block;text-decoration:none"><img src="${src}" width="270" height="75" alt="${alt}" style="display:block;width:100%;max-width:270px;height:auto;border:0;color:${AKZENT};font:600 15px/75px ${SANS}"></a>`;
   const knoepfe = (m: string) => d.bilder?.anruf && d.bilder?.whatsapp
     ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:552px"><tr>
-        <td width="50%" valign="top" style="padding-right:6px">${lichtKnopf(`tel:${telLink(m)}`, d.bilder.anruf, 'Anrufen')}</td>
+        <td width="50%" valign="top" style="padding-right:6px">${lichtKnopf(`tel:${telLink(m)}`, d.bilder.anruf, `Anrufen: ${m}`)}</td>
         <td width="50%" valign="top" style="padding-left:6px">${lichtKnopf(waLink(m), d.bilder.whatsapp, 'WhatsApp')}</td>
       </tr></table>`
     : `<a href="tel:${esc(telLink(m))}" style="color:${AKZENT};text-decoration:none;font:600 15px ${SANS}">Anrufen</a><span style="color:${LEISE}">&nbsp;&nbsp;/&nbsp;&nbsp;</span><a href="${esc(waLink(m))}" style="color:${AKZENT};text-decoration:none;font:600 15px ${SANS}">WhatsApp</a>`;
+  const karte = d.bilder?.karte;
+  const knoepfeBild = !!(d.bilder?.anruf && d.bilder?.whatsapp);
+  const anschrift = [strasse, ort].filter(Boolean).join(', ');
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-    ${d.nameImBild ? '' : `<tr><td class="tm-gross" style="font:300 30px/1.1 ${SANS};letter-spacing:-0.7px;color:${HELL};padding-bottom:14px">${esc(name)}</td></tr>`}
-    ${strasse || ort ? `<tr><td style="font:400 16px/1.6 ${SANS};color:${TEXT}">${[strasse, ort].filter(Boolean).map(esc).join(', ')}</td></tr>` : ''}
-    ${mobil ? `<tr><td style="padding-top:6px;font:300 26px/1.3 ${SANS};letter-spacing:0.2px"><a href="tel:${esc(telLink(mobil))}" style="color:${HELL};text-decoration:none">${esc(mobil)}</a></td></tr>
-    <tr><td style="padding-top:14px">${knoepfe(mobil)}</td></tr>` : ''}
-    <tr><td style="padding-top:34px">
+    ${karte
+      // Visitenkarte als Bild: Name im Spektrum, Anschrift in Champagner (alt-Text trägt dieselben Daten)
+      ? `<tr><td style="font-size:0;line-height:0"><img src="${karte}" width="600" height="100" alt="${esc([name, anschrift].filter(Boolean).join(' – '))}" style="display:block;width:100%;max-width:600px;height:auto;border:0;color:${HELL};font:300 26px/1.3 ${SANS}"></td></tr>`
+      : `${d.nameImBild ? '' : `<tr><td class="tm-gross" style="font:300 30px/1.1 ${SANS};letter-spacing:-0.7px;color:${HELL};padding-bottom:14px">${esc(name)}</td></tr>`}
+    ${anschrift ? `<tr><td style="font:400 16px/1.6 ${SANS};color:${TEXT}">${esc(anschrift)}</td></tr>` : ''}`}
+    ${mobil && !knoepfeBild ? `<tr><td style="padding-top:6px;font:300 26px/1.3 ${SANS};letter-spacing:0.2px"><a href="tel:${esc(telLink(mobil))}" style="color:${HELL};text-decoration:none">${esc(mobil)}</a></td></tr>` : ''}
+    ${mobil ? `<tr><td style="padding-top:${karte ? 0 : 14}px">${knoepfe(mobil)}</td></tr>` : ''}
+    <tr><td style="padding-top:30px">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
         <td valign="bottom" style="font:400 12px/1.4 ${SANS};color:${LEISE}">Gesendet mit Tiry&#8217;s Mails</td>
         <td valign="bottom" align="right" width="60">${zeichen(20, 5)}</td>
