@@ -645,7 +645,7 @@ export class PostfachUI {
               <label class="breit">Straße<input data-sig="strasse" placeholder="Straße und Hausnummer"></label>
               <label>PLZ<input data-sig="plz" placeholder="PLZ" inputmode="numeric"></label>
               <label>Ort<input data-sig="ort" placeholder="Wohnort"></label>
-              <label class="breit">Handy<input data-sig="mobil" placeholder="Handynummer" inputmode="tel"></label>
+              <label class="breit">Handy – gilt für Anrufen und WhatsApp<input data-sig="mobil" placeholder="Handynummer" inputmode="tel"></label>
             </div>
           </div>
           <div class="tm-b-spektrum tm-design"><i></i><i></i><i></i><i></i><i></i></div>
