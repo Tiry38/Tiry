@@ -1,0 +1,22 @@
+# Velo-Mail – NIE ins Git (Repo ist öffentlich): Kundendaten, Sperrlisten, Protokolle, Zugangsdaten
+node_modules/
+dist/
+*.sqlite
+*.sqlite-*
+*.db
+*.db-*
+daten/
+protokoll/
+*.csv
+*.xlsx
+*.xls
+*.vcf
+*.eml
+*.msg
+!test/daten/*.csv
+!test/daten/*.xlsx
+*.key
+*.pem
+.env*
+geheim*
+sicherung*.velomail

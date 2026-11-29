@@ -1,0 +1,13 @@
+{
+  "name": "velo-mail",
+  "productName": "Velo-Mail",
+  "version": "0.1.0",
+  "description": "Newsletter-Versand für Velocenter Hessert – kostenlos, über mehrere Versandwege gleichzeitig (Turbo-Fächer).",
+  "main": "src/main/main.js",
+  "author": "Velocenter Hessert",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "test": "node --test --no-warnings test/*.test.js"
+  }
+}
