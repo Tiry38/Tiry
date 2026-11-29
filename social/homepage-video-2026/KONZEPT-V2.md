@@ -1,4 +1,8 @@
-# Homepage-Reel – Fassung 3 (aktuell)
+# Homepage-Reel – Fassung 4 (aktuell)
+
+Änderungen gegenüber 3: Logo oben ab Bild 1, Satz „Schau mal, was du jetzt live siehst.“, Tablet mit laufender Startseite (Showroom-Verwandlung, nur aktuelle farbige Räder), i:SY E5 ZR F Adventure (Opal Green) mit Farbwahl, Flug über die Treffen-Galerie (77 Fotos/Videos, ohne erkennbare Gesichter), Gudereit-Logo bei den Marken.
+
+## Fassung 3
 
 Stand 29.11.2026, nach Tirys Rückmeldung zu Fassung 2. 70 s, Musik modern-elektronisch (Bääm bei 0 / 10 / 62,5 s).
 
