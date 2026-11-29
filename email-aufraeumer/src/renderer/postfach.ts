@@ -1,3 +1,4 @@
+import { mailBilder, type MailBilder } from './mailBilder.js';
 // Tiry's Mails – das Postfach: Ordner | Liste | Lesen, dazu Schreiben.
 type Kat = 'wichtig' | 'persoenlich' | 'werbung' | 'newsletter' | 'benachrichtigung' | 'spam' | 'phishing';
 interface Zeile { id: string; threadId: string; von: string; vonAdresse: string; betreff: string; vorschau: string; datum: number; ungelesen: boolean; stern: boolean; anhang: boolean; kategorie: Kat | null; labelIds: string[] }
@@ -607,28 +608,18 @@ export class PostfachUI {
       </header>
       <div class="tm-flaeche">
         <article class="tm-brief" aria-label="Deine Mail – so kommt sie an">
-          <div class="tm-b-kopf">
-            <div class="tm-kopf-wer"><b id="tm-kopf-name">Tiry</b><small id="tm-kopf-ort"></small></div>
-            <div class="tm-kopf-datum"><span><em>${['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d.getDay()]}</em><small>${['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'][d.getMonth()]} · ${d.getFullYear()}</small></span><b>${zw(d.getDate())}</b></div>
-          </div>
-          <img class="tm-b-held tm-design" src="post/nachtsee.jpg" alt="" width="600" height="300">
+          <img class="tm-b-held tm-design" id="tm-kopfbild" src="post/nachtsee.jpg" alt="" width="600" height="300">
           <label class="tm-b-titelfeld"><span class="unsichtbar">Betreff</span><textarea name="betreff" class="tm-b-titel" rows="1" placeholder="Betreff">${h(v.betreff ?? '')}</textarea></label>
           <label class="tm-b-textfeld"><span class="unsichtbar">Text</span><textarea name="text" class="tm-b-text" placeholder="Schreib einfach los …">${h(v.text ?? '')}</textarea></label>
           <ul class="tm-anhaenge" id="tm-anh"></ul>
-          <div class="tm-b-trenn"></div>
-          <img class="tm-b-logo tm-design" src="post/kontakt.jpg" alt="Kontakt" width="600" height="190">
+          <img class="tm-b-logo tm-design" id="tm-sigbild" src="post/wasser.jpg" alt="" width="600" height="190">
           <div class="tm-b-sig">
-            <input data-sig="name" class="tm-sig-name" placeholder="Vor- und Nachname" aria-label="Name">
-            <div class="tm-sig-linie" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-            <div class="tm-sig-blatt">
-              <div class="tm-sig-zeile"><span class="tm-sig-etikett">Anschrift</span>
-                <span class="tm-sig-werte"><input data-sig="strasse" placeholder="Straße und Hausnummer" aria-label="Straße" class="tm-sig-str"><span class="tm-sig-punkt" aria-hidden="true">·</span><input data-sig="plz" placeholder="PLZ" aria-label="Postleitzahl" inputmode="numeric" class="tm-sig-plz"><input data-sig="ort" placeholder="Wohnort" aria-label="Wohnort" class="tm-sig-ortf"></span></div>
-              <div class="tm-sig-zeile"><span class="tm-sig-etikett">Mobil</span>
-                <span class="tm-sig-werte"><input data-sig="mobil" placeholder="Handynummer" aria-label="Handynummer" inputmode="tel" class="tm-sig-mobil"><em>Anrufen →</em></span></div>
-            </div>
+            <p class="tm-sig-adresse"><input data-sig="strasse" placeholder="Straße und Hausnummer" aria-label="Straße"><span>,</span><input data-sig="plz" placeholder="PLZ" aria-label="Postleitzahl" inputmode="numeric"><input data-sig="ort" placeholder="Wohnort" aria-label="Wohnort"></p>
+            <input data-sig="mobil" class="tm-sig-nummer" placeholder="Handynummer" aria-label="Handynummer" inputmode="tel">
+            <div class="tm-sig-knoepfe"><img id="tm-ico-anruf" alt="Anrufen" width="270" height="75"><img id="tm-ico-wa" alt="WhatsApp" width="270" height="75"></div>
             <div class="tm-sig-fuss"><small>Gesendet mit Tiry&#8217;s Mails</small>${SPEK}</div>
           </div>
-          <p class="tm-sig-hinweis" id="tm-sig-hinweis">Deine Signatur hängt an jeder Mail. Hier direkt ändern – wird sofort gespeichert.</p>
+          <p class="tm-sig-hinweis" id="tm-sig-hinweis"><label>Dein Name <input data-sig="name" placeholder="Vor- und Nachname" aria-label="Name"></label><span>Er leuchtet oben und unten in der Mail. Alles hier wird sofort gespeichert und hängt an jeder Mail.</span></p>
           <div class="tm-b-spektrum tm-design"><i></i><i></i><i></i><i></i><i></i></div>
         </article>
       </div>
@@ -660,14 +651,30 @@ export class PostfachUI {
       kopfNachziehen();
       el.classList.toggle('sig-leer', !sigFelder.some((f) => f.value.trim()));
     }).catch(() => {});
-    // Kopfzeile zeigt Name und Ort aus der Signatur – wie in der verschickten Mail; Felder so breit wie ihr Inhalt
+    // Persönliche Bilder (Kopfbild mit Name/Ort/Datum, Name als Leuchtschrift) live erzeugen – genau so gehen sie raus
+    let persoenlich: MailBilder | null = null;
+    let bildStand = '';
+    let bt: any;
     const kopfNachziehen = () => {
       const wert = (k: string) => sigFelder.find((f) => f.dataset.sig === k)?.value.trim() ?? '';
-      el.querySelector('#tm-kopf-name')!.textContent = wert('name') || 'Tiry';
-      el.querySelector('#tm-kopf-ort')!.textContent = wert('ort');
       const mass = document.createElement('canvas').getContext('2d')!;
       for (const f of sigFelder) if (f.dataset.sig !== 'name') { mass.font = getComputedStyle(f).font; f.style.width = `${Math.ceil(mass.measureText(f.value || f.placeholder).width) + 6}px`; }
+      // nur Name und Ort ändern die Bilder – Adresse/Nummer nicht; erst rechnen, wenn das Fenster ruht
+      const neu = `${wert('name')}|${wert('ort')}`;
+      if (neu === bildStand) return;
+      bildStand = neu;
+      clearTimeout(bt);
+      bt = setTimeout(() => (window.requestIdleCallback ?? setTimeout)(async () => {
+        try {
+          persoenlich = await mailBilder('', { name: wert('name'), ort: wert('ort'), datum: new Date() });
+          (el.querySelector('#tm-kopfbild') as HTMLImageElement).src = persoenlich.kopf;
+          (el.querySelector('#tm-sigbild') as HTMLImageElement).src = persoenlich.signatur;
+          (el.querySelector('#tm-ico-anruf') as HTMLImageElement).src = persoenlich.anruf;
+          (el.querySelector('#tm-ico-wa') as HTMLImageElement).src = persoenlich.whatsapp;
+        } catch { /* feste Bilder bleiben */ }
+      }), 400);
     };
+    kopfNachziehen();
     let st: any;
     for (const f of sigFelder) f.addEventListener('input', () => kopfNachziehen());
     for (const f of sigFelder) f.addEventListener('input', () => {
@@ -710,7 +717,7 @@ export class PostfachUI {
     el.querySelector('[data-test]')!.addEventListener('click', async (ev) => {
       const b = ev.currentTarget as HTMLButtonElement; b.disabled = true; status.textContent = 'Test wird gesendet …';
       try {
-        const an = await this.api.rufe('pfTestMail', { betreff: feld('betreff').value, text: text.value, anhaenge: anhaenge.filter((a) => !a.gross), gestaltet });
+        const an = await this.api.rufe('pfTestMail', { betreff: feld('betreff').value, text: text.value, anhaenge: anhaenge.filter((a) => !a.gross), gestaltet, persoenlich });
         status.textContent = `Test ist unterwegs an ${an} – schau gleich in deinen Posteingang.`;
       } catch (e) { status.textContent = ''; this.melde((e as Error).message); }
       finally { b.disabled = false; }
@@ -726,7 +733,7 @@ export class PostfachUI {
       const liste = (s: string) => s.split(/[,;]/).map((x) => x.trim()).filter(Boolean);
       try {
         const r = await this.api.rufe('pfSenden', { an: liste(feld('an').value), cc: liste(feld('cc').value), betreff: feld('betreff').value, text: text.value,
-          threadId: v.threadId, inReplyTo: v.inReplyTo, references: v.references, anhaenge, gestaltet });
+          threadId: v.threadId, inReplyTo: v.inReplyTo, references: v.references, anhaenge, gestaltet, persoenlich });
         schliessen();
         this.melde(r.links ? `Gesendet – ${r.links} große ${r.links === 1 ? 'Datei' : 'Dateien'} als Download-Link.` : 'Gesendet.');
         if (this.aktiv === 'SENT') void this.laden();

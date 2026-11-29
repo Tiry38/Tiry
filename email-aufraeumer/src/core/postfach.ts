@@ -27,6 +27,9 @@ const SYSTEM: Ordner[] = [
 /** Google meldet „nicht gefunden“ (Ordner/Mail gibt es schon nicht mehr) – dann einfach überspringen. */
 const nichtGefunden = (e: any) => (e?.code ?? e?.status ?? e?.response?.status) === 404 || /not found/i.test(String(e?.message));
 
+/** Bilder der gestalteten Mail. persoenlich = auf dem Gerät erzeugt (Kopfbild mit Name/Datum, Name als Leuchtschrift). */
+export interface MailBildBytes { kopf: Uint8Array; logo: Uint8Array; anruf?: Uint8Array; whatsapp?: Uint8Array; persoenlich?: boolean }
+
 export class Postfach {
   private cache = new Map<string, { mail: Mail; zeit: number }>();
   /** Vollständige Mails (vorgeladen), damit das Öffnen sofort geht. */
@@ -148,15 +151,17 @@ export class Postfach {
   }
 
   async senden(e: { an: string[]; cc?: string[]; bcc?: string[]; betreff: string; text: string; threadId?: string; inReplyTo?: string; references?: string;
-    anhaenge?: Array<{ name: string; mime: string; daten: Uint8Array }>; links?: Array<{ name: string; groesse: number; link: string }>; gestaltet?: boolean; vonName?: string; signatur?: Partial<Signatur>; bilder?: { kopf: Uint8Array; logo: Uint8Array } }) {
+    anhaenge?: Array<{ name: string; mime: string; daten: Uint8Array }>; links?: Array<{ name: string; groesse: number; link: string }>; gestaltet?: boolean; vonName?: string; signatur?: Partial<Signatur>; bilder?: MailBildBytes }) {
     const an = e.an.flatMap((x) => x.split(/[,;]/)).map((x) => x.trim()).filter(Boolean);
     if (!an.length) throw new Error('Bitte mindestens einen Empfänger eintragen.');
     for (const x of [...an, ...(e.cc ?? []), ...(e.bcc ?? [])]) if (!/@[^@\s>]+\.[^@\s>]+/.test(x)) throw new Error(`„${x}“ ist keine gültige Adresse.`);
-    const ein = e.bilder ? { kopf: `cid:${BILD_CID.kopf}`, logo: `cid:${BILD_CID.logo}` } : undefined;
-    const html = e.gestaltet === false ? undefined : vorlageHtml({ betreff: e.betreff, text: e.text, vonName: e.vonName ?? 'Tiry', links: e.links, signatur: e.signatur, bilder: ein,
+    const b = e.bilder;
+    const ein = b ? { kopf: `cid:${BILD_CID.kopf}`, logo: `cid:${BILD_CID.logo}`, anruf: b.anruf ? `cid:${BILD_CID.anruf}` : undefined, whatsapp: b.whatsapp ? `cid:${BILD_CID.whatsapp}` : undefined } : undefined;
+    const html = e.gestaltet === false ? undefined : vorlageHtml({ betreff: e.betreff, text: e.text, vonName: e.vonName ?? 'Tiry', links: e.links, signatur: e.signatur, bilder: ein, kopfMitText: !!b?.persoenlich, nameImBild: !!b?.persoenlich,
       anhaenge: e.anhaenge?.map((a) => ({ name: a.name, groesse: a.daten.length })) });
     const raw = baueMail({ von: this.eigeneAdresse(), an, cc: e.cc, bcc: e.bcc, betreff: e.betreff, text: e.text + signaturText(e.signatur), inReplyTo: e.inReplyTo, references: e.references, anhaenge: e.anhaenge, html,
-      bilder: html && e.bilder ? [{ cid: BILD_CID.kopf, mime: 'image/jpeg', name: 'nachtsee.jpg', daten: e.bilder.kopf }, { cid: BILD_CID.logo, mime: 'image/jpeg', name: 'kontakt.jpg', daten: e.bilder.logo }] : undefined });
+      bilder: html && b ? [{ cid: BILD_CID.kopf, mime: 'image/jpeg', name: 'kopf.jpg', daten: b.kopf }, { cid: BILD_CID.logo, mime: 'image/jpeg', name: 'signatur.jpg', daten: b.logo },
+        ...(b.anruf ? [{ cid: BILD_CID.anruf, mime: 'image/png', name: 'anrufen.png', daten: b.anruf }] : []), ...(b.whatsapp ? [{ cid: BILD_CID.whatsapp, mime: 'image/png', name: 'whatsapp.png', daten: b.whatsapp }] : [])] : undefined });
     await this.gmail.sendeMail(raw, e.threadId);
   }
 

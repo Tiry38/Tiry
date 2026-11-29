@@ -23,11 +23,18 @@ export interface VorlageDaten {
   /** Signatur (Name, Adresse, Handy) – hängt an jeder Mail */
   signatur?: Partial<Signatur>;
   /** Bildquellen (Standard: im Netz). Beim Senden: cid: – eingebettet, damit jeder das Design sofort sieht. */
-  bilder?: { kopf: string; logo: string };
+  bilder?: { kopf?: string; logo?: string; anruf?: string; whatsapp?: string };
+  /** Kopfbild enthält schon Name, Ort und Datum (persönlich erzeugt) → keine Text-Kopfzeile */
+  kopfMitText?: boolean;
+  /** Signaturbild enthält schon den Namen als Leuchtschrift → Name nicht noch einmal als Text */
+  nameImBild?: boolean;
 }
 
 /** Eingebettete Bilder: Content-IDs für die Mail. */
-export const BILD_CID = { kopf: 'nachtsee@tirys-mails', logo: 'tiry@tirys-mails' };
+export const BILD_CID = { kopf: 'kopf@tirys-mails', logo: 'signatur@tirys-mails', anruf: 'anruf@tirys-mails', whatsapp: 'whatsapp@tirys-mails' };
+
+/** WhatsApp-Chat-Link (wa.me) aus der Handynummer. */
+export function waLink(nr: string): string { return `https://wa.me/${telLink(nr).replace(/[^\d]/g, '')}`; }
 
 
 /** Handynummer für tel:-Links (0161… → +49161…). */
@@ -80,32 +87,30 @@ function zeichen(hoehe: number, breite: number) {
     `<td width="${breite}" valign="bottom" style="padding-left:${Math.max(2, breite / 2)}px"><div style="width:${breite}px;height:${Math.round(h[i] / 46 * hoehe)}px;background:${f};border-radius:${breite}px;font-size:1px;line-height:1px">&nbsp;</div></td>`).join('')}</tr></table>`;
 }
 
-/** Signatur als Datenblatt: Name groß und leicht, Spektrum-Haarlinie, Zeilen mit Haarlinien (Anschrift · Mobil), Fußzeile. */
+/** Signatur: Anschrift in einer ruhigen Zeile, Nummer groß, Knöpfe „Anrufen“ und „WhatsApp“, leise Fußzeile. */
 function signaturBlock(d: VorlageDaten): string {
   const s = d.signatur ?? {};
   const name = (s.name ?? '').trim() || d.vonName;
   const strasse = (s.strasse ?? '').trim();
   const ort = [s.plz, s.ort].map((x) => (x ?? '').trim()).filter(Boolean).join(' ');
   const mobil = (s.mobil ?? '').replace(/\s+/g, '');
-  const haarlinie = `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${SPEKTRUM.map((f) =>
-    `<td width="16" height="2" bgcolor="${f}" style="background:${f};width:16px;height:2px;font-size:1px;line-height:2px;mso-line-height-rule:exactly">&nbsp;</td><td width="4" style="font-size:1px">&nbsp;</td>`).join('')}</tr></table>`;
-  const zeile = (etikett: string, inhalt: string) => `<tr>
-      <td width="104" valign="top" style="border-top:1px solid ${LINIE};padding:15px 0 14px;font:600 10px/22px ${MONO};letter-spacing:2.2px;text-transform:uppercase;color:${AKZENT}">${etikett}</td>
-      <td valign="top" style="border-top:1px solid ${LINIE};padding:15px 0 14px;font:400 15px/22px ${SANS};color:${HELL}">${inhalt}</td>
-    </tr>`;
-  const zeilen = [
-    strasse || ort ? zeile('Anschrift', [strasse, ort].filter(Boolean).map(esc).join(`<span style="color:${LEISE}">&nbsp;&middot;&nbsp;</span>`)) : '',
-    mobil ? zeile('Mobil', `<a href="tel:${esc(telLink(mobil))}" style="color:${HELL};text-decoration:none;font-weight:600;letter-spacing:0.3px">${esc(mobil)}</a>&nbsp;&nbsp;<a href="tel:${esc(telLink(mobil))}" style="color:${AKZENT};text-decoration:none;font:600 10px/22px ${MONO};letter-spacing:2px;text-transform:uppercase">Anrufen&nbsp;&rarr;</a>`) : '',
-  ].join('');
+  // Knöpfe als Licht auf dem Wasser (Bilder, die ganze Fläche klickbar); ohne Bilder schlichte Text-Links
+  const lichtKnopf = (href: string, src: string, alt: string) => `<a href="${esc(href)}" target="_blank" style="display:block;text-decoration:none"><img src="${src}" width="270" height="75" alt="${alt}" style="display:block;width:100%;max-width:270px;height:auto;border:0;color:${AKZENT};font:600 15px/75px ${SANS}"></a>`;
+  const knoepfe = (m: string) => d.bilder?.anruf && d.bilder?.whatsapp
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:552px"><tr>
+        <td width="50%" valign="top" style="padding-right:6px">${lichtKnopf(`tel:${telLink(m)}`, d.bilder.anruf, 'Anrufen')}</td>
+        <td width="50%" valign="top" style="padding-left:6px">${lichtKnopf(waLink(m), d.bilder.whatsapp, 'WhatsApp')}</td>
+      </tr></table>`
+    : `<a href="tel:${esc(telLink(m))}" style="color:${AKZENT};text-decoration:none;font:600 15px ${SANS}">Anrufen</a><span style="color:${LEISE}">&nbsp;&nbsp;/&nbsp;&nbsp;</span><a href="${esc(waLink(m))}" style="color:${AKZENT};text-decoration:none;font:600 15px ${SANS}">WhatsApp</a>`;
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-    <tr><td class="tm-gross" style="font:200 36px/1.05 ${SANS};letter-spacing:-1.2px;color:${HELL};padding-bottom:16px">${esc(name)}</td></tr>
-    <tr><td style="padding-bottom:22px">${haarlinie}</td></tr>
-    ${zeilen ? `<tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${zeilen}
-      <tr><td colspan="2" style="border-top:1px solid ${LINIE};font-size:1px;line-height:1px">&nbsp;</td></tr></table></td></tr>` : ''}
-    <tr><td style="padding-top:26px">
+    ${d.nameImBild ? '' : `<tr><td class="tm-gross" style="font:300 30px/1.1 ${SANS};letter-spacing:-0.7px;color:${HELL};padding-bottom:14px">${esc(name)}</td></tr>`}
+    ${strasse || ort ? `<tr><td style="font:400 16px/1.6 ${SANS};color:${TEXT}">${[strasse, ort].filter(Boolean).map(esc).join(', ')}</td></tr>` : ''}
+    ${mobil ? `<tr><td style="padding-top:6px;font:300 26px/1.3 ${SANS};letter-spacing:0.2px"><a href="tel:${esc(telLink(mobil))}" style="color:${HELL};text-decoration:none">${esc(mobil)}</a></td></tr>
+    <tr><td style="padding-top:14px">${knoepfe(mobil)}</td></tr>` : ''}
+    <tr><td style="padding-top:34px">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-        <td valign="bottom" style="font:500 10px/1.4 ${MONO};letter-spacing:2px;text-transform:uppercase;color:${LEISE}">Gesendet mit Tiry&#8217;s Mails</td>
-        <td valign="bottom" align="right" width="60">${zeichen(22, 5)}</td>
+        <td valign="bottom" style="font:400 12px/1.4 ${SANS};color:${LEISE}">Gesendet mit Tiry&#8217;s Mails</td>
+        <td valign="bottom" align="right" width="60">${zeichen(20, 5)}</td>
       </tr></table>
     </td></tr>
   </table>`;
@@ -116,7 +121,7 @@ export function vorlageHtml(d: VorlageDaten): string {
   const vorschauText = esc(d.text.replace(/\s+/g, ' ').slice(0, 140));
   const dat = d.datum ?? new Date();
   const TAGE = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
-  const MONATE = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+  const MONATE_LANG = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
   const absender = (d.signatur?.name ?? '').trim() || d.vonName;
   const wohnort = (d.signatur?.ort ?? '').trim();
 
@@ -134,17 +139,15 @@ export function vorlageHtml(d: VorlageDaten): string {
     ...(d.anhaenge ?? []).filter((a) => !(d.links ?? []).some((l) => l.name === a.name)).map((a) => ({ name: a.name, info: `${groesse(a.groesse)} · im Anhang`, href: '' })),
   ];
   const dateiBlock = dateien.length ? `
-    <tr><td style="padding:14px 0 10px;font:600 11px/1 ${MONO};letter-spacing:2px;text-transform:uppercase;color:${LEISE}">${dateien.length === 1 ? 'Datei' : `${dateien.length} Dateien`}</td></tr>
-    ${dateien.map((f, i) => `<tr><td style="border-top:1px solid ${LINIE};padding:14px 0">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-        <td width="34" valign="top" style="font:600 12px/22px ${MONO};color:${AKZENT}">${zwei(i + 1)}</td>
-        <td valign="top">
-          <div style="font:600 16px/22px ${SANS};color:${HELL};word-break:break-word">${esc(f.name)}</div>
-          <div style="font:12px/1.5 ${MONO};color:${LEISE};padding-top:3px">${esc(f.info)}</div>
+    ${dateien.map((f) => `<tr><td style="padding:6px 0">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-left:2px solid ${LINIE}"><tr>
+        <td valign="top" style="padding:4px 0 4px 14px">
+          <div style="font:600 15px/22px ${SANS};color:${HELL};word-break:break-word">${esc(f.name)}</div>
+          <div style="font:13px/1.5 ${SANS};color:${LEISE}">${esc(f.info)}</div>
         </td>
-        ${f.href ? `<td width="130" align="right" valign="top" style="font:700 13px/22px ${SANS}"><a href="${esc(f.href)}" target="_blank" style="color:${AKZENT};text-decoration:none;white-space:nowrap">Herunterladen&nbsp;&rarr;</a></td>` : ''}
+        ${f.href ? `<td width="130" align="right" valign="middle" style="font:600 14px/22px ${SANS}"><a href="${esc(f.href)}" target="_blank" style="color:${AKZENT};text-decoration:none;white-space:nowrap">Herunterladen&nbsp;&rarr;</a></td>` : ''}
       </tr></table></td></tr>`).join('')}
-    <tr><td style="font-size:1px;line-height:1px;padding-bottom:8px">&nbsp;</td></tr>` : '';
+    <tr><td style="font-size:1px;line-height:1px;padding-bottom:14px">&nbsp;</td></tr>` : '';
 
   return `<!doctype html>
 <html lang="de" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
@@ -179,24 +182,13 @@ export function vorlageHtml(d: VorlageDaten): string {
 <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background:${GRUND}" bgcolor="${GRUND}">
 
-  <!-- Kopfzeile: Absender links, Datum als Zifferblatt rechts (große Tageszahl, Wochentag/Monat in Maschinenschrift) -->
-  <tr><td class="tm-rand" style="padding:24px 32px 20px">
+  ${d.kopfMitText ? '' : `<!-- Kopfzeile (nur wenn das Kopfbild sie nicht schon zeigt) -->
+  <tr><td class="tm-rand" style="padding:24px 32px 18px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-      <td valign="middle">
-        <div style="font:500 16px/1.2 ${SANS};letter-spacing:-0.1px;color:${HELL}">${esc(absender)}</div>
-        ${wohnort ? `<div style="padding-top:6px;font:500 10px/1 ${MONO};letter-spacing:2.2px;text-transform:uppercase;color:${LEISE}">${esc(wohnort)}</div>` : ''}
-      </td>
-      <td valign="middle" align="right">
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-          <td valign="middle" align="right" style="padding-right:14px">
-            <div style="font:600 10px/1 ${MONO};letter-spacing:2.2px;text-transform:uppercase;color:${AKZENT}">${TAGE[dat.getDay()]}</div>
-            <div style="padding-top:6px;font:500 10px/1 ${MONO};letter-spacing:2.2px;text-transform:uppercase;color:${LEISE}">${MONATE[dat.getMonth()]} &middot; ${dat.getFullYear()}</div>
-          </td>
-          <td valign="middle" style="border-left:1px solid ${LINIE};padding-left:14px;font:200 36px/1 ${SANS};letter-spacing:-1.2px;color:${HELL}">${zwei(dat.getDate())}</td>
-        </tr></table>
-      </td>
+      <td valign="bottom"><div style="font:500 17px/1.2 ${SANS};color:${HELL}">${esc(absender)}</div>${wohnort ? `<div style="padding-top:4px;font:400 14px/1.3 ${SANS};color:${LEISE}">${esc(wohnort)}</div>` : ''}</td>
+      <td valign="bottom" align="right" style="font:400 14px/1.3 ${SANS};color:${LEISE}">${TAGE[dat.getDay()]}, ${dat.getDate()}. ${MONATE_LANG[dat.getMonth()]} ${dat.getFullYear()}</td>
     </tr></table>
-  </td></tr>
+  </td></tr>`}
 
   <!-- Signatur-Moment: nächtlicher See mit Lichtsäulen (bewegt) -->
   <tr><td bgcolor="${GRUND}" style="background:${GRUND};font-size:0;line-height:0">
@@ -216,10 +208,9 @@ export function vorlageHtml(d: VorlageDaten): string {
     </table>
   </td></tr>
 
-  <!-- Signatur: Tiry-Logo als Lichtschrift am Wasser, darunter die Daten -->
-  <tr><td style="padding:18px 0 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:1px solid ${LINIE};font-size:1px;line-height:1px">&nbsp;</td></tr></table></td></tr>
-  <tr><td bgcolor="${GRUND}" style="background:${GRUND};font-size:0;line-height:0">
-    <img src="${d.bilder?.logo ?? LOGOBILD}" width="600" height="190" alt="Kontakt" style="display:block;width:100%;max-width:600px;height:auto;border:0;color:${HELL};font:300 40px/190px ${SANS}">
+  <!-- Signatur: Name als Leuchtschrift über dem Wasser, darunter Anschrift, Nummer und Knöpfe -->
+  <tr><td bgcolor="${GRUND}" style="background:${GRUND};font-size:0;line-height:0;padding-top:12px">
+    <img src="${d.bilder?.logo ?? LOGOBILD}" width="600" height="190" alt="${esc(absender)}" style="display:block;width:100%;max-width:600px;height:auto;border:0;color:${HELL};font:300 40px/190px ${SANS}">
   </td></tr>
   <tr><td class="tm-rand" style="padding:4px 32px 34px">${signaturBlock(d)}</td></tr>
 

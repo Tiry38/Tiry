@@ -1,3 +1,4 @@
+import { mailBilder, dataZuBytes } from '../src/renderer/mailBilder';
 // Tiry's Mails – Handy-App. Gleicher Kern wie am PC (src/core), Gmail direkt über das Netz.
 import { dunkelCss, dunkelMarkieren } from '../src/core/dunkel';
 import { Postfach, type Ordner, type Zeile, type Lesen } from '../src/core/postfach';
@@ -541,12 +542,17 @@ let kernLaeuft: Promise<import('./aufrKern').HandyKern> | null = null;
 /** Signatur (kommt mit den Einstellungen vom PC) und die eingebetteten Bilder der gestalteten Mail. */
 let bilderWeb: { kopf: Uint8Array; logo: Uint8Array } | null = null;
 async function mailZusatz() {
+  let signatur: any;
+  try { signatur = kernLaeuft ? (await kernLaeuft).db.einstellungen().signatur : undefined; } catch { /* egal */ }
+  // Persönliche Bilder (Kopfbild mit Name/Ort/Datum, Name als Leuchtschrift, Knopf-Symbole) hier auf dem Handy erzeugen
+  try {
+    const b = await mailBilder('./', { name: signatur?.name ?? '', ort: signatur?.ort ?? '', datum: new Date() });
+    return { bilder: { kopf: dataZuBytes(b.kopf), logo: dataZuBytes(b.signatur), anruf: dataZuBytes(b.anruf), whatsapp: dataZuBytes(b.whatsapp), persoenlich: true }, signatur };
+  } catch { /* Rückfall: feste Bilder */ }
   if (!bilderWeb) {
     const lade = async (n: string) => new Uint8Array(await (await fetch(`post/${n}`)).arrayBuffer());
     try { bilderWeb = { kopf: await lade('nachtsee.jpg'), logo: await lade('kontakt.jpg') }; } catch { /* ohne Bilder: Mail lädt sie aus dem Netz */ }
   }
-  let signatur;
-  try { signatur = kernLaeuft ? (await kernLaeuft).db.einstellungen().signatur : undefined; } catch { /* egal */ }
   return { bilder: bilderWeb ?? undefined, signatur };
 }
 

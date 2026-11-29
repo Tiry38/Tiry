@@ -149,6 +149,13 @@ function linkOeffnen(url: string) {
 /** Baut das sichere Anzeige-Dokument einer Mail. */
 /** Die bewegten Bilder der Mail-Vorlage (werden eingebettet, damit jeder Empfänger das Design sofort sieht). */
 let bilderCache: { kopf: Uint8Array; logo: Uint8Array } | null = null;
+/** Auf dem Gerät erzeugte Bilder (data:-URLs vom Schreibfenster) → Bytes; sonst die festen Bilder. */
+function mailBilderAus(p?: { kopf?: string; signatur?: string; anruf?: string; whatsapp?: string }) {
+  const bytes = (u?: string) => (u && u.startsWith('data:') ? new Uint8Array(Buffer.from(u.slice(u.indexOf(',') + 1), 'base64')) : undefined);
+  const kopf = bytes(p?.kopf), logo = bytes(p?.signatur);
+  if (kopf && logo) return { kopf, logo, anruf: bytes(p?.anruf), whatsapp: bytes(p?.whatsapp), persoenlich: true };
+  return mailBilder();
+}
 function mailBilder() {
   if (!bilderCache) { const d = path.join(__dirname, '..', 'renderer', 'post'); bilderCache = { kopf: new Uint8Array(fs.readFileSync(path.join(d, 'nachtsee.jpg'))), logo: new Uint8Array(fs.readFileSync(path.join(d, 'kontakt.jpg'))) }; }
   return bilderCache;
@@ -252,7 +259,7 @@ const API: Record<string, Fn> = {
     const mb = (n: number) => `${(n / 1_048_576).toFixed(1).replace('.', ',')} MB`;
     const text = links.length ? `${e.text}\n\n— Große Dateien zum Herunterladen —\n${links.map((l) => `${l.name} (${mb(l.groesse)}): ${l.link}`).join('\n')}` : e.text;
     sende('senden', 'Wird gesendet …');
-    await postfach!.senden({ ...e, signatur: db.einstellungen().signatur, bilder: mailBilder(), text, links, anhaenge: anhang.map((d) => ({ name: d.name, mime: d.mime, daten: new Uint8Array(fs.readFileSync(d.pfad)) })) });
+    await postfach!.senden({ ...e, persoenlich: undefined, signatur: db.einstellungen().signatur, bilder: mailBilderAus(e.persoenlich), text, links, anhaenge: anhang.map((d) => ({ name: d.name, mime: d.mime, daten: new Uint8Array(fs.readFileSync(d.pfad)) })) });
     for (const d of dateien) erlaubtePfade.delete(d.pfad);
     return { anhaenge: anhang.length, links: links.length };
   },
@@ -261,7 +268,7 @@ const API: Record<string, Fn> = {
     const ich = DEMO ? 'tiry@example.de' : dienst?.email;
     if (!ich) throw new Error('Deine Adresse ist noch nicht bekannt – kurz warten, bis das Postfach geladen ist.');
     const dateien: Array<{ name: string; mime: string; groesse: number; pfad: string }> = (e.anhaenge ?? []).filter((a: any) => erlaubtePfade.has(a.pfad) && a.groesse <= ANHANG_GRENZE);
-    await postfach!.senden({ signatur: db.einstellungen().signatur, bilder: mailBilder(), an: [ich], betreff: `Test: ${e.betreff || 'Neue Nachricht'}`, text: e.text || 'Das ist eine Testmail aus Tiry\'s Mails.', gestaltet: e.gestaltet !== false,
+    await postfach!.senden({ signatur: db.einstellungen().signatur, bilder: mailBilderAus(e.persoenlich), an: [ich], betreff: `Test: ${e.betreff || 'Neue Nachricht'}`, text: e.text || 'Das ist eine Testmail aus Tiry\'s Mails.', gestaltet: e.gestaltet !== false,
       anhaenge: dateien.map((d) => ({ name: d.name, mime: d.mime, daten: new Uint8Array(fs.readFileSync(d.pfad)) })) });
     return ich;
   },
