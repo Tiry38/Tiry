@@ -1,6 +1,8 @@
 package de.tiry.waschmaschine.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.draw.clip
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.text.withStyle
 import androidx.compose.foundation.layout.size
@@ -63,35 +65,46 @@ fun Steuern(profil: GeraeteProfil, fernstartErlaubt: Boolean, zurueck: () -> Uni
     }
 
     Flaeche(Modifier.background(Farbe.Grund)) {
-        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Textaktion("← ZURÜCK", farbe = Farbe.Nebel, onClick = zurueck)
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState())) {
+            Row(Modifier.padding(start = 8.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+                SymbolTaste(Symbol.ZURUECK, "Zurück", onClick = zurueck)
+                Text("Programm wählen", style = Schrift.Titel, modifier = Modifier.padding(start = 4.dp))
             }
-            Text("Was\nwaschen\nwir?", style = Schrift.Riesig.copy(fontSize = 56.sp, lineHeight = 56.sp, letterSpacing = (-2).sp), modifier = Modifier.padding(top = 10.dp, bottom = 24.dp))
-            Etikett("01", "Programm")
-            Spacer(Modifier.height(4.dp))
-            programme.forEachIndexed { i, (_, name) ->
-                Row(Modifier.fillMaxWidth().defaultMinSize(minHeight = 52.dp).clickable(role = Role.RadioButton) { wahl = i }, verticalAlignment = Alignment.CenterVertically) {
-                    Text((i + 1).toString().padStart(2, '0'), style = Schrift.Etikett.copy(color = if (i == wahl) Farbe.Akzent else Farbe.Nebel), modifier = Modifier.width(40.dp))
-                    Text(name, style = Schrift.Mittel.copy(color = if (i == wahl) Farbe.Akzent else Farbe.Tinte, fontSize = if (i == wahl) 26.sp else 20.sp))
+            Column(Modifier.padding(horizontal = 20.dp)) {
+                Spacer(Modifier.height(16.dp))
+                // Programme als ruhige Liste, ausgewähltes deutlich markiert
+                Column(Modifier.fillMaxWidth().clip(Rund).background(Farbe.Flaeche).padding(6.dp)) {
+                    programme.forEachIndexed { i, (_, name) ->
+                        val an = i == wahl
+                        Row(
+                            Modifier.fillMaxWidth().clip(RundKlein).background(if (an) Farbe.Flaeche2 else Farbe.Flaeche)
+                                .clickable(role = Role.RadioButton) { wahl = i }.defaultMinSize(minHeight = 52.dp).padding(horizontal = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(name, style = Schrift.Text.copy(fontSize = 17.sp, fontWeight = androidx.compose.ui.text.font.FontWeight(if (an) 600 else 400)), modifier = Modifier.weight(1f))
+                            Box(Modifier.size(22.dp).clip(androidx.compose.foundation.shape.CircleShape).background(if (an) Farbe.Akzent else Farbe.Flaeche2), contentAlignment = Alignment.Center) {
+                                if (an) Box(Modifier.size(8.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Farbe.AufAkzent))
+                            }
+                        }
+                    }
                 }
+                if (temps.isNotEmpty()) {
+                    Spacer(Modifier.height(22.dp)); Abschnitt("Temperatur")
+                    Auswahlzeile(listOf("Standard" to (t < 0)) + temps.mapIndexed { i, x -> x.second to (i == t) }) { t = it - 1 }
+                }
+                if (schl.isNotEmpty()) {
+                    Spacer(Modifier.height(18.dp)); Abschnitt("Schleudern")
+                    Auswahlzeile(listOf("Standard" to (s < 0)) + schl.mapIndexed { i, x -> x.second to (i == s) }) { s = it - 1 }
+                }
+                Text("Die Laufzeit bestimmt das Programm.", style = Schrift.Klein, modifier = Modifier.padding(top = 12.dp))
+                Spacer(Modifier.height(22.dp))
+                Gruppe { Fernstartfeld(fernstartErlaubt) }
+                Spacer(Modifier.height(16.dp))
+                Haupttaste("Starten", aktiv = fernstartErlaubt) { auftrag()?.let(starten) }
+                Spacer(Modifier.height(4.dp))
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { Textaktion("Als Favorit merken", farbe = Farbe.Nebel) { auftrag()?.let(merken) } }
+                Spacer(Modifier.height(28.dp))
             }
-            if (temps.isNotEmpty()) {
-                Spacer(Modifier.height(22.dp)); Etikett("02", "Temperatur")
-                Auswahlzeile(listOf("Standard" to (t < 0)) + temps.mapIndexed { i, x -> x.second to (i == t) }) { t = it - 1 }
-            }
-            if (schl.isNotEmpty()) {
-                Spacer(Modifier.height(14.dp)); Etikett("03", "Schleudern")
-                Auswahlzeile(listOf("Standard" to (s < 0)) + schl.mapIndexed { i, x -> x.second to (i == s) }) { s = it - 1 }
-            }
-            Text("Die Laufzeit bestimmt das Programm.", style = Schrift.Text.copy(color = Farbe.Nebel, fontSize = 12.sp), modifier = Modifier.padding(top = 10.dp))
-            Spacer(Modifier.height(28.dp))
-            Fernstartfeld(fernstartErlaubt)
-            Spacer(Modifier.height(16.dp))
-            Haupttaste("Starten", aktiv = fernstartErlaubt) { auftrag()?.let(starten) }
-            Spacer(Modifier.height(8.dp))
-            Textaktion("ALS FAVORIT MERKEN", farbe = Farbe.Nebel) { auftrag()?.let(merken) }
-            Spacer(Modifier.height(30.dp))
         }
     }
 }
@@ -107,7 +120,7 @@ fun Fernstartfeld(erlaubt: Boolean) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Punkt(if (erlaubt) Farbe.Akzent else Farbe.Nebel)
         Spacer(Modifier.width(10.dp))
-        Text(if (erlaubt) "LIVE: FERNSTART FREIGEGEBEN – DU KANNST STARTEN" else "LIVE: FERNSTART AN DER MASCHINE NOCH AUS", style = Schrift.Etikett.copy(color = if (erlaubt) Farbe.Akzent else Farbe.Tinte))
+        Text(if (erlaubt) "Fernstart freigegeben – du kannst starten" else "Fernstart an der Maschine noch aus", style = Schrift.Wert.copy(fontSize = 16.sp, color = if (erlaubt) Farbe.Akzent else Farbe.Tinte))
     }
     if (erlaubt) return
     Spacer(Modifier.height(14.dp))
@@ -115,13 +128,12 @@ fun Fernstartfeld(erlaubt: Boolean) {
         Tastenfeld(Modifier.size(104.dp))
         Spacer(Modifier.width(16.dp))
         Column(Modifier.weight(1f)) {
-            Text("1  Wäsche rein, Tür zu.", style = Schrift.Text.copy(fontSize = 14.sp))
-            Text("2  Drehwähler auf ein Programm (Maschine an).", style = Schrift.Text.copy(fontSize = 14.sp))
-            Text(fettText("3  Handy-Taste **KURZ** antippen – nicht 3 s, nicht Start/Pause. Das Symbol leuchtet."), style = Schrift.Text.copy(fontSize = 14.sp))
+            Text("1. Wäsche rein, Tür zu.", style = Schrift.Text.copy(fontSize = 14.sp, lineHeight = 20.sp))
+            Text("2. Drehwähler auf ein Programm.", style = Schrift.Text.copy(fontSize = 14.sp, lineHeight = 20.sp))
+            Text(fettText("3. Handy-Taste **kurz** antippen – das Symbol leuchtet."), style = Schrift.Text.copy(fontSize = 14.sp, lineHeight = 20.sp))
         }
     }
-    Text("Dann springt die Anzeige oben auf „freigegeben“ und hier wird „Starten“ aktiv. Tür öffnen, Ausschalten oder Stromausfall schalten den Fernstart wieder aus.",
-        style = Schrift.Text.copy(color = Farbe.Nebel, fontSize = 12.sp, lineHeight = 17.sp), modifier = Modifier.padding(top = 10.dp))
+    Text("Tür öffnen, Ausschalten oder Stromausfall schalten den Fernstart wieder aus.", style = Schrift.Klein.copy(fontSize = 13.sp), modifier = Modifier.padding(top = 10.dp))
 }
 
 /** Die vier Touch-Felder der WM14UR5EM2 nachgezeichnet – die Handy-Taste (oben links) blinkt im Akzent. */

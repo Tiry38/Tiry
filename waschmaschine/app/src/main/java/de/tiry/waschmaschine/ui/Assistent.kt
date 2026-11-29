@@ -10,6 +10,8 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -80,20 +82,16 @@ fun Assistent(
     var schonGekoppelt by remember { mutableStateOf(false) }
     Flaeche(Modifier.background(Farbe.Grund)) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-            Spacer(Modifier.height(18.dp))
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text("01", style = Schrift.Riesig.copy(fontSize = 84.sp, lineHeight = 80.sp, color = Farbe.Akzent))
-                Text(" / 02", style = Schrift.Etikett.copy(fontSize = 13.sp), modifier = Modifier.padding(bottom = 12.dp))
-            }
-            Text("WASCHMASCHINE VERBINDEN", style = Schrift.Etikett.copy(color = Farbe.Tinte), modifier = Modifier.padding(top = 4.dp))
-            Spacer(Modifier.height(16.dp))
+            Spacer(Modifier.height(24.dp))
+            Text("Waschmaschine verbinden", style = Schrift.Titel)
+            Spacer(Modifier.height(14.dp))
             Fortschrittsbahn(Teilschritt.entries.map { it.buchstabe }, schritt.titel, schritt.ordinal) { schritt = Teilschritt.entries[it] }
             Spacer(Modifier.height(22.dp))
             AnimatedContent(schritt, transitionSpec = { (slideInHorizontally(spring(0.85f, 380f)) { it / 6 } + fadeIn()) togetherWith fadeOut() }, label = "teil") { t ->
                 Column {
                     when (t) {
                         Teilschritt.FRAGE -> {
-                            Text("Ist die Maschine schon in deiner Home-Connect-App?", style = Schrift.Gross)
+                            Text("Ist die Maschine schon mit deinem Home-Connect-Konto verbunden?", style = Schrift.Wert.copy(fontSize = 22.sp, lineHeight = 28.sp))
                             Spacer(Modifier.height(10.dp))
                             Text("Wenn du sie früher schon mal mit der Home-Connect-App eingerichtet hast: Ja. Sonst: Nein – ich führe dich durch alles.", style = Schrift.Text.copy(color = Farbe.Nebel))
                             Spacer(Modifier.height(24.dp))
@@ -115,13 +113,13 @@ fun Assistent(
                             Anweisung(4, "**Innerhalb von 2 Minuten** an der FRITZ!Box WPS starten: die **Connect/WPS-Taste** kurz drücken – oder unten „FRITZ!Box öffnen“ → **WLAN → Sicherheit → WPS-Schnellverbindung → WPS starten**.")
                             Anweisung(5, "Zeigt das Display dauerhaft **con**, ist die Maschine im WLAN.")
                             Spacer(Modifier.height(8.dp))
-                            Textaktion("FRITZ!BOX ÖFFNEN ↗", farbe = Farbe.Akzent, onClick = aktionen.fritzBoxOeffnen)
+                            Nebentaste("FRITZ!Box öffnen", Modifier.fillMaxWidth(), onClick = aktionen.fritzBoxOeffnen)
                             Spacer(Modifier.height(14.dp))
                             Livepruefung(imWlanGefunden, sucht)
                             Spacer(Modifier.height(18.dp))
                             Haupttaste(if (imWlanGefunden != null) "Im WLAN – weiter" else "Display zeigt con – weiter", onClick = { schritt = if (schonGekoppelt) Teilschritt.SCHLUESSEL else Teilschritt.KOPPELN })
                             Spacer(Modifier.height(18.dp))
-                            Etikett("?", "Klappt nicht")
+                            Abschnitt("Klappt nicht?", Modifier.padding(top = 4.dp))
                             Hinweis("Display zeigt „Home Connect Error“: Maschine ist zu weit vom WLAN weg oder WPS kam zu spät. Schritte 2–4 wiederholen.")
                             Hinweis("Display zeigt nicht Aut: WLAN an der Maschine ist aus. Fernstart-Taste 3 s → Drehwähler auf **4** → Display **Con** → Start/Pause drücken, bis **on** erscheint.")
                             Hinweis("Alles zurück auf Anfang: Fernstart-Taste 3 s → Drehwähler auf **5** → **rES** → Start/Pause → **Yes** → Start/Pause → **End**.")
@@ -138,7 +136,7 @@ fun Assistent(
                             Anweisung(5, "**Start/Pause** drücken. Sobald die Maschine in der Home-Connect-App erscheint, dort bestätigen.")
                             Anweisung(6, "Display zeigt **con** – gekoppelt. Zurück in diese App.")
                             Spacer(Modifier.height(8.dp))
-                            Textaktion("HOME-CONNECT-APP ÖFFNEN / LADEN ↗", farbe = Farbe.Akzent, onClick = aktionen.homeConnectApp)
+                            Nebentaste("Home-Connect-App öffnen", Modifier.fillMaxWidth(), onClick = aktionen.homeConnectApp)
                             Spacer(Modifier.height(18.dp))
                             Haupttaste("Gekoppelt – weiter", onClick = { schritt = Teilschritt.SCHLUESSEL })
                         }
@@ -155,7 +153,7 @@ fun Assistent(
                     stand.meldung?.let { Text(it, style = Schrift.Text) }
                     stand.fehler?.let { Text(it, style = Schrift.Text.copy(color = Farbe.Akzent), modifier = Modifier.padding(top = 6.dp)) }
                     Spacer(Modifier.height(14.dp))
-                    Textaktion("ANLEITUNG BEI SIEMENS (KAP. 15) ↗", farbe = Farbe.Nebel, onClick = aktionen.anleitungPdf)
+                    Textaktion("Anleitung bei Siemens öffnen", farbe = Farbe.Nebel, onClick = aktionen.anleitungPdf)
                     Spacer(Modifier.height(30.dp))
                 }
             }
@@ -163,23 +161,19 @@ fun Assistent(
     }
 }
 
-/** Waagrechte Bahn: erledigte Knoten gefüllt, aktueller in Akzent. Antippen springt zurück. */
+/** „Schritt 2 von 4 · Titel“ + schlanker Segmentbalken; erledigte Schritte antippbar. */
 @Composable
 fun Fortschrittsbahn(buchstaben: List<String>, titel: String, aktiv: Int, wahl: (Int) -> Unit) {
     Column {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            buchstaben.forEachIndexed { i, b ->
-                val fertig = i < aktiv; val jetzt = i == aktiv
-                Box(
-                    Modifier.size(44.dp).then(if (jetzt) Modifier.background(Farbe.Akzent) else if (fertig) Modifier.background(Farbe.Linie) else Modifier.border(1.dp, Farbe.Linie))
-                        .androidx_clickable(i <= aktiv) { wahl(i) },
-                    contentAlignment = Alignment.Center,
-                ) { Text(b, style = Schrift.Etikett.copy(fontSize = 14.sp, color = if (jetzt) Farbe.AufAkzent else Farbe.Tinte)) }
-                if (i < buchstaben.size - 1) Box(Modifier.weight(1f).height(2.dp).background(if (fertig) Farbe.Akzent else Farbe.Linie))
+        Text("Schritt ${aktiv + 1} von ${buchstaben.size} · $titel", style = Schrift.Klein.copy(color = Farbe.Tinte))
+        Spacer(Modifier.height(10.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            buchstaben.indices.forEach { i ->
+                Box(Modifier.weight(1f).height(24.dp).androidx_clickable(i <= aktiv) { wahl(i) }, contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(if (i <= aktiv) Farbe.Akzent else Farbe.Flaeche2))
+                }
             }
         }
-        Spacer(Modifier.height(10.dp))
-        Text(titel.uppercase(), style = Schrift.Etikett.copy(color = Farbe.Tinte))
     }
 }
 
@@ -189,7 +183,7 @@ private fun Modifier.androidx_clickable(an: Boolean, onClick: () -> Unit) =
 @Composable
 fun Anweisung(n: Int, text: String) {
     Row(Modifier.padding(vertical = 7.dp)) {
-        Text(n.toString().padStart(2, '0'), style = Schrift.Etikett.copy(color = Farbe.Akzent, fontSize = 12.sp), modifier = Modifier.width(34.dp).padding(top = 3.dp))
+        Text("$n.", style = Schrift.Text.copy(color = Farbe.Nebel, fontSize = 15.sp), modifier = Modifier.width(26.dp))
         Text(fett(text), style = Schrift.Text.copy(fontSize = 15.sp, lineHeight = 22.sp))
     }
 }
@@ -211,10 +205,10 @@ private fun Livepruefung(gefunden: String?, sucht: Boolean) {
         Spacer(Modifier.width(10.dp))
         Text(
             when {
-                gefunden != null -> "LIVE: HOME-CONNECT-GERÄT IM WLAN GEFUNDEN"
-                sucht -> "LIVE: SUCHE IM WLAN …"
-                else -> "LIVE: NOCH NICHTS IM WLAN"
-            }, style = Schrift.Etikett.copy(color = if (gefunden != null) Farbe.Akzent else Farbe.Nebel),
+                gefunden != null -> "Maschine im WLAN gefunden"
+                sucht -> "Suche im WLAN …"
+                else -> "Noch nichts im WLAN zu sehen"
+            }, style = Schrift.Wert.copy(fontSize = 16.sp, color = if (gefunden != null) Farbe.Akzent else Farbe.Nebel),
         )
     }
     gefunden?.let { Text(it, style = Schrift.Text.copy(fontSize = 12.sp, color = Farbe.Nebel), modifier = Modifier.padding(start = 18.dp, top = 2.dp)) }
@@ -229,7 +223,7 @@ fun Maschinenbild(position: Int?, anzeige: String, hoehe: Dp = 150.dp) {
     val winkel = remember { Animatable(-140f) }
     val ziel = position?.let { -100f + (it - 1) * 32f } ?: -140f
     LaunchedEffect(ziel) { winkel.animateTo(ziel, spring(dampingRatio = 0.38f, stiffness = 90f)) }
-    Row(Modifier.fillMaxWidth().height(hoehe).background(Farbe.Tiefe).border(1.dp, Farbe.Linie), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().height(hoehe).clip(Rund).background(Farbe.Tiefe), verticalAlignment = Alignment.CenterVertically) {
         Canvas(Modifier.weight(1f).fillMaxSize().padding(14.dp)) {
             val r = size.minDimension / 2f * 0.78f
             val m = Offset(size.width / 2f, size.height / 2f + r * 0.08f)
@@ -248,8 +242,8 @@ fun Maschinenbild(position: Int?, anzeige: String, hoehe: Dp = 150.dp) {
         Canvas(Modifier.weight(1.25f).fillMaxSize().padding(vertical = 34.dp, horizontal = 10.dp)) { siebenSegment(anzeige) }
     }
     Row(Modifier.fillMaxWidth().padding(top = 6.dp)) {
-        Text(if (position == null) "DREHWÄHLER: BELIEBIG" else "DREHWÄHLER: POSITION $position", style = Schrift.Etikett, modifier = Modifier.weight(1f))
-        Text("DISPLAY: $anzeige", style = Schrift.Etikett.copy(color = Farbe.Akzent))
+        Text(if (position == null) "Drehwähler: beliebig" else "Drehwähler: Position $position", style = Schrift.Klein, modifier = Modifier.weight(1f))
+        Text("Display: $anzeige", style = Schrift.Klein.copy(color = Farbe.Akzent))
     }
 }
 

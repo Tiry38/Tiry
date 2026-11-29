@@ -39,61 +39,14 @@ data class EinrichtungsStand(
     val fehler: String? = null,
 )
 
-@Composable
-fun Einrichtung(
-    stand: EinrichtungsStand,
-    verbinden: () -> Unit,
-    qrScannen: () -> Unit,
-    dateiWaehlen: () -> Unit,
-    spaeter: () -> Unit,
-) {
-    Flaeche(Modifier.background(Farbe.Grund)) {
-        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)) {
-            // Die Trommel als Fortschritt der Einrichtung: halb sichtbar, rechts angeschnitten
-            Trommel(if (stand.laeuft) Status.LAEUFT else Status.AUS, if (stand.schritt == 1) 0.5f else 1f, null,
-                Modifier.requiredSize(400.dp).align(Alignment.TopEnd).offset(x = 200.dp, y = (-175).dp))
-            Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-                Spacer(Modifier.height(24.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("0${stand.schritt}", style = Schrift.Riesig.copy(fontSize = 120.sp, lineHeight = 110.sp, color = Farbe.Akzent))
-                    Text(" / 02", style = Schrift.Etikett.copy(fontSize = 13.sp))
-                }
-                Spacer(Modifier.height(24.dp))
-                if (stand.schritt == 1) {
-                    Text("Wasch-\nmaschine\nverbinden", style = Schrift.Gross.copy(fontSize = 38.sp, lineHeight = 42.sp))
-                    Spacer(Modifier.height(18.dp))
-                    Text("Einmalig: Den Geräteschlüssel kennt nur BSH. Du meldest dich EIN Mal mit deinem Home-Connect-Konto an, die App holt den Schlüssel und spricht danach nur noch direkt mit der Maschine – ohne Cloud.",
-                        style = Schrift.Text.copy(color = Farbe.Nebel), modifier = Modifier.fillMaxWidth(0.92f))
-                    Spacer(Modifier.height(28.dp))
-                    Haupttaste(if (stand.laeuft) "Einen Moment …" else "Waschmaschine verbinden", aktiv = !stand.laeuft, onClick = verbinden)
-                } else {
-                    Text("Von\nunterwegs", style = Schrift.Gross.copy(fontSize = 38.sp, lineHeight = 42.sp))
-                    Spacer(Modifier.height(18.dp))
-                    Text("FRITZ!Box öffnen → Internet → Freigaben → VPN (WireGuard) → Verbindung hinzufügen → Einzelgerät. Den angezeigten QR-Code hier scannen. Fertig.",
-                        style = Schrift.Text.copy(color = Farbe.Nebel), modifier = Modifier.fillMaxWidth(0.92f))
-                    Spacer(Modifier.height(28.dp))
-                    Haupttaste(if (stand.laeuft) "Einen Moment …" else "FRITZ!Box-QR-Code scannen", aktiv = !stand.laeuft, onClick = qrScannen)
-                    Spacer(Modifier.height(6.dp))
-                    Row { Textaktion("KONFIG-DATEI WÄHLEN", farbe = Farbe.Nebel, onClick = dateiWaehlen); Spacer(Modifier.width(26.dp)); Textaktion("SPÄTER", farbe = Farbe.Nebel, onClick = spaeter) }
-                }
-                Spacer(Modifier.height(20.dp))
-                stand.meldung?.let { Text(it, style = Schrift.Text) }
-                stand.fehler?.let { Text(it, style = Schrift.Text.copy(color = Farbe.Akzent), modifier = Modifier.padding(top = 6.dp)) }
-                Spacer(Modifier.height(30.dp))
-            }
-        }
-    }
-}
-
 /** Einmalige Anmeldung im eingebetteten Browser; fängt den Rücksprung hcauth://… ab. */
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun Anmeldung(adresse: String, abbrechen: () -> Unit, rueckgabe: (String) -> Unit) {
     Column(Modifier.fillMaxSize().background(Farbe.Grund).windowInsetsPadding(WindowInsets.safeDrawing)) {
-        Row(Modifier.padding(horizontal = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Textaktion("← ABBRECHEN", farbe = Farbe.Nebel, onClick = abbrechen)
-            Spacer(Modifier.width(16.dp))
-            Text("EINMALIG ANMELDEN", style = Schrift.Etikett)
+        Row(Modifier.padding(start = 8.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            SymbolTaste(Symbol.ZURUECK, "Abbrechen", onClick = abbrechen)
+            Text("Einmalig anmelden", style = Schrift.Wert, modifier = Modifier.padding(start = 4.dp))
         }
         AndroidView(factory = { c ->
             WebView(c).apply {

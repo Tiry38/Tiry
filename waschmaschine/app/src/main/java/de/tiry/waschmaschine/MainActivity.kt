@@ -42,7 +42,6 @@ import de.tiry.waschmaschine.speicher.Favorit
 import de.tiry.waschmaschine.speicher.TunnelDaten
 import de.tiry.waschmaschine.ui.Anmeldung
 import de.tiry.waschmaschine.ui.Auftrag
-import de.tiry.waschmaschine.ui.Einrichtung
 import de.tiry.waschmaschine.ui.EinrichtungsStand
 import de.tiry.waschmaschine.ui.Einstellungen
 import de.tiry.waschmaschine.ui.Farbe
@@ -73,6 +72,15 @@ class MainActivity : ComponentActivity() {
 
     override fun onStart() { super.onStart(); z.start("oberflaeche") }
     override fun onStop() { super.onStop(); z.stop("oberflaeche") }
+
+    /** Findet die Home-Connect-App über ihren angezeigten Namen (nicht über eine geratene Paket-ID). */
+    private fun homeConnectApp(): String? = runCatching {
+        val i = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+        packageManager.queryIntentActivities(i, 0).firstOrNull { r ->
+            val name = r.loadLabel(packageManager).toString()
+            name.contains("Home Connect", true) && r.activityInfo.packageName != packageName
+        }?.activityInfo?.packageName
+    }.getOrNull()
 
     @SuppressLint("BatteryLife")
     private fun akkuAusnahme() {
@@ -264,6 +272,11 @@ class MainActivity : ComponentActivity() {
                     geraetNeu = { z.ablage.profil = null; profil = null; z.abgemeldetLeeren(); stand = EinrichtungsStand(schritt = 1); seite = Seite.START },
                     adresse = profil?.adresse,
                     version = BuildConfig.VERSION_NAME,
+                    homeConnect = homeConnectApp().let { pkg -> de.tiry.waschmaschine.ui.FremdApp(pkg != null,
+                        popupsAus = { pkg?.let { runCatching { startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, it)) } } },
+                        entfernen = { pkg?.let { p -> runCatching { startActivity(Intent(Intent.ACTION_DELETE, Uri.parse("package:$p"))) }
+                            .onFailure { runCatching { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$p"))) } } } },
+                    ) },
                     updateSuchen = {
                         Toast.makeText(ctx, "Suche nach Update …", Toast.LENGTH_SHORT).show()
                         scope.launch {

@@ -63,12 +63,6 @@ class BildschirmTest {
     }
 
 
-    @Test fun einrichtung1() = foto("07-einrichtung-1") { Einrichtung(EinrichtungsStand(1), {}, {}, {}, {}) }
-
-    @Test fun einrichtung2() = foto("08-einrichtung-2") {
-        Einrichtung(EinrichtungsStand(2, meldung = "Verbunden: SIEMENS WM14UR5EM2 unter 192.168.178.47."), {}, {}, {}, {})
-    }
-
     @Test fun einstellungen() = foto("09-einstellungen") {
         Einstellungen(PopupEinstellungen(), {}, {}, true, {}, {}, "192.168.178.47")
     }

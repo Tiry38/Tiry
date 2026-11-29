@@ -32,24 +32,32 @@ object Farbe {
     val Grund = Color(0xFF0A0F14)
     val Tiefe = Color(0xFF060A0E)
     val Linie = Color(0xFF1E2A35)
+    val Flaeche = Color(0xFF121A22)     // ruhige Fläche für Gruppen
+    val Flaeche2 = Color(0xFF18222C)
     val Tinte = Color(0xFFEAF0F3)      // 16.9:1 auf Grund
     val Nebel = Color(0xFF8D9BA8)      // 6.9:1 auf Grund
     val Akzent = Color(0xFFD4FF3A)     // 16.2:1 auf Grund
     val AufAkzent = Color(0xFF0A0F14)
 }
 
+/** Eine Schrift (Geist), klare Größenstufen, normale Schreibweise – keine Deko-Beschriftungen. */
 @OptIn(androidx.compose.ui.text.ExperimentalTextApi::class)
 object Schrift {
-    private fun unb(w: Int) = Font(R.font.unbounded, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
-    val Display = FontFamily(unb(300), unb(500), unb(800))
-    private fun mono(w: Int) = Font(R.font.mono, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
-    val Mono = FontFamily(mono(400), mono(700))
+    private fun g(w: Int) = Font(R.font.geist, FontWeight(w), variationSettings = FontVariation.Settings(FontVariation.weight(w)))
+    val Geist = FontFamily(g(400), g(500), g(600), g(700))
 
-    val Riesig = TextStyle(fontFamily = Display, fontWeight = FontWeight(800), fontSize = 168.sp, lineHeight = 150.sp, letterSpacing = (-8).sp, color = Farbe.Tinte)
-    val Gross = TextStyle(fontFamily = Display, fontWeight = FontWeight(500), fontSize = 30.sp, lineHeight = 34.sp, letterSpacing = (-1).sp, color = Farbe.Tinte)
-    val Mittel = TextStyle(fontFamily = Display, fontWeight = FontWeight(300), fontSize = 20.sp, lineHeight = 26.sp, color = Farbe.Tinte)
-    val Etikett = TextStyle(fontFamily = Mono, fontWeight = FontWeight(700), fontSize = 11.sp, letterSpacing = 2.2.sp, color = Farbe.Nebel)
-    val Text = TextStyle(fontFamily = Mono, fontWeight = FontWeight(400), fontSize = 14.sp, lineHeight = 21.sp, color = Farbe.Tinte)
+    /** Restzeit – das Wichtigste auf dem Bildschirm. */
+    val Zahl = TextStyle(fontFamily = Geist, fontWeight = FontWeight(700), fontSize = 96.sp, lineHeight = 96.sp, letterSpacing = (-4).sp, color = Farbe.Tinte)
+    val Titel = TextStyle(fontFamily = Geist, fontWeight = FontWeight(650), fontSize = 28.sp, lineHeight = 34.sp, letterSpacing = (-0.6).sp, color = Farbe.Tinte)
+    val Wert = TextStyle(fontFamily = Geist, fontWeight = FontWeight(600), fontSize = 20.sp, lineHeight = 26.sp, letterSpacing = (-0.2).sp, color = Farbe.Tinte)
+    val Text = TextStyle(fontFamily = Geist, fontWeight = FontWeight(400), fontSize = 16.sp, lineHeight = 24.sp, color = Farbe.Tinte)
+    val Klein = TextStyle(fontFamily = Geist, fontWeight = FontWeight(500), fontSize = 14.sp, lineHeight = 20.sp, color = Farbe.Nebel)
+
+    // Alte Namen → neue Stile (damit bestehende Stellen sofort im neuen Look erscheinen)
+    val Riesig = Zahl
+    val Gross = Titel
+    val Mittel = Wert
+    val Etikett = Klein
 }
 
 /** Reduzierte Bewegung: Animationen in den Android-Einstellungen aus? */
