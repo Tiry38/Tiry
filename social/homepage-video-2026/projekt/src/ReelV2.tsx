@@ -87,8 +87,8 @@ const camAt = (keys: Cam[], t: number) => {
   }
   return keys[keys.length - 1];
 };
-const DeskCam: React.FC<{src: string; from: number; to: number; start: number; rate?: number; keys: Cam[]; W0: number; tx: number; ty: number; enter: number; exit: number; maus?: number[][]; klicks?: number[]; crop?: {x: number; y: number}}> =
-  ({src, from, to, start, rate = 1, keys, W0, tx, ty, enter, exit, maus, klicks = [], crop}) => {
+const DeskCam: React.FC<{src: string; from: number; to: number; start: number; rate?: number; keys: Cam[]; W0: number; tx: number; ty: number; enter: number; exit: number; maus?: number[][]; klicks?: number[]; crop?: {x: number; y: number}; clipH?: number}> =
+  ({src, from, to, start, rate = 1, keys, W0, tx, ty, enter, exit, maus, klicks = [], crop, clipH = 99999}) => {
   const f = useCurrentFrame();
   if (f < from - 20 || f > to + 20) return null;
   const t = start + ((f - from) / 30) * rate; // Sekunde in der Aufnahme
@@ -104,8 +104,9 @@ const DeskCam: React.FC<{src: string; from: number; to: number; start: number; r
     const down = klicks.map(k => (t - k) / 0.45).find(d => d >= 0 && d < 1) ?? 0;
     cur = <Cursor x={x + fr + (mx / 1920) * (w - 2 * fr)} y={y + fr + (my / 1080) * (h - 2 * fr)} o={enter * (1 - exit)} s={1.25} down={down} />;
   }
+  const fade = `linear-gradient(180deg, #000 0px, #000 ${clipH - 90}px, transparent ${clipH}px)`;
   return (
-    <>
+    <div style={{position: 'absolute', inset: 0, WebkitMaskImage: fade, maskImage: fade}}>
       <div style={{position: 'absolute', left: 0, top: 0, width: 1080, height: '100%', perspective: 2600, opacity: enter * (1 - exit)}}>
         <div style={{position: 'absolute', left: x, top: y + (1 - enter) * 260, width: w, height: h, transform: `rotateY(${ry}deg) rotateX(${rx}deg) scale(${0.9 + 0.1 * enter})`, transformOrigin: `${c.fx * 100}% ${c.fy * 100}%`,
           ...(crop ? {WebkitMaskImage: `linear-gradient(90deg, #000 ${crop.x * 100 - 8}%, transparent ${crop.x * 100}%)`, maskImage: `linear-gradient(90deg, #000 ${crop.x * 100 - 8}%, transparent ${crop.x * 100}%)`} : {})}}>
@@ -120,7 +121,7 @@ const DeskCam: React.FC<{src: string; from: number; to: number; start: number; r
         </div>
       </div>
       {cur}
-    </>
+    </div>
   );
 };
 
@@ -146,7 +147,7 @@ export const ReelV2: React.FC<V2Props> = ({feed, bgm, ton}) => {
   const radStart = B(3) + 4;
 
   // ---- Akt 2: Auf Lager ----
-  const lagerIn = spring({frame: f - (S2.lager[0] - 8), fps, config: {damping: 16, stiffness: 60}});
+  const lagerIn = spring({frame: f - (S2.lager[0] + 2), fps, config: {damping: 16, stiffness: 60}});
   const lagerOut = easeIO((f - (S2.lager[1] - 12)) / 18);
   const W0 = 1000 * (feed ? 0.96 : 1);
   const camL: Cam[] = [
@@ -195,33 +196,33 @@ export const ReelV2: React.FC<V2Props> = ({feed, bgm, ton}) => {
 
       {/* === Akt 1: Einleitung – die Seite schwebt herein === */}
       {f >= S2.homepage[0] - 10 && f < B(3) + 24 && (
-        <DeskCam src="clips/v2-home.mp4" from={S2.homepage[0]} to={B(3) + 20} start={0.5} keys={[{t: 0.5, s: 1.35, fx: 0.33, fy: 0.42}, {t: 8, s: 1.6, fx: 0.31, fy: 0.45}]} W0={W0} tx={540} ty={feed ? 560 : top + 580} enter={homeIn} exit={homeOut} crop={{x: 0.52, y: 0.84}} />
+        <DeskCam src="clips/v2-home.mp4" from={S2.homepage[0]} to={B(3) + 20} start={0.5} keys={[{t: 0.5, s: 1.35, fx: 0.33, fy: 0.42}, {t: 8, s: 1.6, fx: 0.31, fy: 0.45}]} W0={W0} tx={540} ty={feed ? 560 : top + 580} enter={homeIn} exit={homeOut} clipH={infoY - 20} crop={{x: 0.52, y: 0.84}} />
       )}
       <Type lines={[{t: 'Neue Homepage.', size: 104 * k}, {t: 'Viele Vorteile für dich.', it: true, size: 72 * k, color: T.wein}]} x={60} y={top + (feed ? 0 : 20)} size={104} inF={S2.homepage[0] + 6} outF={B(3) - 6} seed={5} lead={1.05} />
       <Info titel="www.velo-center.de" info="Was im Laden steht, was es kostet, was bald kommt: Du siehst es live, bevor du losfährst." from={S2.homepage[0] + 30} to={B(3) - 8} y={infoY} k={k} seed={6} />
 
       {/* Bääm 2: Laub setzt sich zum Rad zusammen (KTM Macina Every 840, Oxygen Green – aktuell, im Laden) */}
       <Assemble src="marke/rad-every.png" imgW={940 * k} imgH={940 * k * (radTiles.h / radTiles.w)} cx={540} cy={feed ? 640 : top + 700}
-        cols={radTiles.cols} rows={radTiles.rows} tiles={radTiles.tiles as [number, number][]} from={{x: 540, y: H * 0.55, r: 700}} start={radStart} dur={62} seed={33} spreadToCamera={0.8} finalFade={10} hideAt={S2.lager[0] + 6} />
+        cols={radTiles.cols} rows={radTiles.rows} tiles={radTiles.tiles as [number, number][]} from={{x: 540, y: H * 0.55, r: 700}} start={radStart} dur={62} seed={33} spreadToCamera={0.8} finalFade={10} hideAt={S2.lager[0] - 10} />
       <Type lines={[{t: 'Und was steht', size: 104 * k}, {t: 'gerade im Laden?', it: true, size: 104 * k, color: T.rot}]} x={60} y={top + (feed ? 0 : 20)} size={104} inF={B(3) + 8} outF={S2.lager[0] - 4} seed={7} lead={1.0} />
 
       {/* === Akt 2: Auf Lager – eine durchgehende Bedienung === */}
-      <DeskCam src="clips/v2-lager.mp4" from={S2.lager[0]} to={S2.lager[1]} start={LAGER_CLIP_START} keys={camL} W0={W0} tx={540} ty={feed ? 470 : top + 520} enter={lagerIn} exit={lagerOut} maus={mausD && mausD.maus.length ? mausD.maus : undefined} klicks={klicks} />
+      <DeskCam src="clips/v2-lager.mp4" from={S2.lager[0]} to={S2.lager[1]} start={LAGER_CLIP_START} keys={camL} W0={W0} tx={540} ty={feed ? 470 : top + 520} enter={lagerIn} exit={lagerOut} clipH={infoY - 20} maus={mausD && mausD.maus.length ? mausD.maus : undefined} klicks={klicks} />
       <Info titel="Auf Lager" info="Ein Klick im Menü, und du bist in unserem Live-Bestand." from={S2.lager[0] + 4} to={lt(4.8)} y={infoY} k={k} seed={10} />
       <Info titel="Immer aktuell" info="Mit Stand-Datum und den aktuellen Sonderangeboten." from={lt(5.0)} to={lt(8.9)} y={infoY} k={k} seed={11} />
       <Info titel="Bald im Laden" info="Schon bestellt? Du siehst die voraussichtliche Lieferwoche." from={lt(9.1)} to={lt(14.3)} y={infoY} k={k} seed={12} />
       <Info titel="Steht im Laden" info="Grüner Punkt: sofort da, Probe fahren in Wörth." from={lt(14.5)} to={lt(17.3)} y={infoY} k={k} seed={13} />
       <Info titel="Alle Details" info="Größe, Farbe, Motor, Akku und Preis auf einen Blick." from={lt(17.5)} to={lt(23.8)} y={infoY} k={k} seed={14} />
-      <Info titel="Kaufen, reservieren, Probe fahren" info="Direkt beim Rad anfragen, per WhatsApp oder E-Mail." from={lt(24.0)} to={S2.lager[1] - 10} y={infoY} k={k} seed={15} />
+      <Info titel="Anfragen" info="Kaufen, reservieren oder Probe fahren: direkt beim Rad, per WhatsApp oder E-Mail." from={lt(24.0)} to={S2.lager[1] - 10} y={infoY} k={k} seed={15} />
 
       {/* === Akt 3: E-Dreiräder + Handy === */}
-      <DeskCam src="clips/v2-drei.mp4" from={S2.drei[0]} to={S2.drei[1]} start={4.6} rate={1.0} keys={[{t: 4.6, s: 1.45, fx: 0.4, fy: 0.42}, {t: 6.6, s: 1.45, fx: 0.4, fy: 0.42}, {t: 9.6, s: 1.35, fx: 0.48, fy: 0.62}]} W0={W0} tx={540} ty={feed ? 470 : top + 470} enter={dreiIn} exit={dreiOut} />
+      <DeskCam src="clips/v2-drei.mp4" from={S2.drei[0]} to={S2.drei[1]} start={4.6} rate={1.0} keys={[{t: 4.6, s: 1.45, fx: 0.4, fy: 0.42}, {t: 6.6, s: 1.45, fx: 0.4, fy: 0.42}, {t: 9.6, s: 1.35, fx: 0.48, fy: 0.62}]} W0={W0} tx={540} ty={feed ? 470 : top + 470} enter={dreiIn} exit={dreiOut} clipH={infoY - 20} />
       <Info titel="E-Dreiräder" info="Van Raam Easy Rider: kippt beim Anhalten nicht. Probe fahren bei uns." from={S2.drei[0] + 4} to={S2.drei[1] - 8} y={infoY} k={k} seed={20} />
 
       {/* i:SY-Treffen (nur Überschrift, Plakette, 283, Urkunde – keine Personenfotos) + Handy */}
-      <DeskCam src="clips/treffen-desktop.mp4" from={S2.treffen[0]} to={S2.treffen[1]} start={0.6} rate={1.0} keys={[{t: 0.6, s: 1.0, fx: 0.5, fy: 0.5}, {t: 3, s: 1.2, fx: 0.4, fy: 0.45}, {t: 7, s: 1.25, fx: 0.38, fy: 0.5}]} W0={W0} tx={540} ty={feed ? 470 : top + 470} enter={trIn} exit={trOut} />
+      <DeskCam src="clips/treffen-desktop.mp4" from={S2.treffen[0]} to={S2.treffen[1]} start={0.6} rate={1.0} keys={[{t: 0.6, s: 1.0, fx: 0.5, fy: 0.5}, {t: 3, s: 1.2, fx: 0.4, fy: 0.45}, {t: 7, s: 1.25, fx: 0.38, fy: 0.5}]} W0={W0} tx={540} ty={feed ? 470 : top + 470} enter={trIn} exit={trOut} clipH={infoY - 20} />
       {f > S2.treffen[0] + 10 && f < S2.treffen[1] + 16 && (
-        <Phone x={1080 - pw - 34 + (1 - phIn) * 500} y={(feed ? 560 : top + 700) + (1 - phIn) * 300 - trOut * 900} w={pw} opacity={1 - trOut}
+        <Phone x={1080 - pw - 34 + (1 - phIn) * 500} y={(feed ? 470 : top + 470) + (1 - phIn) * 300 - trOut * 900} w={pw} opacity={1 - trOut}
           rotY={fr => -20 + 8 * easeIO((fr - S2.treffen[0]) / 150)} rotX={() => 5} lift={fr => 12 + 8 * Math.sin(fr / 40)}
           screens={[{src: 'clips/treffen-handy.mp4', from: S2.treffen[0] + 10, to: S2.treffen[1] + 16, startFrom: 0.6, rate: 1.0}]} />
       )}
