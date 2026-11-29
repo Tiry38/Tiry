@@ -1,8 +1,13 @@
-// Mail-Vorlage „Spektrum“: aus Tirys Text wird eine gestaltete HTML-Mail.
-// Gebaut für alle Mailprogramme (Gmail Web/App, Apple Mail/iOS, Outlook Windows/Mac/Web, Android, Thunderbird):
-//  - nur Tabellen-Layout mit Inline-Styles (Outlook rendert mit Word), feste 600 px Breite, fluid auf dem Handy
-//  - Farbverlauf als echte Tabellenzellen (CSS-Verläufe fehlen in Outlook) – nichts geht verloren, wenn CSS gestrichen wird
-//  - keine externen Bilder (werden oft blockiert), Systemschriften, Hell/Dunkel-Modus bedacht
+// Mail-Vorlage „Nachtsee“: aus Tirys Text wird ein Brief, der aus der Nacht auftaucht.
+// Konzept: Oben ein nächtlicher See, an dessen Horizont fünf Lichtsäulen in Tirys Spektrum-Farben stehen (sein Zeichen –
+// und wie Bissanzeiger bei Nacht am Wasser). Ihr Spiegelbild zittert in den Wellen (animiertes GIF = das einzige Bewegtbild,
+// das in Gmail, Apple Mail, Outlook und den Handy-Apps läuft). Darunter liest sich der Text wie ein Magazin: riesige Überschrift,
+// asymmetrische Spalte, Bernstein als einziger Akzent, Maschinenschrift für Metadaten.
+// Technik für alle Mailprogramme:
+//  - nur Tabellen-Layout mit Inline-Styles (Outlook rendert mit Word), max. 600 px, fluid auf dem Handy
+//  - durchgehend dunkel gestaltet (color-scheme: dark) – Mailprogramme drehen die Farben dann nicht um
+//  - einziges Bild: das bewegte Kopfbild von GitHub Pages; ist es blockiert (Outlook), bleibt eine dunkle Fläche, nichts zerfällt
+//  - Apple Mail/iOS bekommen zusätzlich eine CSS-Lichtbewegung; alle anderen ignorieren sie einfach
 //  - kleiner als 102 KB, damit Gmail die Mail nicht abschneidet
 
 export interface VorlageDaten {
@@ -11,24 +16,30 @@ export interface VorlageDaten {
   vonName: string;
   links?: Array<{ name: string; groesse: number; link: string }>;
   anhaenge?: Array<{ name: string; groesse: number }>;
+  /** Datum für die Kopfzeile (Standard: jetzt) */
+  datum?: Date;
 }
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
-// Sortenfarben als feste Hex-Werte (Mailprogramme kennen kein oklch)
+export const KOPFBILD = 'https://tiry38.github.io/Tiry/mails/post/nachtsee.gif';
 const SPEKTRUM = ['#5fd38a', '#4fc3b8', '#f6c945', '#f59a3c', '#ec5a3f'];
-const TINTE = '#1d1a17';
-const TEXT = '#2a2724';
-const GRAU = '#6f6a64';
-const PAPIER = '#f4f1ea';
-const SCHRIFT = "-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+const NACHT = '#07090c';
+const GRUND = '#0b0e12';
+const LINIE = '#1c2129';
+const HELL = '#f3efe8';
+const TEXT = '#c3c8d0';
+const LEISE = '#7d838d';
+const AKZENT = '#f6c945';
+const SANS = "-apple-system, 'SF Pro Display', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+const MONO = "'SF Mono', ui-monospace, Menlo, Consolas, 'Courier New', monospace";
 
 /** Text → Absätze, Links klickbar, „> “-Zitate als Zitat-Block. */
 export function absaetze(text: string): string[] {
   return text.replace(/\r/g, '').split(/\n{2,}/).map((a) => a.replace(/\s+$/, '')).filter((a) => a.trim()).map((a) => {
     const zitat = a.split('\n').every((z) => z.startsWith('>'));
     let inhalt = esc(zitat ? a.split('\n').map((z) => z.replace(/^>\s?/, '')).join('\n') : a)
-      .replace(/(https?:\/\/[^\s<]+)/g, `<a href="$1" style="color:${SPEKTRUM[4]};text-decoration:underline">$1</a>`)
+      .replace(/(https?:\/\/[^\s<]+)/g, `<a href="$1" style="color:${AKZENT};text-decoration:underline;text-underline-offset:3px">$1</a>`)
       .replace(/\n/g, '<br>');
     if (zitat) inhalt = `<!--zitat-->${inhalt}`;
     return inhalt;
@@ -36,48 +47,46 @@ export function absaetze(text: string): string[] {
 }
 
 function groesse(n: number) { return n > 1_048_576 ? `${(n / 1_048_576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(n / 1024))} KB`; }
+const zwei = (n: number) => String(n).padStart(2, '0');
 
-/** Die 5-farbige Spektrum-Leiste – echte Zellen, funktioniert überall. */
-function spektrumLeiste(hoehe: number) {
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse"><tr>${SPEKTRUM.map((f) =>
-    `<td width="20%" height="${hoehe}" bgcolor="${f}" style="background:${f};height:${hoehe}px;line-height:${hoehe}px;font-size:1px;mso-line-height-rule:exactly">&nbsp;</td>`).join('')}</tr></table>`;
-}
-
-/** Knopf, der in Outlook und überall klickbar ist (Zelle mit Hintergrund + Link). */
-function knopf(text: string, href: string, farbe: string) {
-  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate"><tr>
-    <td bgcolor="${farbe}" style="background:${farbe};border-radius:10px;mso-padding-alt:10px 18px">
-      <a href="${esc(href)}" target="_blank" style="display:inline-block;padding:10px 18px;font:700 14px/1.2 ${SCHRIFT};color:${TINTE};text-decoration:none;border-radius:10px">${esc(text)}</a>
-    </td></tr></table>`;
+/** Tirys Zeichen: fünf Lichtbalken (echte Zellen – geht überall). */
+function zeichen(hoehe: number, breite: number) {
+  const h = [46, 30, 40, 20, 34];
+  return `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${SPEKTRUM.map((f, i) =>
+    `<td width="${breite}" valign="bottom" style="padding-left:${Math.max(2, breite / 2)}px"><div style="width:${breite}px;height:${Math.round(h[i] / 46 * hoehe)}px;background:${f};border-radius:${breite}px;font-size:1px;line-height:1px">&nbsp;</div></td>`).join('')}</tr></table>`;
 }
 
 export function vorlageHtml(d: VorlageDaten): string {
   const teile = absaetze(d.text);
   const vorschauText = esc(d.text.replace(/\s+/g, ' ').slice(0, 140));
+  const dat = d.datum ?? new Date();
+  const datum = `${zwei(dat.getDate())}.${zwei(dat.getMonth() + 1)}.${dat.getFullYear()}`;
+
   const koerper = teile.map((p, i) => p.startsWith('<!--zitat-->')
-    ? `<tr><td style="padding:4px 0 18px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-        <td width="4" bgcolor="#d8d2c8" style="background:#d8d2c8;width:4px;font-size:1px">&nbsp;</td>
-        <td style="padding:2px 0 2px 14px;font:14px/1.55 ${SCHRIFT};color:${GRAU}">${p.slice(12)}</td></tr></table></td></tr>`
-    : `<tr><td class="tm-p" style="padding:0 0 18px;font:${i === 0 ? '600 19px/1.45' : '400 16px/1.65'} ${SCHRIFT};color:${i === 0 ? TINTE : TEXT}">${p}</td></tr>`).join('');
+    ? `<tr><td style="padding:2px 0 22px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td width="2" bgcolor="${AKZENT}" style="background:${AKZENT};width:2px;font-size:1px">&nbsp;</td>
+        <td style="padding:2px 0 2px 16px;font:italic 15px/1.6 ${SANS};color:${LEISE}">${p.slice(12)}</td></tr></table></td></tr>`
+    : `<tr><td class="tm-p${i === 0 ? ' tm-lead' : ''}" style="padding:0 0 20px;font:${i === 0 ? '500 20px/1.5' : '400 16px/1.75'} ${SANS};color:${i === 0 ? HELL : TEXT};letter-spacing:${i === 0 ? '-0.2px' : '0'}">${p}</td></tr>`).join('');
 
   const links = (d.links ?? []).filter((l) => l.link && l.link !== '#');
   const linkVorschau = (d.links ?? []).filter((l) => !l.link || l.link === '#');
   const dateien = [
-    ...links.map((l, i) => ({ name: l.name, info: `${groesse(l.groesse)} · zum Herunterladen`, href: l.link, farbe: SPEKTRUM[(i + 1) % 5] })),
-    ...linkVorschau.map((l, i) => ({ name: l.name, info: `${groesse(l.groesse)} · zum Herunterladen`, href: '', farbe: SPEKTRUM[(i + 1) % 5] })),
-    ...(d.anhaenge ?? []).filter((a) => !(d.links ?? []).some((l) => l.name === a.name)).map((a, i) => ({ name: a.name, info: `${groesse(a.groesse)} · im Anhang`, href: '', farbe: SPEKTRUM[(i + 3) % 5] })),
+    ...links.map((l) => ({ name: l.name, info: `${groesse(l.groesse)} · zum Herunterladen`, href: l.link })),
+    ...linkVorschau.map((l) => ({ name: l.name, info: `${groesse(l.groesse)} · zum Herunterladen`, href: '' })),
+    ...(d.anhaenge ?? []).filter((a) => !(d.links ?? []).some((l) => l.name === a.name)).map((a) => ({ name: a.name, info: `${groesse(a.groesse)} · im Anhang`, href: '' })),
   ];
   const dateiBlock = dateien.length ? `
-    <tr><td style="padding:8px 0 6px;font:700 12px/1 ${SCHRIFT};letter-spacing:1.2px;text-transform:uppercase;color:${GRAU}">${dateien.length === 1 ? 'Datei' : 'Dateien'}</td></tr>
-    ${dateien.map((f) => `<tr><td style="padding:0 0 10px">
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:separate;background:${PAPIER};border-radius:12px" bgcolor="${PAPIER}"><tr>
-        <td width="6" bgcolor="${f.farbe}" style="background:${f.farbe};width:6px;border-radius:12px 0 0 12px;font-size:1px">&nbsp;</td>
-        <td style="padding:14px 16px">
-          <div style="font:700 15px/1.3 ${SCHRIFT};color:${TINTE};word-break:break-word">${esc(f.name)}</div>
-          <div style="font:13px/1.4 ${SCHRIFT};color:${GRAU};padding-top:2px">${esc(f.info)}</div>
-          ${f.href ? `<div style="padding-top:12px">${knopf('Herunterladen', f.href, f.farbe)}</div>` : ''}
+    <tr><td style="padding:14px 0 10px;font:600 11px/1 ${MONO};letter-spacing:2px;text-transform:uppercase;color:${LEISE}">${dateien.length === 1 ? 'Datei' : `${dateien.length} Dateien`}</td></tr>
+    ${dateien.map((f, i) => `<tr><td style="border-top:1px solid ${LINIE};padding:14px 0">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td width="34" valign="top" style="font:600 12px/22px ${MONO};color:${AKZENT}">${zwei(i + 1)}</td>
+        <td valign="top">
+          <div style="font:600 16px/22px ${SANS};color:${HELL};word-break:break-word">${esc(f.name)}</div>
+          <div style="font:12px/1.5 ${MONO};color:${LEISE};padding-top:3px">${esc(f.info)}</div>
         </td>
-      </tr></table></td></tr>`).join('')}` : '';
+        ${f.href ? `<td width="130" align="right" valign="top" style="font:700 13px/22px ${SANS}"><a href="${esc(f.href)}" target="_blank" style="color:${AKZENT};text-decoration:none;white-space:nowrap">Herunterladen&nbsp;&rarr;</a></td>` : ''}
+      </tr></table></td></tr>`).join('')}
+    <tr><td style="font-size:1px;line-height:1px;padding-bottom:8px">&nbsp;</td></tr>` : '';
 
   return `<!doctype html>
 <html lang="de" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
@@ -85,69 +94,86 @@ export function vorlageHtml(d: VorlageDaten): string {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
-<meta name="color-scheme" content="light dark">
-<meta name="supported-color-schemes" content="light dark">
+<meta name="color-scheme" content="dark">
+<meta name="supported-color-schemes" content="dark">
 <meta name="x-apple-disable-message-reformatting">
 <title>${esc(d.betreff)}</title>
 <!--[if mso]><noscript><xml><o:OfficeDocumentSettings><o:PixelsPerInch>96</o:PixelsPerInch></o:OfficeDocumentSettings></xml></noscript><![endif]-->
 <style>
+  :root{color-scheme:dark;supported-color-schemes:dark}
   body,table,td,a{-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%}
   table,td{mso-table-lspace:0;mso-table-rspace:0}
+  img{border:0;outline:none;text-decoration:none;-ms-interpolation-mode:bicubic}
   a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important}
+  /* Apple Mail / iOS: Licht läuft über die Bernstein-Linie, Überschrift taucht auf */
+  @keyframes tmLicht{0%{background-position:-160px 0}100%{background-position:520px 0}}
+  @keyframes tmAuf{from{opacity:0;transform:translateY(14px);letter-spacing:4px}to{opacity:1;transform:none}}
+  .tm-licht{background-image:linear-gradient(90deg,rgba(246,201,69,0) 0,rgba(246,201,69,.9) 70px,rgba(255,250,235,1) 80px,rgba(246,201,69,.9) 90px,rgba(246,201,69,0) 160px)!important;background-repeat:no-repeat!important;animation:tmLicht 3.2s cubic-bezier(.6,0,.2,1) infinite}
+  .tm-titel{animation:tmAuf 1.1s cubic-bezier(.2,.8,.2,1) both}
+  @media (prefers-reduced-motion:reduce){.tm-licht,.tm-titel{animation:none!important}}
   @media (max-width:620px){
     .tm-aussen{padding:0!important}
-    .tm-karte{border-radius:0!important}
-    .tm-innen{padding:26px 22px 8px!important}
-    .tm-kopf{padding:26px 22px 22px!important}
-    .tm-titel{font-size:24px!important}
-  }
-  @media (prefers-color-scheme:dark){
-    .tm-hg{background:#151311!important}
-    .tm-karte,.tm-innen{background:#221f1c!important}
-    .tm-p{color:#ece7df!important}
-    .tm-fuss{color:#a39d95!important}
+    .tm-rand{padding-left:22px!important;padding-right:22px!important}
+    .tm-titel{font-size:31px!important;line-height:1.08!important}
+    .tm-lead{font-size:18px!important}
+    .tm-gross{font-size:26px!important}
   }
 </style>
 </head>
-<body style="margin:0;padding:0;background:#efebe3;word-spacing:normal" class="tm-hg">
+<body style="margin:0;padding:0;background:${NACHT};word-spacing:normal">
 <div style="display:none;max-height:0;overflow:hidden;opacity:0;mso-hide:all">${vorschauText}&#8199;&#847;&#8199;&#847;&#8199;&#847;</div>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="#efebe3" class="tm-hg" style="background:#efebe3">
-<tr><td align="center" class="tm-aussen" style="padding:32px 12px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${NACHT}" style="background:${NACHT}">
+<tr><td align="center" class="tm-aussen" style="padding:28px 10px">
 <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" class="tm-karte" style="max-width:600px;background:#ffffff;border-radius:22px;overflow:hidden" bgcolor="#ffffff">
-  <tr><td>${spektrumLeiste(8)}</td></tr>
-  <tr><td class="tm-kopf" bgcolor="${TINTE}" style="background:${TINTE};padding:34px 40px 30px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background:${GRUND}" bgcolor="${GRUND}">
+
+  <!-- Kopfzeile: Absender und Datum in Maschinenschrift -->
+  <tr><td class="tm-rand" style="padding:20px 32px 18px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-      <td style="font:700 12px/1 ${SCHRIFT};letter-spacing:1.6px;text-transform:uppercase;color:${SPEKTRUM[2]}">Nachricht von ${esc(d.vonName)}</td>
-      <td rowspan="3" width="64" align="right" valign="top">
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${SPEKTRUM.map((f, i) =>
-          `<td width="9" valign="bottom" style="padding-left:3px"><div style="width:9px;height:${[46, 30, 40, 20, 34][i]}px;background:${f};border-radius:5px;font-size:1px;line-height:1px">&nbsp;</div></td>`).join('')}</tr></table>
-      </td>
-    </tr><tr>
-      <td class="tm-titel" style="padding-top:12px;font:800 28px/1.18 ${SCHRIFT};color:#ffffff;letter-spacing:-0.3px">${esc(d.betreff || 'Neue Nachricht')}</td>
-    </tr><tr>
-      <td style="padding-top:18px">
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${SPEKTRUM.map((f, i) =>
-          `<td width="${[44, 28, 36, 18, 30][i]}" height="4" bgcolor="${f}" style="background:${f};height:4px;font-size:1px;line-height:4px">&nbsp;</td><td width="6" style="font-size:1px">&nbsp;</td>`).join('')}</tr></table>
-      </td>
+      <td valign="middle" width="46">${zeichen(18, 4)}</td>
+      <td valign="middle" style="padding-left:10px;font:600 11px/1 ${MONO};letter-spacing:2.4px;text-transform:uppercase;color:${HELL}">${esc(d.vonName)}</td>
+      <td valign="middle" align="right" style="font:500 11px/1 ${MONO};letter-spacing:1.6px;color:${LEISE}">${datum}</td>
     </tr></table>
   </td></tr>
-  <tr><td class="tm-innen" style="padding:36px 40px 12px;background:#ffffff" bgcolor="#ffffff">
+
+  <!-- Signatur-Moment: nächtlicher See mit Lichtsäulen (bewegt) -->
+  <tr><td bgcolor="#090b0f" style="background:#090b0f;font-size:0;line-height:0">
+    <img src="${KOPFBILD}" width="600" height="300" alt="" style="display:block;width:100%;max-width:600px;height:auto;border:0">
+  </td></tr>
+
+  <!-- Überschrift wie in einem Magazin: Bernstein-Linie, Kennung, riesiger Titel -->
+  <tr><td class="tm-rand" style="padding:34px 64px 0 32px">
+    <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+      <td width="48" valign="middle"><div class="tm-licht" style="width:48px;height:2px;background-color:${AKZENT};font-size:0;line-height:0;mso-line-height-rule:exactly">&nbsp;</div></td>
+      <td style="padding-left:12px;font:600 11px/1 ${MONO};letter-spacing:2.4px;text-transform:uppercase;color:${AKZENT}">Nachricht</td>
+    </tr></table>
+  </td></tr>
+  <tr><td class="tm-rand" style="padding:16px 64px 30px 32px">
+    <div class="tm-titel" style="font:800 42px/1.04 ${SANS};letter-spacing:-1.4px;color:${HELL}">${esc(d.betreff || 'Neue Nachricht')}</div>
+  </td></tr>
+
+  <!-- Text: asymmetrische Spalte (rechts mehr Luft) -->
+  <tr><td class="tm-rand" style="padding:0 72px 6px 32px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
       ${koerper}
       ${dateiBlock}
     </table>
   </td></tr>
-  <tr><td class="tm-innen" style="padding:8px 40px 34px;background:#ffffff" bgcolor="#ffffff">
+
+  <!-- Unterschrift -->
+  <tr><td class="tm-rand" style="padding:10px 32px 36px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-      <td width="36" valign="middle">
-        <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${SPEKTRUM.map((f, i) =>
-          `<td width="4" valign="bottom" style="padding-right:2px"><div style="width:4px;height:${[18, 12, 16, 8, 14][i]}px;background:${f};border-radius:2px;font-size:1px;line-height:1px">&nbsp;</div></td>`).join('')}</tr></table>
+      <td style="border-top:1px solid ${LINIE};padding-top:22px">
+        <div class="tm-gross" style="font:300 30px/1.1 ${SANS};letter-spacing:-0.8px;color:${HELL}">${esc(d.vonName)}</div>
+        <div style="padding-top:10px;font:500 10px/1.4 ${MONO};letter-spacing:2px;text-transform:uppercase;color:${LEISE}">Gesendet mit Tiry&#8217;s Mails</div>
       </td>
-      <td valign="middle" class="tm-fuss" style="padding-left:10px;font:700 15px/1.3 ${SCHRIFT};color:${TINTE}">${esc(d.vonName)}</td>
+      <td valign="bottom" align="right" style="border-top:1px solid ${LINIE};padding-top:22px">${zeichen(30, 6)}</td>
     </tr></table>
   </td></tr>
-  <tr><td>${spektrumLeiste(4)}</td></tr>
+
+  <!-- Spektrum als Abschluss -->
+  <tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse"><tr>${SPEKTRUM.map((f) =>
+    `<td width="20%" height="3" bgcolor="${f}" style="background:${f};height:3px;line-height:3px;font-size:1px;mso-line-height-rule:exactly">&nbsp;</td>`).join('')}</tr></table></td></tr>
 </table>
 <!--[if mso]></td></tr></table><![endif]-->
 </td></tr>

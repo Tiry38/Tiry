@@ -241,6 +241,15 @@ const API: Record<string, Fn> = {
     for (const d of dateien) erlaubtePfade.delete(d.pfad);
     return { anhaenge: anhang.length, links: links.length };
   },
+  /** Testmail: genau diese Mail an Tiry selbst – damit er sieht, wie sie beim Empfänger ankommt. */
+  async pfTestMail(e) {
+    const ich = DEMO ? 'tiry@example.de' : dienst?.email;
+    if (!ich) throw new Error('Deine Adresse ist noch nicht bekannt – kurz warten, bis das Postfach geladen ist.');
+    const dateien: Array<{ name: string; mime: string; groesse: number; pfad: string }> = (e.anhaenge ?? []).filter((a: any) => erlaubtePfade.has(a.pfad) && a.groesse <= ANHANG_GRENZE);
+    await postfach!.senden({ an: [ich], betreff: `Test: ${e.betreff || 'Neue Nachricht'}`, text: e.text || 'Das ist eine Testmail aus Tiry\'s Mails.', gestaltet: e.gestaltet !== false,
+      anhaenge: dateien.map((d) => ({ name: d.name, mime: d.mime, daten: new Uint8Array(fs.readFileSync(d.pfad)) })) });
+    return ich;
+  },
   pfAktion: (ids, a) => postfach!.aktion(ids, a),
   pfVorladen: (ids) => postfach!.vorladen(ids as string[]),
   pfRueckgaengig: () => postfach!.rueckgaengig(),

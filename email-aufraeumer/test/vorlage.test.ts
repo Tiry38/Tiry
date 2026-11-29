@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { vorlageHtml } from '../src/core/vorlage';
+import { vorlageHtml, KOPFBILD } from '../src/core/vorlage';
 
 describe('Mail-Vorlage für alle Mailprogramme', () => {
   const html = vorlageHtml({ betreff: 'Grüße <aus> Wörth', text: 'Hallo Mama,\n\nich komme am Sonntag. https://example.com\n\n> alte Mail\n> Zeile 2', vonName: 'Tiry',
@@ -7,7 +7,10 @@ describe('Mail-Vorlage für alle Mailprogramme', () => {
   it('nur Tabellen-Layout, keine Techniken, die Outlook/Gmail zerlegen', () => {
     expect(html).not.toMatch(/display:\s*(flex|grid)/i);
     expect(html).not.toMatch(/position:\s*(absolute|fixed)/i);
-    expect(html).not.toMatch(/linear-gradient|<script|<img|url\(/i);
+    const koerper = html.slice(html.indexOf('<body'));
+    expect(koerper).not.toMatch(/linear-gradient|<script|url\(/i); // Verläufe nur als Zusatz im <style> (Apple Mail)
+    expect(koerper.match(/<img /g)).toHaveLength(1); // genau ein Bild: das bewegte Kopfbild
+    expect(koerper).toContain(KOPFBILD);
     expect(html).toMatch(/<!--\[if mso\]>/);
     expect(html).toMatch(/role="presentation"/);
   });

@@ -1,5 +1,4 @@
 // Tiry's Mails – das Postfach: Ordner | Liste | Lesen, dazu Schreiben.
-import { Tinte } from './tinte.js';
 type Kat = 'wichtig' | 'persoenlich' | 'werbung' | 'newsletter' | 'benachrichtigung' | 'spam' | 'phishing';
 interface Zeile { id: string; threadId: string; von: string; vonAdresse: string; betreff: string; vorschau: string; datum: number; ungelesen: boolean; stern: boolean; anhang: boolean; kategorie: Kat | null; labelIds: string[] }
 interface Ordner { id: string; name: string; art: 'system' | 'firma' | 'sorte' | 'eigen'; ungelesen?: number }
@@ -597,6 +596,7 @@ export class PostfachUI {
           <ul class="tm-anhaenge" id="tm-anh"></ul>
           <footer>
             <button class="knopf voll gross" data-senden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"/></svg>Senden</button>
+            <button class="knopf" data-test title="Schickt dir genau diese Mail, damit du siehst, wie sie ankommt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v10H4zM4 8l8 6 8-6"/><path d="M17 3l2 2-2 2"/></svg>Test an mich</button>
             <button class="knopf" data-anhang><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12l6-6a3 3 0 014 4l-8 8a5 5 0 01-7-7l7-7"/></svg>Dateien</button>
             <label class="tm-gestaltet"><button class="schalter" role="switch" aria-checked="true" data-gestaltet aria-label="Gestaltete Mail"></button><span>Gestaltet</span></label>
             <span class="tm-status" id="tm-status" role="status"></span>
@@ -614,8 +614,9 @@ export class PostfachUI {
     document.body.append(el);
     const feld = (n: string) => el.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[name="${n}"]`)!;
     const text = feld('text') as HTMLTextAreaElement;
-    const tinte = new Tinte(el.querySelector('canvas')!);
-    tinte.start();
+    // Beim Schreiben ruhig und normal (Tirys Wunsch) – die Show passiert in der verschickten Mail
+    el.querySelector('canvas')?.remove();
+    const tinte = { impuls: (_x: number, _y: number) => {}, stopp: () => {} };
     let gestaltet = true;
 
     // Live-Vorschau (gedrosselt)
@@ -678,6 +679,14 @@ export class PostfachUI {
 
     const status = el.querySelector('#tm-status')!;
     (window as any).__sendeStatus = (t: string) => { status.textContent = t; };
+    el.querySelector('[data-test]')!.addEventListener('click', async (ev) => {
+      const b = ev.currentTarget as HTMLButtonElement; b.disabled = true; status.textContent = 'Test wird gesendet …';
+      try {
+        const an = await this.api.rufe('pfTestMail', { betreff: feld('betreff').value, text: text.value, anhaenge: anhaenge.filter((a) => !a.gross), gestaltet });
+        status.textContent = `Test ist unterwegs an ${an} – schau gleich in deinen Posteingang.`;
+      } catch (e) { status.textContent = ''; this.melde((e as Error).message); }
+      finally { b.disabled = false; }
+    });
     el.querySelector('[data-senden]')!.addEventListener('click', async (ev) => {
       const b = ev.currentTarget as HTMLButtonElement;
       // Große Dateien brauchen Google Drive – fehlt das, führt ein Assistent Schritt für Schritt durch die Einrichtung
