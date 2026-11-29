@@ -16,8 +16,16 @@ export function erzeugeWebGmail(token: () => string | null): GmailPort {
   // Google erlaubt pro Nutzer und Minute nur eine bestimmte Menge – PC und Handy teilen sie sich.
   // Darum hält sich das Handy deutlich zurück (60 Einheiten/s) und wartet bei „Quota exceeded“ geduldig.
   const kostenVon = (pfad: string, m: string) => /\/send/.test(pfad) ? 100 : /batchModify/.test(pfad) ? 50 : /\/history/.test(pfad) ? 2 : /\/labels|\/profile/.test(pfad) && m === 'GET' ? 1 : /\/drafts/.test(pfad) ? (m === 'GET' ? 5 : 15) : 5;
+  // höchstens 6 Anfragen gleichzeitig (Googles Gleichzeitigkeits-Grenze gilt für PC + Handy zusammen)
+  let laufend = 0; const schlange: Array<() => void> = [];
+  const platz = () => new Promise<void>((r) => { if (laufend < 6) { laufend++; r(); } else schlange.push(() => { laufend++; r(); }); });
+  const frei = () => { laufend--; schlange.shift()?.(); };
   async function rufe(pfad: string, init: RequestInit = {}, basis = API): Promise<any> {
     await drossel.nimm(kostenVon(pfad, (init.method ?? 'GET').toUpperCase()));
+    await platz();
+    try { return await rufeRoh(pfad, init, basis); } finally { frei(); }
+  }
+  async function rufeRoh(pfad: string, init: RequestInit, basis: string): Promise<any> {
     for (let i = 0; ; i++) {
       const t = token();
       if (!t) throw new AnmeldungAbgelaufen();

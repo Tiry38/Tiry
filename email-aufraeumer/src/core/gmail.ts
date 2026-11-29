@@ -150,16 +150,20 @@ export function erzeugeGoogleGmail(auth: any, zaehle: (methode: string, einheite
   const { google } = require('googleapis') as typeof import('googleapis');
   const gmail = google.gmail({ version: 'v1', auth });
   const me = 'me';
-  // 150 Einheiten/s: zügig fürs ganze Postfach, aber unter Googles Nutzer-Grenze; 429 fängt zusätzlich der Backoff ab
   // Google zählt je Minute (15.000 Einheiten für PC + Handy zusammen). 120/s = 7.200 je Minute: bleibt sicher darunter,
   // auch wenn das Handy gleichzeitig arbeitet. Höher drehen hat am 29.11. das Limit gerissen – dann ging auch am Handy nichts mehr.
   const drossel = new Drossel(120, 240);
+  // Google begrenzt auch, wie viele Anfragen GLEICHZEITIG laufen dürfen (je Nutzer). Höchstens 8 auf einmal –
+  // sonst lehnt Google ab („Too many concurrent requests“) und alles hängt im Wiederholen.
+  let laufend = 0; const warteschlange: Array<() => void> = [];
+  const platz = () => new Promise<void>((r) => { if (laufend < 8) { laufend++; r(); } else warteschlange.push(() => { laufend++; r(); }); });
+  const frei = () => { laufend--; warteschlange.shift()?.(); };
   const ruf = async <T>(methode: string, fn: () => Promise<T>): Promise<T> =>
     mitBackoff(async () => {
       const e = QUOTE[methode] ?? 5;
       await drossel.nimm(e);
-      zaehle(methode, e);
-      return fn();
+      await platz();
+      try { zaehle(methode, e); return await fn(); } finally { frei(); }
     }, { log });
 
   async function parallel<T, R>(items: T[], n: number, f: (t: T) => Promise<R>): Promise<R[]> {

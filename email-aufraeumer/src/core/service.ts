@@ -869,14 +869,15 @@ export class Aufraeumer extends Ereignisse {
     for (let versuch = 0; ; versuch++) {
       try {
         const gruppen = await this.zieleFuer(teil);
-        await Promise.all([...gruppen].map(async ([name, g]) => {
-          if (fertig.has(name)) return; // beim neuen Versuch schon verschobene Ordner überspringen
+        // Ordner NACHEINANDER verschieben – gleichzeitig wären es bei 100 Ordnern 100 Anfragen auf einmal (Google lehnt ab)
+        for (const [name, g] of gruppen) {
+          if (fertig.has(name)) continue; // beim neuen Versuch schon verschobene Ordner überspringen
           const label = name === 'SPAM' ? 'SPAM' : await this.aus.labelId(name);
           await this.gmail.batchModify(g, [label], ['INBOX']);
           fertig.add(name);
           rueck[name] = [...(rueck[name] ?? []), ...g];
           gezaehlt += g.length; fortschritt(g.length); // nach jedem Ordner melden – die Zahl läuft sichtbar mit
-        }));
+        }
         return { fehler: 0, uebrig: Math.max(0, teil.length - gezaehlt) };
       } catch (e) {
         if (versuch >= 2) { this.log(`Einordnen: ${teil.length - gezaehlt} Mails übersprungen – ${(e as Error).message}`); return { fehler: teil.length - gezaehlt, uebrig: teil.length - gezaehlt, grund: (e as Error).message }; }
