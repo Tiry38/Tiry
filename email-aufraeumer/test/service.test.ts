@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
+import { versandOderBestellung } from '../src/core/bereich';
 import { SpeicherGmail as FakeGmail } from '../src/core/speicherGmail';
 import { FAELLE } from './fixtures/mails';
 import { Speicher } from '../src/core/db';
@@ -79,20 +80,29 @@ describe('Live-Betrieb', () => {
     for (const f of FAELLE.filter((x) => x.niePapierkorb)) {
       const jetzt = t.gmail.get(f.mail.id).labelIds;
       expect(jetzt, f.name).not.toContain('TRASH');
-      if (belege && jetzt.includes(belege.id)) expect(jetzt.filter((l) => l !== belege.id), f.name).toEqual(f.mail.labelIds.filter((l) => l !== 'INBOX'));
+      // Versand/Bestellung bleibt im Posteingang (Tirys Wunsch), andere Belege (Rechnung) gehen nach „Belege“
+      const bleibt = !!versandOderBestellung(`${f.mail.headers.subject ?? ''} ${f.mail.snippet}`);
+      if (belege && jetzt.includes(belege.id)) expect(jetzt.filter((l) => l !== belege.id), f.name).toEqual(bleibt ? f.mail.labelIds : f.mail.labelIds.filter((l) => l !== 'INBOX'));
       else expect(jetzt, f.name).toEqual(f.mail.labelIds);
     }
   });
 
-  it('Spam und Phishing liegen im Papierkorb, Werbung ist archiviert, beschriftet und gelesen', () => {
+  it('Spam, Phishing und Werbung liegen im Papierkorb', () => {
     for (const f of FAELLE.filter((x) => x.erwartet === 'spam' || x.erwartet === 'phishing')) {
       if (f.niePapierkorb) continue;
       expect(t.gmail.get(f.mail.id).labelIds, f.name).toContain('TRASH');
     }
     const w = t.gmail.get(fall('Shop-Werbung').id).labelIds;
-    expect(w).not.toContain('INBOX'); expect(w).not.toContain('UNREAD');
-    const label = t.gmail.labelListe.find((l) => l.name === 'Aufräumer/Werbung')!;
-    expect(w).toContain(label.id);
+    expect(w).toContain('TRASH'); expect(w).not.toContain('INBOX');
+  });
+
+  it('Werbung mit Versand-Info oder Bestellung kommt nicht in den Papierkorb, sondern bleibt im Posteingang', async () => {
+    const m: Mail = { id: 'wv1', threadId: 'wv1', labelIds: ['INBOX', 'UNREAD', 'CATEGORY_PROMOTIONS'], snippet: 'Sendungsnummer 0034 – jetzt verfolgen', internalDate: Date.now(),
+      headers: { from: 'Shop <news@superdeal-shop.de>', subject: 'Deine Bestellung ist unterwegs – 20 % Rabatt auf die nächste!', 'list-unsubscribe': '<https://superdeal-shop.de/u>', 'list-unsubscribe-post': 'List-Unsubscribe=One-Click', 'authentication-results': 'dkim=pass; spf=pass; dmarc=pass' } };
+    t.gmail.hinzufuegen(m);
+    await t.dienst.tick();
+    const l = t.gmail.get(m.id).labelIds;
+    expect(l).not.toContain('TRASH'); expect(l).toContain('INBOX');
   });
 
   it('unsichere Werbung wartet in „Zu prüfen“ und bleibt unverändert', () => {
@@ -197,6 +207,8 @@ describe('Zu prüfen, Lernen und Gmail-Filter', () => {
     const f = t.gmail.filter[0];
     expect(f.criteria.from).toBe('werbung@weko.de');
     expect(f.criteria.negatedQuery).toContain('Rechnung');
+    expect(f.criteria.negatedQuery).toContain('Sendungsnummer'); // Versand/Bestellung fasst eine Gmail-Regel nie an
+    expect(f.criteria.negatedQuery).toContain('Bestellbestätigung');
     expect(f.action.removeLabelIds).toContain('INBOX');
     expect(t.db.regeln().find((x) => x.wert === 'werbung@weko.de')!.gmailFilterId).toBe(f.id);
     // Regel ausschalten löscht den Gmail-Filter
@@ -256,7 +268,7 @@ describe('Altbestand', () => {
     expect(t.dienst.altbestand.geschafft!.papierkorb).toBeGreaterThan(0);
   });
 
-  it('auch schon archivierte Mails werden gefunden; ohne „Platz schaffen“ kommt Werbung nur ins Archiv', async () => {
+  it('auch schon archivierte Mails werden gefunden; Werbung kommt in den Papierkorb', async () => {
     const t = aufbau(); gesendet(t.gmail); await t.dienst.starten(); t.dienst.stoppen(); await scharf(t);
     t.db.speichereEinstellungen({ altPlatzSchaffen: false });
     const alt = fall('Shop-Werbung'); alt.labelIds = alt.labelIds.filter((l) => l !== 'INBOX'); // liegt schon im Archiv
@@ -266,7 +278,7 @@ describe('Altbestand', () => {
     expect(v.gesamt).toBe(2);
     await t.dienst.altbestandStarten();
     expect(t.gmail.get(neu.id).labelIds).not.toContain('INBOX');
-    expect(t.gmail.get(neu.id).labelIds).not.toContain('TRASH');
+    expect(t.gmail.get(neu.id).labelIds).toContain('TRASH');
   });
 });
 
@@ -358,7 +370,7 @@ describe('Ordner für Vielschreiber', () => {
     expect(ordner).toBeDefined();
     const jetzt = t.gmail.get(bestellung.id).labelIds;
     expect(jetzt).toContain(ordner.id);
-    expect(jetzt).not.toContain('INBOX');                // Beleg → raus aus dem Posteingang (Apple-/HEY-Muster)
+    expect(jetzt).toContain('INBOX');                    // Versand/Bestellung → bleibt im Posteingang (Tirys Wunsch)
     expect(jetzt).toContain(t.gmail.labelListe.find((l) => l.name === 'Aufräumer/Belege')!.id);
     expect(jetzt).not.toContain('TRASH');
     const e = t.db.protokoll().find((x) => x.mailId === bestellung.id)!;
@@ -367,17 +379,21 @@ describe('Ordner für Vielschreiber', () => {
     expect(new Set(t.gmail.get(bestellung.id).labelIds)).toEqual(new Set(bestellung.labelIds));
   });
 
-  it('Zeitkritisches bleibt im Posteingang (Mahnung, Paket heute), normaler Beleg geht nach „Belege“', async () => {
+  it('Zeitkritisches, Versand und Bestellungen bleiben im Posteingang, eine reine Rechnung geht nach „Belege“', async () => {
     const t = aufbau(); gesendet(t.gmail); await t.dienst.starten(); t.dienst.stoppen(); await scharf(t);
     const mahnung = amazon(20, 'Zahlungserinnerung: Ihre Rechnung ist fällig');
     const heute = amazon(21, 'Ihr Paket wird heute zugestellt');
-    const beleg = amazon(22, 'Ihre Rechnung zur Bestellung 302-7');
-    for (const m of [mahnung, heute, beleg]) t.gmail.hinzufuegen(m);
+    const beleg = amazon(22, 'Ihre Rechnung für November');
+    const versand = amazon(23, 'Ihr Paket ist unterwegs', { headers: { from: 'DHL Paket <noreply@dhl.de>', subject: 'Ihre Sendung ist unterwegs', 'authentication-results': 'dkim=pass; spf=pass; dmarc=pass' } });
+    const bestellung = amazon(24, 'Ihre Bestellbestätigung');
+    for (const m of [mahnung, heute, beleg, versand, bestellung]) t.gmail.hinzufuegen(m);
     await t.dienst.tick();
     expect(t.gmail.get(mahnung.id).labelIds).toContain('INBOX');
     expect(t.gmail.get(heute.id).labelIds).toContain('INBOX');
+    expect(t.gmail.get(versand.id).labelIds).toContain('INBOX');
+    expect(t.gmail.get(bestellung.id).labelIds).toContain('INBOX');
     expect(t.gmail.get(beleg.id).labelIds).not.toContain('INBOX');
-    for (const m of [mahnung, heute, beleg]) expect(t.gmail.get(m.id).labelIds).not.toContain('TRASH');
+    for (const m of [mahnung, heute, beleg, versand, bestellung]) expect(t.gmail.get(m.id).labelIds).not.toContain('TRASH');
   });
 
   it('nie für Privatadressen, Kontakte, Stern oder Spam', async () => {

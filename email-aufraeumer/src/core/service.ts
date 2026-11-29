@@ -12,7 +12,7 @@ import { abmelden, type HttpPost } from './unsubscribe';
 import { kiBudget } from './ai';
 import { standardEinstellungen, trockenlaufRestTage } from './settings';
 import { ordnerBasis, ordnerName } from './ordner';
-import { zeitkritisch, beleg, maschinenAbsender } from './bereich';
+import { zeitkritisch, beleg, maschinenAbsender, versandOderBestellung, VERSAND_REGEL_WOERTER } from './bereich';
 import { standNachricht, standLesen, zielVon, fachVon, aktiv, STAND_BETREFF, HANDY_STAND_BETREFF, type Stand } from './stand';
 import { pcExport, pcFingerabdruck, handyImport, datenNachricht, PC_DATEN, HANDY_DATEN, type HandyDaten } from './abgleich';
 import type { Schutz } from './types';
@@ -90,6 +90,12 @@ export class Aufraeumer extends Ereignisse {
       const a = this.db.einstellungen().aktionen;
       if (!a.benachrichtigung.includes('archivieren')) this.db.speichereEinstellungen({ aktionen: { ...a, benachrichtigung: [...new Set([...a.benachrichtigung, 'label', 'archivieren'])] as any } });
       this.db.set('apfelMuster1', true);
+    }
+    // Tirys Wunsch (29.11.2026): Werbung in den Papierkorb (Spam/Betrug sowieso); Versand/Bestellungen bleiben im Posteingang
+    if (!this.db.get('werbungPapierkorb1', false)) {
+      const a = this.db.einstellungen().aktionen;
+      this.db.speichereEinstellungen({ aktionen: { ...a, werbung: ['papierkorb', 'abmelden'] } });
+      this.db.set('werbungPapierkorb1', true);
     }
     if (!this.db.get('kein AutoEinordnen', false)) { this.db.speichereEinstellungen({ gelesenEinordnen: false }); this.db.set('kein AutoEinordnen', true); }
     if (!this.db.get('migrationLive', false)) {
@@ -249,7 +255,7 @@ export class Aufraeumer extends Ereignisse {
 
     let id: number;
     const ordner = this.ordnerFuer(mail, s, schutz, entscheidung);
-    // Belege (Bestellung, Versand, Rechnung …) → Ordner „Belege“, raus aus dem Posteingang – nie gelöscht.
+    // Belege (Bestellung, Versand, Rechnung …) → Etikett „Belege“. Versand/Bestellung bleiben im Posteingang (Tirys Wunsch).
     // Nicht bei Kontakten, Stern, Weißer Liste, Freemail-Absendern (Menschen) und nicht bei Zeitkritischem.
     const text = `${s.betreff} ${mail.snippet}`;
     const nurSchutzwort = !schutz.geschuetzt || /^Schutzwort/.test(schutz.grund ?? '');
@@ -259,8 +265,11 @@ export class Aufraeumer extends Ereignisse {
       && (entscheidung.kategorie === 'benachrichtigung' || (['wichtig', 'persoenlich'].includes(entscheidung.kategorie) && automat)) ? beleg(text) : null;
     if (belegWort) {
       const plan: Plan = { aktionen: ['label'], add: [`${LABEL_PREFIX}/Belege`, ...(ordner ? [ordner.name] : [])], remove: [], papierkorb: false, abmelden: false };
-      if (mail.labelIds.includes('INBOX')) { plan.remove.push('INBOX'); plan.aktionen.push('archivieren'); }
-      const grund = `Beleg („${belegWort}“) → Ordner „Belege“${ordner ? ` und „${ordner.name}“` : ''} – wie bei Apple Mail und HEY. Bleibt erhalten, nur raus aus dem Posteingang.`;
+      const bleibt = !!versandOderBestellung(text) || /bestell|versand|versend|lieferung|zustellung|sendung|paket|order|shipped|delivery/.test(belegWort);
+      if (!bleibt && mail.labelIds.includes('INBOX')) { plan.remove.push('INBOX'); plan.aktionen.push('archivieren'); }
+      const grund = bleibt
+        ? `Versand/Bestellung („${belegWort}“) → Etikett „Belege“${ordner ? ` und „${ordner.name}“` : ''}. Bleibt im Posteingang – Tiry verschiebt oder löscht selbst.`
+        : `Beleg („${belegWort}“) → Ordner „Belege“${ordner ? ` und „${ordner.name}“` : ''} – wie bei Apple Mail und HEY. Bleibt erhalten, nur raus aus dem Posteingang.`;
       id = await this.aus.ausfuehren(mail, s, { ...entscheidung, kategorie: 'benachrichtigung', begruendung: grund }, plan, { durchlauf, trocken: e.trockenlauf, zeit });
       this.db.markiereVerarbeitet(mail.id, zeit);
       if (!this.massenlauf) this.emit('aktion', this.db.eintrag(id));
@@ -364,8 +373,13 @@ export class Aufraeumer extends Ereignisse {
     // Automatisch abmelden nur, wenn Tiry die Mails dieses Absenders nie öffnet (mind. 3 Stück) oder er ihn auf die Schwarze Liste gesetzt hat.
     const schwarz = this.db.regeln().some((r) => r.art === 'schwarz' && r.aktiv && r.feld === 'adresse' && r.wert === s.absender);
     const abmeldenErlaubt = !this.db.istAbgemeldet(s.absender) && (schwarz || (!!h && h.anzahl >= 3 && h.gelesen === 0));
-    // Zeitkritisches (Mahnung, Paket heute, Code, Termin …) bleibt im Posteingang – auch wenn es Update oder Beleg ist
-    if ((e.kategorie === 'benachrichtigung' || e.kategorie === 'newsletter') && zeitkritisch(`${s.betreff} ${mail.snippet}`)) {
+    // Zeitkritisches (Mahnung, Paket heute, Code, Termin …) bleibt im Posteingang – auch wenn es Update oder Beleg ist.
+    // Versand-Infos und Bestellungen ebenso – auch wenn sie wie Werbung aussehen (Tirys Wunsch: er räumt sie selbst weg).
+    const text = `${s.betreff} ${mail.snippet}`;
+    if (e.kategorie === 'werbung' && versandOderBestellung(text)) {
+      return { aktionen: ['label'], add: [`${LABEL_PREFIX}/Belege`], remove: [], papierkorb: false, abmelden: false };
+    }
+    if ((e.kategorie === 'benachrichtigung' || e.kategorie === 'newsletter') && (zeitkritisch(text) || versandOderBestellung(text))) {
       return { aktionen: ['label'], add: [`${LABEL_PREFIX}/${KATEGORIE_NAME[e.kategorie]}`], remove: [], papierkorb: false, abmelden: false };
     }
     return planeAktionen(e.kategorie, einst.aktionen[e.kategorie] ?? ['behalten'], mail, s, { abmeldenErlaubt });
@@ -550,7 +564,7 @@ export class Aufraeumer extends Ereignisse {
     if (!offen.length && !autoOffen) return { angelegt: 0, wartet: 0, frage: false };
     if (e.trockenlauf) return { angelegt: 0, wartet: offen.length, frage: false };
     if (!e.filterExportFreigegeben) { this.emit('frage', { art: 'filter', anzahl: offen.length + autoOffen }); return { angelegt: 0, wartet: offen.length + autoOffen, frage: true }; }
-    const negatedQuery = e.schutzwoerter.filter(Boolean).map((w) => (/\s/.test(w) ? `"${w}"` : w)).join(' OR ');
+    const negatedQuery = [...new Set([...e.schutzwoerter.filter(Boolean), ...VERSAND_REGEL_WOERTER])].map((w) => (/\s/.test(w) ? `"${w}"` : w)).join(' OR ');
     let angelegt = 0;
     for (const r of offen) {
       const akt = this.filterAktion(r.kategorie!);
@@ -615,6 +629,12 @@ export class Aufraeumer extends Ereignisse {
    * „nur Etikett“ angelegt. Und ungelesene Mails der letzten Tage, die dadurch am Posteingang vorbei gingen, zurückholen.
    */
   private async ordnerFilterUmstellen() {
+    // Absender-Regeln neu anlegen: ab jetzt mit Papierkorb für Werbung und ohne Versand/Bestellungen (Tirys Wunsch 29.11.2026)
+    if (!this.db.get<boolean>('absenderFilterV3', false)) {
+      const b = this.db.get<Record<string, string>>('autoFilter', {});
+      for (const [k, id] of Object.entries(b)) if (k.startsWith('absender:')) { try { await this.gmail.filterLoeschen(id); } catch { /* schon weg */ } delete b[k]; }
+      this.db.set('autoFilter', b); this.db.set('absenderFilterV3', true);
+    }
     if (this.db.get<boolean>('ordnerFilterV2', false)) return;
     const bekannt = this.db.get<Record<string, string>>('autoFilter', {});
     for (const [k, id] of Object.entries(bekannt)) if (k.startsWith('ordner:')) { try { await this.gmail.filterLoeschen(id); } catch { /* schon weg */ } delete bekannt[k]; }

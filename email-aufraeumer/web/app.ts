@@ -526,7 +526,7 @@ const SORTIERT = [
 const FACH: Array<{ k: string; name: string; farbe: string; tat: string }> = [
   { k: 'wichtig', name: 'Wichtig', farbe: 'var(--c-wichtig)', tat: 'bleibt' }, { k: 'persoenlich', name: 'Persönlich', farbe: 'var(--c-persoenlich)', tat: 'bleibt' },
   { k: 'benachrichtigung', name: 'Info', farbe: 'var(--c-benachrichtigung)', tat: 'bleibt, Etikett' }, { k: 'newsletter', name: 'Newsletter', farbe: 'var(--c-newsletter)', tat: '→ Archiv' },
-  { k: 'werbung', name: 'Werbung', farbe: 'var(--c-werbung)', tat: '→ Archiv' }, { k: 'muell', name: 'Spam & Betrug', farbe: 'var(--c-muell)', tat: '→ Papierkorb' },
+  { k: 'werbung', name: 'Werbung', farbe: 'var(--c-werbung)', tat: '→ Papierkorb' }, { k: 'muell', name: 'Spam & Betrug', farbe: 'var(--c-muell)', tat: '→ Papierkorb' },
 ];
 const ZIEL: Record<string, string> = { papierkorb: '→ Papierkorb', archiv: '→ Archiv', bleibt: 'bleibt im Posteingang', pruefen: 'wartet auf dich (am PC)', geschuetzt: 'geschützt – nicht angefasst' };
 const speicherText = (b: number) => b >= 1e9 ? `${(b / 1e9).toLocaleString('de-DE', { maximumFractionDigits: 1 })} GB` : b >= 1e6 ? `${Math.round(b / 1e6).toLocaleString('de-DE')} MB` : b > 0 ? `${Math.max(1, Math.round(b / 1e3))} KB` : '0 MB';

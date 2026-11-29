@@ -19,7 +19,7 @@ export function standardEinstellungen(jetzt = Date.now()): Einstellungen {
     aktionen: {
       wichtig: ['behalten'],
       persoenlich: ['behalten'],
-      werbung: ['label', 'archivieren', 'gelesen', 'abmelden'],
+      werbung: ['papierkorb', 'abmelden'],
       newsletter: ['label', 'archivieren'],
       benachrichtigung: ['label'],
       spam: ['papierkorb'],

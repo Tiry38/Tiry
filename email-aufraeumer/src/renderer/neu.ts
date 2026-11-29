@@ -2,6 +2,10 @@
 // Pflege: Bei jeder Änderung, die Tiry merkt, oben einen Eintrag mit der nächsthöheren Nummer ergänzen (einfaches Deutsch).
 
 export const NEU: Array<{ nr: number; datum: string; texte: string[] }> = [
+  { nr: 10, datum: '29.11.2026', texte: [
+    'Versand-Infos und Bestellungen bleiben im Posteingang – egal von welchem Versanddienst. Du verschiebst oder löschst sie selbst.',
+    'Werbung kommt jetzt in den Papierkorb (wie Spam und Betrug). Dort liegt sie noch 30 Tage, falls du etwas zurückholen willst.',
+  ] },
   { nr: 9, datum: '29.11.2026', texte: [
     'Ordner mit kurzen Namen in Großbuchstaben (z. B. SKY, DHL, DPD, UPS, IKEA) funktionieren jetzt – vorher brach das Einordnen mit „Invalid label“ ab.',
   ] },
