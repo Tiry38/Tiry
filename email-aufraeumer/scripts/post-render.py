@@ -336,3 +336,10 @@ if __name__ == '__main__':
         X0 = (128 * ss - W * ss / 2) / f * D
         bild = render(W, H, 0.66, schrift_quelle(D, X0, hoehe_m), kam_h=1.2, fov_grad=46, D=D)
         speichern(bloom(bild, 0.45), 'web/public/post/kontakt.jpg', 0.9, (0.12, 0.16, 0.02, 0.22))
+    if nur in ('alle', 'wasser'):
+        # Leeres Nachtwasser für die Signatur – die Leuchtschrift (dein Name) setzt das Programm erst beim Schreiben ein,
+        # damit persönliche Daten nie im öffentlichen Code landen. Horizont bei 66 % der Höhe.
+        print('Signatur-Wasser (2400 × 760) …', file=sys.stderr)
+        leer = lambda X, Y, b, l: np.zeros(X.shape + (3,), np.float32)
+        bild = render(2400, 760, 0.66, leer, kam_h=1.2, fov_grad=46, D=60.0)
+        speichern(bild, 'web/public/post/wasser.jpg', 0.9, (0.10, 0.16, 0.03, 0.03))
