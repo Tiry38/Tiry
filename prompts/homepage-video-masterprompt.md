@@ -43,7 +43,7 @@ Geprüfte Funktionen (Stand 29.11.2026, vor der Aufnahme erneut prüfen):
 - **Reiter „i:SY Treffen“** (`/isy-treffen/`): Fotos und Videos der Treffen 2017 bis 2024 nach Jahrgang zum Nachschauen („Bist du drauf?“) plus Weltrekord 09.06.2024: 283 i:SY in einer Schlange, bestätigt vom Rekord-Institut für Deutschland. **Gesichter auf diesen Fotos MÜSSEN unkenntlich sein** (z. B. Fotos zerfallen zu Laub, starke Unschärfe) – oder nur Bildausschnitte ohne Personen.
 - Weitere: Laufband oben mit Google-Bewertung (Wert live), durchlaufende 5-Sterne-Bewertungen, Öffnungsstatus im Kopf, Schriftgröße A+, Menü-Vorschau beim Drüberfahren, Marken-Showroom, Hero „Dein E-Bike & E-Dreirad-Spezialist mit eigener Werkstatt.“
 - Farben aus dem CSS: Velocenter-Rot `#E2232D` (genau prüfen), Weinrot der Überschriften, Herbstgold, Graphit; Schriften aus `velo-center-web/fonts/` verwenden.
-- **Achtung:** Das Lager-Schild zeigte am 29.11.2026 „Stand 23.11.2026“. Vor der Aufnahme Datum prüfen; ist es älter als 2 Tage, Tiry fragen, ob er erst einen frischen Veloport-Export einspielt.
+- **Datum im Lager-Schild (Tiry-Entscheidung):** Das Schild „Unser Bestand · Stand <Datum>“ zeigt im Video **immer das Datum des Aufnahmetags** (TT.MM.JJJJ). Umsetzung nur in der Aufnahme: vor dem Filmen per Playwright `page.evaluate` den Datumstext im Schild ersetzen (gleiche Schrift, Farbe, Position – nicht nachträglich überkleben). Die Live-Seite und die Repos werden dafür **nicht** geändert. Nicht nachfragen.
 </fakten_quelle>
 
 <harte_regeln>
