@@ -1,5 +1,5 @@
 // Electron-Hauptprozess: Fenster, Tray, Autostart, IPC, Hintergrunddienst.
-import { app, BrowserWindow, Tray, Menu, nativeImage, ipcMain, dialog, powerMonitor, protocol, shell, session } from 'electron';
+import { app, BrowserWindow, Tray, Menu, nativeImage, ipcMain, dialog, powerMonitor, protocol, shell, session, screen } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
 import { Speicher } from '../core/db';
@@ -104,7 +104,15 @@ function aktualisiereTray() {
 
 function zeigeFenster() {
   if (!fenster) erzeugeFenster();
+  if (!SMOKE) vollbild();
   fenster!.show(); fenster!.focus();
+}
+
+/** Immer im Vollbild (maximiert) starten – auch nach Neustart/Update. Klappt Maximieren nicht, volle Arbeitsfläche setzen. */
+function vollbild() {
+  if (!fenster || fenster.isMaximized()) return;
+  fenster.maximize();
+  if (!fenster.isMaximized()) fenster.setBounds(screen.getDisplayMatching(fenster.getBounds()).workArea);
 }
 
 function erzeugeFenster() {
@@ -115,7 +123,7 @@ function erzeugeFenster() {
   });
   fenster.setMenu(null);
   fenster.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
-  fenster.once('ready-to-show', () => { if (!VERSTECKT) fenster!.show(); });
+  fenster.once('ready-to-show', () => { if (!VERSTECKT) { if (!SMOKE) vollbild(); fenster!.show(); } });
   // Schließen = in den Tray, Programm arbeitet weiter
   fenster.on('close', (e) => { if (!beenden && !SMOKE) { e.preventDefault(); fenster!.hide(); } });
   for (const ev of ['minimize', 'hide', 'restore', 'show'] as const) {
