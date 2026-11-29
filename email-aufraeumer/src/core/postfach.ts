@@ -156,7 +156,7 @@ export class Postfach {
     const html = e.gestaltet === false ? undefined : vorlageHtml({ betreff: e.betreff, text: e.text, vonName: e.vonName ?? 'Tiry', links: e.links, signatur: e.signatur, bilder: ein,
       anhaenge: e.anhaenge?.map((a) => ({ name: a.name, groesse: a.daten.length })) });
     const raw = baueMail({ von: this.eigeneAdresse(), an, cc: e.cc, bcc: e.bcc, betreff: e.betreff, text: e.text + signaturText(e.signatur), inReplyTo: e.inReplyTo, references: e.references, anhaenge: e.anhaenge, html,
-      bilder: html && e.bilder ? [{ cid: BILD_CID.kopf, mime: 'image/jpeg', name: 'nachtsee.jpg', daten: e.bilder.kopf }, { cid: BILD_CID.logo, mime: 'image/jpeg', name: 'tiry.jpg', daten: e.bilder.logo }] : undefined });
+      bilder: html && e.bilder ? [{ cid: BILD_CID.kopf, mime: 'image/jpeg', name: 'nachtsee.jpg', daten: e.bilder.kopf }, { cid: BILD_CID.logo, mime: 'image/jpeg', name: 'kontakt.jpg', daten: e.bilder.logo }] : undefined });
     await this.gmail.sendeMail(raw, e.threadId);
   }
 

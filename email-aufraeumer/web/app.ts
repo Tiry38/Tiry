@@ -543,7 +543,7 @@ let bilderWeb: { kopf: Uint8Array; logo: Uint8Array } | null = null;
 async function mailZusatz() {
   if (!bilderWeb) {
     const lade = async (n: string) => new Uint8Array(await (await fetch(`post/${n}`)).arrayBuffer());
-    try { bilderWeb = { kopf: await lade('nachtsee.jpg'), logo: await lade('tiry.jpg') }; } catch { /* ohne Bilder: Mail lädt sie aus dem Netz */ }
+    try { bilderWeb = { kopf: await lade('nachtsee.jpg'), logo: await lade('kontakt.jpg') }; } catch { /* ohne Bilder: Mail lädt sie aus dem Netz */ }
   }
   let signatur;
   try { signatur = kernLaeuft ? (await kernLaeuft).db.einstellungen().signatur : undefined; } catch { /* egal */ }

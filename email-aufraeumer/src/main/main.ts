@@ -150,7 +150,7 @@ function linkOeffnen(url: string) {
 /** Die bewegten Bilder der Mail-Vorlage (werden eingebettet, damit jeder Empfänger das Design sofort sieht). */
 let bilderCache: { kopf: Uint8Array; logo: Uint8Array } | null = null;
 function mailBilder() {
-  if (!bilderCache) { const d = path.join(__dirname, '..', 'renderer', 'post'); bilderCache = { kopf: new Uint8Array(fs.readFileSync(path.join(d, 'nachtsee.jpg'))), logo: new Uint8Array(fs.readFileSync(path.join(d, 'tiry.jpg'))) }; }
+  if (!bilderCache) { const d = path.join(__dirname, '..', 'renderer', 'post'); bilderCache = { kopf: new Uint8Array(fs.readFileSync(path.join(d, 'nachtsee.jpg'))), logo: new Uint8Array(fs.readFileSync(path.join(d, 'kontakt.jpg'))) }; }
   return bilderCache;
 }
 

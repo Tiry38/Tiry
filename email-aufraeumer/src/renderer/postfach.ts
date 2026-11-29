@@ -608,23 +608,25 @@ export class PostfachUI {
       </header>
       <div class="tm-flaeche">
         <article class="tm-brief" aria-label="Deine Mail – so kommt sie an">
-          <div class="tm-b-kopf">${SPEK}<b>Tiry</b><time>${zw(d.getDate())}.${zw(d.getMonth() + 1)}.${d.getFullYear()}</time></div>
+          <div class="tm-b-kopf">
+            <div class="tm-kopf-wer"><b id="tm-kopf-name">Tiry</b><small id="tm-kopf-ort"></small></div>
+            <div class="tm-kopf-datum"><span><em>${['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d.getDay()]}</em><small>${['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'][d.getMonth()]} · ${d.getFullYear()}</small></span><b>${zw(d.getDate())}</b></div>
+          </div>
           <img class="tm-b-held tm-design" src="post/nachtsee.jpg" alt="" width="600" height="300">
           <div class="tm-b-marke tm-design"><i></i>${titel}</div>
           <label class="tm-b-titelfeld"><span class="unsichtbar">Betreff</span><textarea name="betreff" class="tm-b-titel" rows="1" placeholder="Betreff">${h(v.betreff ?? '')}</textarea></label>
           <label class="tm-b-textfeld"><span class="unsichtbar">Text</span><textarea name="text" class="tm-b-text" placeholder="Schreib einfach los …">${h(v.text ?? '')}</textarea></label>
           <ul class="tm-anhaenge" id="tm-anh"></ul>
           <div class="tm-b-trenn"></div>
-          <img class="tm-b-logo tm-design" src="post/tiry.jpg" alt="TIRY" width="600" height="190">
+          <img class="tm-b-logo tm-design" src="post/kontakt.jpg" alt="Kontakt" width="600" height="190">
           <div class="tm-b-sig">
             <input data-sig="name" class="tm-sig-name" placeholder="Vor- und Nachname" aria-label="Name">
             <div class="tm-sig-linie" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-            <div class="tm-sig-spalten">
-              <div class="tm-sig-spalte"><span class="tm-sig-etikett">Anschrift</span>
-                <input data-sig="strasse" placeholder="Straße und Hausnummer" aria-label="Straße">
-                <span class="tm-sig-ort"><input data-sig="plz" placeholder="PLZ" aria-label="Postleitzahl" inputmode="numeric"><input data-sig="ort" placeholder="Wohnort" aria-label="Wohnort"></span></div>
-              <div class="tm-sig-spalte"><span class="tm-sig-etikett">Mobil</span>
-                <span class="tm-sig-tel"><input data-sig="mobil" placeholder="Handynummer" aria-label="Handynummer" inputmode="tel"><b aria-hidden="true">&#8599;</b></span></div>
+            <div class="tm-sig-blatt">
+              <div class="tm-sig-zeile"><span class="tm-sig-etikett">Anschrift</span>
+                <span class="tm-sig-werte"><input data-sig="strasse" placeholder="Straße und Hausnummer" aria-label="Straße" class="tm-sig-str"><span class="tm-sig-punkt" aria-hidden="true">·</span><input data-sig="plz" placeholder="PLZ" aria-label="Postleitzahl" inputmode="numeric" class="tm-sig-plz"><input data-sig="ort" placeholder="Wohnort" aria-label="Wohnort" class="tm-sig-ortf"></span></div>
+              <div class="tm-sig-zeile"><span class="tm-sig-etikett">Mobil</span>
+                <span class="tm-sig-werte"><input data-sig="mobil" placeholder="Handynummer" aria-label="Handynummer" inputmode="tel" class="tm-sig-mobil"><em>Anrufen →</em></span></div>
             </div>
             <div class="tm-sig-fuss"><small>Gesendet mit Tiry&#8217;s Mails</small>${SPEK}</div>
           </div>
@@ -657,9 +659,19 @@ export class PostfachUI {
     void this.api.rufe('zustand').then((z: any) => {
       const s = z?.einstellungen?.signatur ?? {};
       for (const f of sigFelder) f.value = s[f.dataset.sig!] ?? '';
+      kopfNachziehen();
       el.classList.toggle('sig-leer', !sigFelder.some((f) => f.value.trim()));
     }).catch(() => {});
+    // Kopfzeile zeigt Name und Ort aus der Signatur – wie in der verschickten Mail; Felder so breit wie ihr Inhalt
+    const kopfNachziehen = () => {
+      const wert = (k: string) => sigFelder.find((f) => f.dataset.sig === k)?.value.trim() ?? '';
+      el.querySelector('#tm-kopf-name')!.textContent = wert('name') || 'Tiry';
+      el.querySelector('#tm-kopf-ort')!.textContent = wert('ort');
+      const mass = document.createElement('canvas').getContext('2d')!;
+      for (const f of sigFelder) if (f.dataset.sig !== 'name') { mass.font = getComputedStyle(f).font; f.style.width = `${Math.ceil(mass.measureText(f.value || f.placeholder).width) + 6}px`; }
+    };
     let st: any;
+    for (const f of sigFelder) f.addEventListener('input', () => kopfNachziehen());
     for (const f of sigFelder) f.addEventListener('input', () => {
       clearTimeout(st);
       st = setTimeout(async () => {

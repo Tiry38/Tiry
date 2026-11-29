@@ -11,7 +11,7 @@ Physikalisch angelehnt (wie in Film/Spielen):
   • 2×2-Überabtastung, Ausgabe als JPEG 4:4:4 (keine Farbunschärfe an dünnen Lichtlinien)
   • Ränder laufen exakt in die Mail-Fläche (#0b0e12) aus – keine Kanten
 
-Aufruf:  python3 scripts/post-render.py   → web/public/post/nachtsee.jpg, web/public/post/tiry.jpg
+Aufruf:  python3 scripts/post-render.py   → web/public/post/nachtsee.jpg, web/public/post/kontakt.jpg
 """
 import math
 import sys
@@ -158,6 +158,13 @@ def render(W, H, horizont_rel, quelle, kam_h, fov_grad, D, ss=2, sternendichte=0
             licht = quelle(X2, Y2, bx, by) * vor[:, None]
             tief = np.array([0.0007, 0.0012, 0.0016], np.float32)
             farbe[w] = fres[:, None] * (spiegel + licht) + (1 - fres[:, None]) * tief
+            # Strahlen, die erst hinter der Licht-Ebene aufs Wasser treffen, sehen die Lichter davor direkt
+            hinten = pz > D
+            if np.any(hinten):
+                td = D / dz[hinten]
+                farbe_w = farbe[w]
+                farbe_w[hinten] += quelle(dx[hinten] * td, kam_h + dy[hinten] * td, 0.0, 0.0)
+                farbe[w] = farbe_w
         # Dunst über dem Wasser, vom Licht angestrahlt
         bild[y0:y0 + len(ys)] = farbe
         print(f'\r  Zeilen {min(Hs, y0 + 128)}/{Hs}', end='', file=sys.stderr)
@@ -230,9 +237,9 @@ def saeulen_quelle(D):
             def schicht(sig, amp):
                 se2 = sig * sig + breite * breite
                 return amp * sig / np.sqrt(se2) * np.exp(-d2 / (2 * se2))
-            kern = schicht(0.05, 5.0)       # feiner heller Kern
-            rohr = schicht(0.14, 2.4)       # leuchtendes Glas in Farbe
-            glas = schicht(0.42, 0.30)      # Schein direkt um die Röhre
+            kern = schicht(0.075, 5.0)      # feiner heller Kern
+            rohr = schicht(0.21, 2.4)       # leuchtendes Glas in Farbe (etwas breiter)
+            glas = schicht(0.55, 0.30)      # Schein direkt um die Röhre
             hof = schicht(1.8, 0.035)       # weiter, leiser Hof
             c = SPEK_LIN[i]
             out += (rohr + glas + hof)[..., None] * c + kern[..., None] * (0.78 * c + 0.22)
@@ -248,15 +255,15 @@ def gauss1(m, sigma):
     return np.real(np.fft.ifft2(np.fft.fft2(m) * np.exp(-2 * (np.pi * sigma) ** 2 * (fx ** 2 + fy ** 2)))).astype(np.float32)
 
 
-def schrift_quelle(D, X0, hoehe_m):
+def schrift_quelle(D, X0, hoehe_m, wort='KONTAKT'):
     """TIRY in Quicksand (runde Enden wie gebogenes Neonglas): Glyphen als Leuchtröhren in der Ebene z = D."""
     from PIL import ImageDraw, ImageFont, ImageFilter
     font = ImageFont.truetype('scripts/fonts/Quicksand.ttf', 900)
     font.set_variation_by_axes([300])
     rand = 260
-    img = Image.new('L', (3600, 1400), 0); zeichne = ImageDraw.Draw(img)
+    img = Image.new('L', (6400, 1400), 0); zeichne = ImageDraw.Draw(img)
     x = rand
-    for ch in 'TIRY':
+    for ch in wort:
         zeichne.text((x, rand), ch, font=font, fill=255)
         x += font.getlength(ch) + 0.10 * 900
     links, oben, rechts, unten = img.getbbox()
@@ -324,8 +331,8 @@ if __name__ == '__main__':
         D = 60.0
         W, H, ss = 2400, 760, 2
         f = W * ss / (2 * math.tan(math.radians(46) / 2))
-        hoehe_px = 300 * ss
+        hoehe_px = 210 * ss
         hoehe_m = hoehe_px * D / f
         X0 = (128 * ss - W * ss / 2) / f * D
         bild = render(W, H, 0.66, schrift_quelle(D, X0, hoehe_m), kam_h=1.2, fov_grad=46, D=D)
-        speichern(bloom(bild, 0.45), 'web/public/post/tiry.jpg', 0.9, (0.12, 0.16, 0.02, 0.30))
+        speichern(bloom(bild, 0.45), 'web/public/post/kontakt.jpg', 0.9, (0.12, 0.16, 0.02, 0.22))

@@ -46,7 +46,7 @@ export function signaturText(s?: Partial<Signatur>): string {
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
 export const KOPFBILD = 'https://tiry38.github.io/Tiry/mails/post/nachtsee.jpg';
-export const LOGOBILD = 'https://tiry38.github.io/Tiry/mails/post/tiry.jpg';
+export const LOGOBILD = 'https://tiry38.github.io/Tiry/mails/post/kontakt.jpg';
 const SPEKTRUM = ['#5fd38a', '#4fc3b8', '#f6c945', '#f59a3c', '#ec5a3f'];
 const NACHT = '#07090c';
 const GRUND = '#0b0e12';
@@ -80,24 +80,29 @@ function zeichen(hoehe: number, breite: number) {
     `<td width="${breite}" valign="bottom" style="padding-left:${Math.max(2, breite / 2)}px"><div style="width:${breite}px;height:${Math.round(h[i] / 46 * hoehe)}px;background:${f};border-radius:${breite}px;font-size:1px;line-height:1px">&nbsp;</div></td>`).join('')}</tr></table>`;
 }
 
-/** Signatur wie eine Visitenkarte: Name groß und leicht, Spektrum-Haarlinie, zwei Spalten (Anschrift · Mobil), Fußzeile. */
+/** Signatur als Datenblatt: Name groß und leicht, Spektrum-Haarlinie, Zeilen mit Haarlinien (Anschrift · Mobil), Fußzeile. */
 function signaturBlock(d: VorlageDaten): string {
   const s = d.signatur ?? {};
   const name = (s.name ?? '').trim() || d.vonName;
   const strasse = (s.strasse ?? '').trim();
   const ort = [s.plz, s.ort].map((x) => (x ?? '').trim()).filter(Boolean).join(' ');
   const mobil = (s.mobil ?? '').replace(/\s+/g, '');
-  const etikett = (t: string) => `<div style="font:600 10px/1 ${MONO};letter-spacing:2.2px;text-transform:uppercase;color:${AKZENT};padding-bottom:9px">${t}</div>`;
-  const wert = `font:400 15px/1.6 ${SANS};color:${HELL}`;
   const haarlinie = `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${SPEKTRUM.map((f) =>
     `<td width="16" height="2" bgcolor="${f}" style="background:${f};width:16px;height:2px;font-size:1px;line-height:2px;mso-line-height-rule:exactly">&nbsp;</td><td width="4" style="font-size:1px">&nbsp;</td>`).join('')}</tr></table>`;
-  const spalteAdresse = strasse || ort ? `<td class="tm-sp" valign="top" width="58%" style="padding:24px 16px 0 0">${etikett('Anschrift')}<div style="${wert}">${[strasse, ort].filter(Boolean).map(esc).join('<br>')}</div></td>` : '';
-  const spalteMobil = mobil ? `<td class="tm-sp" valign="top" style="padding:24px 0 0">${etikett('Mobil')}<div style="${wert};font-weight:600;letter-spacing:0.3px"><a href="tel:${esc(telLink(mobil))}" style="color:${HELL};text-decoration:none">${esc(mobil)}</a>&nbsp;<span style="color:${AKZENT}">&#8599;</span></div></td>` : '';
+  const zeile = (etikett: string, inhalt: string) => `<tr>
+      <td width="104" valign="top" style="border-top:1px solid ${LINIE};padding:15px 0 14px;font:600 10px/22px ${MONO};letter-spacing:2.2px;text-transform:uppercase;color:${AKZENT}">${etikett}</td>
+      <td valign="top" style="border-top:1px solid ${LINIE};padding:15px 0 14px;font:400 15px/22px ${SANS};color:${HELL}">${inhalt}</td>
+    </tr>`;
+  const zeilen = [
+    strasse || ort ? zeile('Anschrift', [strasse, ort].filter(Boolean).map(esc).join(`<span style="color:${LEISE}">&nbsp;&middot;&nbsp;</span>`)) : '',
+    mobil ? zeile('Mobil', `<a href="tel:${esc(telLink(mobil))}" style="color:${HELL};text-decoration:none;font-weight:600;letter-spacing:0.3px">${esc(mobil)}</a>&nbsp;&nbsp;<a href="tel:${esc(telLink(mobil))}" style="color:${AKZENT};text-decoration:none;font:600 10px/22px ${MONO};letter-spacing:2px;text-transform:uppercase">Anrufen&nbsp;&rarr;</a>`) : '',
+  ].join('');
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
-    <tr><td colspan="2" class="tm-gross" style="font:300 30px/1.1 ${SANS};letter-spacing:-0.7px;color:${HELL};padding-bottom:16px">${esc(name)}</td></tr>
-    <tr><td colspan="2">${haarlinie}</td></tr>
-    ${spalteAdresse || spalteMobil ? `<tr>${spalteAdresse}${spalteMobil}</tr>` : ''}
-    <tr><td colspan="2" style="padding-top:30px">
+    <tr><td class="tm-gross" style="font:200 36px/1.05 ${SANS};letter-spacing:-1.2px;color:${HELL};padding-bottom:16px">${esc(name)}</td></tr>
+    <tr><td style="padding-bottom:22px">${haarlinie}</td></tr>
+    ${zeilen ? `<tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">${zeilen}
+      <tr><td colspan="2" style="border-top:1px solid ${LINIE};font-size:1px;line-height:1px">&nbsp;</td></tr></table></td></tr>` : ''}
+    <tr><td style="padding-top:26px">
       <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
         <td valign="bottom" style="font:500 10px/1.4 ${MONO};letter-spacing:2px;text-transform:uppercase;color:${LEISE}">Gesendet mit Tiry&#8217;s Mails</td>
         <td valign="bottom" align="right" width="60">${zeichen(22, 5)}</td>
@@ -110,7 +115,10 @@ export function vorlageHtml(d: VorlageDaten): string {
   const teile = absaetze(d.text);
   const vorschauText = esc(d.text.replace(/\s+/g, ' ').slice(0, 140));
   const dat = d.datum ?? new Date();
-  const datum = `${zwei(dat.getDate())}.${zwei(dat.getMonth() + 1)}.${dat.getFullYear()}`;
+  const TAGE = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+  const MONATE = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
+  const absender = (d.signatur?.name ?? '').trim() || d.vonName;
+  const wohnort = (d.signatur?.ort ?? '').trim();
 
   const koerper = teile.map((p, i) => p.startsWith('<!--zitat-->')
     ? `<tr><td style="padding:2px 0 22px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
@@ -171,12 +179,22 @@ export function vorlageHtml(d: VorlageDaten): string {
 <!--[if mso]><table role="presentation" width="600" cellpadding="0" cellspacing="0" border="0"><tr><td><![endif]-->
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:600px;background:${GRUND}" bgcolor="${GRUND}">
 
-  <!-- Kopfzeile: Absender und Datum in Maschinenschrift -->
-  <tr><td class="tm-rand" style="padding:20px 32px 18px">
+  <!-- Kopfzeile: Absender links, Datum als Zifferblatt rechts (große Tageszahl, Wochentag/Monat in Maschinenschrift) -->
+  <tr><td class="tm-rand" style="padding:24px 32px 20px">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-      <td valign="middle" width="46">${zeichen(18, 4)}</td>
-      <td valign="middle" style="padding-left:10px;font:600 11px/1 ${MONO};letter-spacing:2.4px;text-transform:uppercase;color:${HELL}">${esc(d.vonName)}</td>
-      <td valign="middle" align="right" style="font:500 11px/1 ${MONO};letter-spacing:1.6px;color:${LEISE}">${datum}</td>
+      <td valign="middle">
+        <div style="font:500 16px/1.2 ${SANS};letter-spacing:-0.1px;color:${HELL}">${esc(absender)}</div>
+        ${wohnort ? `<div style="padding-top:6px;font:500 10px/1 ${MONO};letter-spacing:2.2px;text-transform:uppercase;color:${LEISE}">${esc(wohnort)}</div>` : ''}
+      </td>
+      <td valign="middle" align="right">
+        <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
+          <td valign="middle" align="right" style="padding-right:14px">
+            <div style="font:600 10px/1 ${MONO};letter-spacing:2.2px;text-transform:uppercase;color:${AKZENT}">${TAGE[dat.getDay()]}</div>
+            <div style="padding-top:6px;font:500 10px/1 ${MONO};letter-spacing:2.2px;text-transform:uppercase;color:${LEISE}">${MONATE[dat.getMonth()]} &middot; ${dat.getFullYear()}</div>
+          </td>
+          <td valign="middle" style="border-left:1px solid ${LINIE};padding-left:14px;font:200 36px/1 ${SANS};letter-spacing:-1.2px;color:${HELL}">${zwei(dat.getDate())}</td>
+        </tr></table>
+      </td>
     </tr></table>
   </td></tr>
 
@@ -207,7 +225,7 @@ export function vorlageHtml(d: VorlageDaten): string {
   <!-- Signatur: Tiry-Logo als Lichtschrift am Wasser, darunter die Daten -->
   <tr><td style="padding:18px 0 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:1px solid ${LINIE};font-size:1px;line-height:1px">&nbsp;</td></tr></table></td></tr>
   <tr><td bgcolor="${GRUND}" style="background:${GRUND};font-size:0;line-height:0">
-    <img src="${d.bilder?.logo ?? LOGOBILD}" width="600" height="190" alt="TIRY" style="display:block;width:100%;max-width:600px;height:auto;border:0;color:${HELL};font:300 40px/190px ${SANS}">
+    <img src="${d.bilder?.logo ?? LOGOBILD}" width="600" height="190" alt="Kontakt" style="display:block;width:100%;max-width:600px;height:auto;border:0;color:${HELL};font:300 40px/190px ${SANS}">
   </td></tr>
   <tr><td class="tm-rand" style="padding:4px 32px 34px">${signaturBlock(d)}</td></tr>
 
