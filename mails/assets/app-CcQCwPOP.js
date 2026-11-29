@@ -84,22 +84,24 @@ var e=[`wichtig`,`persoenlich`,`benachrichtigung`,`newsletter`,`werbung`,`muell`
       <div class="tm-flaeche">
         <article class="tm-brief" aria-label="Deine Mail – so kommt sie an">
           <div class="tm-b-kopf">${s}<b>Tiry</b><time>${o(a.getDate())}.${o(a.getMonth()+1)}.${a.getFullYear()}</time></div>
-          <img class="tm-b-held tm-design" src="post/nachtsee.gif" alt="" width="600" height="300">
+          <img class="tm-b-held tm-design" src="post/nachtsee.jpg" alt="" width="600" height="300">
           <div class="tm-b-marke tm-design"><i></i>${i}</div>
           <label class="tm-b-titelfeld"><span class="unsichtbar">Betreff</span><textarea name="betreff" class="tm-b-titel" rows="1" placeholder="Betreff">${r(e.betreff??``)}</textarea></label>
           <label class="tm-b-textfeld"><span class="unsichtbar">Text</span><textarea name="text" class="tm-b-text" placeholder="Schreib einfach los …">${r(e.text??``)}</textarea></label>
           <ul class="tm-anhaenge" id="tm-anh"></ul>
           <div class="tm-b-trenn"></div>
-          <img class="tm-b-logo tm-design" src="post/tiry.gif" alt="TIRY" width="600" height="190">
+          <img class="tm-b-logo tm-design" src="post/tiry.jpg" alt="TIRY" width="600" height="190">
           <div class="tm-b-sig">
-            <div class="tm-b-sigdaten">
-              <input data-sig="name" class="tm-sig-name" placeholder="Vor- und Nachname" aria-label="Name">
-              <input data-sig="strasse" placeholder="Straße und Hausnummer" aria-label="Straße">
-              <span class="tm-sig-ort"><input data-sig="plz" placeholder="PLZ" aria-label="Postleitzahl" inputmode="numeric"><input data-sig="ort" placeholder="Wohnort" aria-label="Wohnort"></span>
-              <label class="tm-sig-mobil"><span>Mobil</span><input data-sig="mobil" placeholder="Handynummer" aria-label="Handynummer" inputmode="tel"></label>
-              <small>Gesendet mit Tiry&#8217;s Mails</small>
+            <input data-sig="name" class="tm-sig-name" placeholder="Vor- und Nachname" aria-label="Name">
+            <div class="tm-sig-linie" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            <div class="tm-sig-spalten">
+              <div class="tm-sig-spalte"><span class="tm-sig-etikett">Anschrift</span>
+                <input data-sig="strasse" placeholder="Straße und Hausnummer" aria-label="Straße">
+                <span class="tm-sig-ort"><input data-sig="plz" placeholder="PLZ" aria-label="Postleitzahl" inputmode="numeric"><input data-sig="ort" placeholder="Wohnort" aria-label="Wohnort"></span></div>
+              <div class="tm-sig-spalte"><span class="tm-sig-etikett">Mobil</span>
+                <span class="tm-sig-tel"><input data-sig="mobil" placeholder="Handynummer" aria-label="Handynummer" inputmode="tel"><b aria-hidden="true">&#8599;</b></span></div>
             </div>
-            ${s}
+            <div class="tm-sig-fuss"><small>Gesendet mit Tiry&#8217;s Mails</small>${s}</div>
           </div>
           <p class="tm-sig-hinweis" id="tm-sig-hinweis">Deine Signatur hängt an jeder Mail. Hier direkt ändern – wird sofort gespeichert.</p>
           <div class="tm-b-spektrum tm-design"><i></i><i></i><i></i><i></i><i></i></div>
