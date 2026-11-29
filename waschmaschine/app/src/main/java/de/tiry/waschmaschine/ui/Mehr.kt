@@ -92,16 +92,17 @@ fun Einstellungen(
                     Schalter("Noch 10 Minuten", e.nochZehn) { aendern(e.copy(nochZehn = it)) }
                 }
 
-                Abschnitt("Doppelte Pop-ups vermeiden", Modifier.padding(top = 24.dp))
-                Gruppe {
-                    if (homeConnect.gefunden) {
+                // Nur zeigen, wenn die Home-Connect-App noch auf dem Handy ist
+                if (homeConnect.gefunden) {
+                    Abschnitt("Doppelte Pop-ups vermeiden", Modifier.padding(top = 24.dp))
+                    Gruppe {
                         Text("Die Home-Connect-App meldet sich zusätzlich. Ihre Meldungen ausschalten – oder die App ganz entfernen, sie wird nicht mehr gebraucht.", style = Schrift.Text.copy(fontSize = 15.sp, lineHeight = 22.sp))
                         Spacer(Modifier.height(14.dp))
                         Haupttaste("Home-Connect-Pop-ups ausschalten", dunkel = true, onClick = homeConnect.popupsAus)
                         Spacer(Modifier.height(8.dp))
                         Nebentaste("Home-Connect-App entfernen", Modifier.fillMaxWidth(), onClick = homeConnect.entfernen)
                         Text("Im nächsten Fenster den Schalter „Benachrichtigungen“ ausschalten. Deine Kopplung bleibt im Konto, diese App arbeitet weiter.", style = Schrift.Klein.copy(fontSize = 13.sp), modifier = Modifier.padding(top = 10.dp))
-                    } else Text("Keine Home-Connect-App auf diesem Handy – es kommen nur die Pop-ups dieser App.", style = Schrift.Text.copy(fontSize = 15.sp, color = Farbe.Nebel))
+                    }
                 }
 
                 Abschnitt("Verbindung", Modifier.padding(top = 24.dp))
