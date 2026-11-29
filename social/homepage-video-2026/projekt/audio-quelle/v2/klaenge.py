@@ -254,3 +254,23 @@ def tick(length=0.12):
     e = int(0.02 * SR)
     y[-e:] *= fade(e, "out")
     return np.stack([y * 0.97, y])
+
+
+# ---------------------------------------------------------------- kleiner Akzent (Whoosh)
+def whoosh(rise=0.55, fall=0.7):
+    """Kurzer Whoosh: Rauschen, Bandpass wandert hoch und wieder runter, Spitze nach `rise` s.
+    Rückgabe: (stereo, index_der_spitze)."""
+    n = int((rise + fall) * SR)
+    t = _t(n)
+    p = int(rise * SR)
+    env = np.where(t < rise, (t / rise) ** 2.2, np.exp(-(t - rise) / (fall * 0.28)))
+    fc = np.where(t < rise, 500 * (6500 / 500) ** (t / rise), 6500 * (900 / 6500) ** np.minimum(1, (t - rise) / fall))
+    l = bp(RNG.standard_normal(n), fc, 1.2)
+    r = bp(RNG.standard_normal(n), fc * 1.05, 1.2)
+    # Bewegung von links nach rechts
+    pos = np.clip((t / (rise + fall)) * 2 - 1, -1, 1) * 0.6
+    a = (pos + 1) * np.pi / 4
+    y = np.stack([l * np.cos(a), r * np.sin(a)]) * env * 1.4
+    e = int(0.03 * SR)
+    y[:, -e:] *= fade(e, "out")
+    return y, p

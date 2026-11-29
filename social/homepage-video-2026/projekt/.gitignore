@@ -5,3 +5,4 @@ aufnahme/*.log
 out/
 aufnahme/live-bestand.json
 render.log
+__pycache__/

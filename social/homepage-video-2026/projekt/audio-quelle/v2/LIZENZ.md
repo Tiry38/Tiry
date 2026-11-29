@@ -13,7 +13,7 @@ mit Python-Skripten in diesem Ordner (numpy, scipy, numba, soundfile). Man kann 
 
 | Datei | Länge | Entstehung | Fremdmaterial |
 |---|---|---|---|
-| `musik.wav` | 64,5 s (62,5 s Musik + 2,0 s Nachhall) | `musik.py`: Komposition + Synthese + Mischung | keins |
+| `musik.wav` | 72,0 s (70 s Musik + 2,0 s Nachhall) | `musik.py`: Komposition + Synthese + Mischung; kleiner Akzent bei 27,5 s = selbst synthetisierter Whoosh (`klaenge.whoosh()`) + leiser Mini-Einschlag | keins |
 | `impact.wav` | 2,5 s | `effekte.py` → `klaenge.impact()`: Sub-Boom (Sinus mit fallender Tonhöhe), Körper, Rausch-Transient, gefiltertes Rauschen, kurzer Akkord-Hit, eigener Hall | keins |
 | `riser.wav` | 2,5 s, endet am Dateiende | `effekte.py` → `klaenge.riser()`: Rauschen mit steigendem Bandpass + aufsteigender Ton aus zwei verstimmten Sägezähnen mit Filter-Sweep | keins |
 | `tick.wav` | 0,12 s | `effekte.py` → `klaenge.tick()`: zwei sehr kurze, gefilterte Rausch-Transienten mit gedämpftem Ton (Mausklick-Gefühl) | keins |
@@ -25,7 +25,7 @@ mit Python-Skripten in diesem Ordner (numpy, scipy, numba, soundfile). Man kann 
   (Rauschen, das je Frequenzband unterschiedlich schnell abklingt, plus frühe Reflexionen), Bus-Kompressor,
   True-Peak-Limiter und Lautheitsmessung nach ITU-R BS.1770.
 - `klaenge.py`: Instrumente: Fläche (5 verstimmte Sägezähne je Ton), Puls-Bass (Sinus-Sub + gefilterter Sägezahn),
-  Pluck-Arpeggio, weiche Lead-Stimme, Kick, Hi-Hat, Clap, Rim. Dazu Einschlag, Riser und Klick.
+  Pluck-Arpeggio, weiche Lead-Stimme, Kick, Hi-Hat, Clap, Rim. Dazu Einschlag, Riser, Whoosh und Klick.
 - `musik.py`: Form, Akkorde, Noten, Mischung und Mastering. Erzeugt `musik.wav`.
 - `effekte.py`: erzeugt `impact.wav`, `riser.wav` und `tick.wav`.
 - `pruefen.py`: Wellenform- und Spektrogramm-Bilder in `pruefung/`, Lücken, Einschlag-Zeiten und Kick-Raster (librosa).
