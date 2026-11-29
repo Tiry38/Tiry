@@ -1,0 +1,6 @@
+{
+  "name": "auftrags-verstaerker",
+  "version": "1.0.0",
+  "description": "Macht aus jedem kurzen Erstell-Auftrag von Tiry vor der Arbeit einen ausführlichen Meister-Auftrag, setzt ihn um und prüft ihn. Hooks: SessionStart + UserPromptSubmit.",
+  "author": { "name": "Tiry" }
+}
