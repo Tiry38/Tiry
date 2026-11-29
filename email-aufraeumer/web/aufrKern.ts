@@ -135,8 +135,11 @@ async function baue(gmail: GmailPort, opt: { hintergrund?: boolean }): Promise<H
     if (pc && laeuft) { dienst.stoppen(); laeuft = false; dienst.log('PC räumt auf – das Handy pausiert.'); }
     else if (!pc && !laeuft) { laeuft = true; void dienst.starten(); }
   };
-  if (opt.hintergrund) { await pruefePc(); setInterval(() => void pruefePc(), 3 * 60_000); }
-  else void dienst.starten(); // auf der Aufräumer-Seite immer bereit (Knöpfe sollen sofort gehen)
+  // Auch auf der Aufräumer-Seite nicht doppelt aufräumen, wenn der PC es schon tut (sonst verbrauchen beide Googles Kontingent).
+  // Die Knöpfe gehen trotzdem sofort – sie brauchen den laufenden Durchgang nicht, nur die Adresse.
+  await pruefePc();
+  if (!laeuft) { try { dienst.email = (await gmail.profil()).email; } catch { /* egal */ } }
+  setInterval(() => void pruefePc(), 60_000);
   return {
     db, dienst, postfach,
     async rufe(name, ...args) { const f = API[name]; if (!f) throw new Error(`Am Handy nicht verfügbar: ${name}`); return f(...args); },

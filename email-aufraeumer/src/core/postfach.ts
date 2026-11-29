@@ -194,7 +194,17 @@ export class Postfach {
     const vorher = [...bekannt.map((m) => structuredClone(m)), ...(fehlt.length ? await this.gmail.holeMetadaten(fehlt) : [])];
     this.letzte = vorher.map((m) => ({ id: m.id, vorher: [...m.labelIds], groesse: m.sizeEstimate ?? 0 }));
     if (a === 'papierkorb') this.platz(vorher.filter((m) => !m.labelIds.includes('TRASH')).reduce((s, m) => s + (m.sizeEstimate ?? 0), 0));
-    await Promise.all(vorher.map(async (m) => {
+    // ab 10 Mails: ein Sammelauftrag statt vieler Einzelaufträge (spart Google-Kontingent und geht schneller)
+    const sammel: Record<string, [string[], string[]]> = { archiv: [[], ['INBOX']], stern: [['STARRED'], []], sternWeg: [[], ['STARRED']], gelesen: [[], ['UNREAD']], ungelesen: [['UNREAD'], []] };
+    const plan = typeof a === 'object' ? [[a.ordner], ['INBOX']] as [string[], string[]] : sammel[a as string];
+    if (vorher.length >= 10 && plan) {
+      await this.gmail.batchModify(vorher.map((m) => m.id), plan[0], plan[1]);
+      for (const m of vorher) { this.cache.delete(m.id); this.volle.delete(m.id); }
+      return;
+    }
+    // sonst einzeln, aber höchstens 4 gleichzeitig
+    let i = 0;
+    await Promise.all(Array.from({ length: Math.min(4, vorher.length) }, async () => { while (i < vorher.length) { const m = vorher[i++];
       if (a === 'papierkorb') await this.gmail.trash(m.id);
       else if (a === 'archiv') await this.gmail.modify(m.id, [], ['INBOX']);
       else if (a === 'posteingang') { if (m.labelIds.includes('TRASH')) await this.gmail.untrash(m.id); await this.gmail.modify(m.id, ['INBOX'], ['SPAM']); }
@@ -204,7 +214,7 @@ export class Postfach {
       else if (a === 'ungelesen') await this.gmail.modify(m.id, ['UNREAD'], []);
       else await this.gmail.modify(m.id, [a.ordner], ['INBOX']);
       this.cache.delete(m.id); this.volle.delete(m.id);
-    }));
+    } }));
   }
 
   /** Letzte Aktion zurücknehmen – Labels exakt wie vorher. */

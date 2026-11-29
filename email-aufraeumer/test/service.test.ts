@@ -223,7 +223,8 @@ describe('Zu prüfen, Lernen und Gmail-Filter', () => {
   it('Papierkorb-Filter: Mails, die Gmail selbst weggeräumt hat, erscheinen im Protokoll und sind rückgängig machbar', async () => {
     const t = aufbau(); await t.dienst.starten(); t.dienst.stoppen(); await scharf(t);
     t.db.speichereEinstellungen({ filterExportFreigegeben: true });
-    await t.dienst.absenderAktion('win@bitprofit.top', 'immer_weg');
+    t.dienst.filterVerzoegerung = 0;
+    await t.dienst.absenderAktion('win@bitprofit.top', 'immer_weg'); await t.dienst.filterFertig();
     t.db.speichereEinstellungen({ aktionen: { ...t.db.einstellungen().aktionen, werbung: ['papierkorb'] } });
     const m = fall('Gmail-Spam Krypto'); m.labelIds = ['TRASH', 'UNREAD']; t.gmail.hinzufuegen(m);
     await t.dienst.tick();
@@ -514,6 +515,7 @@ describe('Einordnen ehrlich', () => {
       headers: { from: `Laden <info@laden${i}.de>`, subject: 'Info', 'authentication-results': 'dkim=pass; spf=pass; dmarc=pass' } } as Mail);
     await t.dienst.tick();
     t.gmail.batchModify = async () => { const e: any = new Error("Quota exceeded for quota metric 'Units per minute per user'"); throw e; };
+    t.gmail.modify = t.gmail.batchModify as any;
     const vorher = (await t.gmail.liste('in:inbox -is:starred')).ids.length;
     const gemeldet: number[] = []; t.dienst.on('einordnen', (s: any) => gemeldet.push(s.erledigt));
     const r = await t.dienst.allesEinordnen();

@@ -1,44 +1,54 @@
 // Gmail direkt aus dem Browser (Handy-App): dieselbe Schnittstelle wie am PC (GmailPort),
 // nur über fetch statt googleapis. Kein Server dazwischen – Mails gehen nur zwischen Handy und Google hin und her.
 import type { GmailPort } from '../src/core/gmail';
-import { zuMail, METADATEN_HEADER, Drossel } from '../src/core/gmail';
+import { zuMail, METADATEN_HEADER, Drossel, HistoryZuAlt, echteAenderung } from '../src/core/gmail';
 import { base64urlZuBytes, zerlegeVoll } from '../src/core/mime';
 import type { Mail } from '../src/core/types';
 
 const API = 'https://gmail.googleapis.com/gmail/v1/users/me';
 
+// EIN Budget für die ganze Handy-App (Mail-Liste und Aufräumer teilen es): 40 Einheiten/s, höchstens 6 Anfragen gleichzeitig.
+// PC (80/s) + Handy (40/s) bleiben so bei rund der Hälfte von Googles Grenze (15.000 je Minute, für beide zusammen).
+const drossel = new Drossel(40, 120);
+let laufend = 0; const schlange: Array<() => void> = [];
+const platz = () => new Promise<void>((r) => { if (laufend < 6) { laufend++; r(); } else schlange.push(() => { laufend++; r(); }); });
+const frei = () => { laufend--; schlange.shift()?.(); };
+
 export class AnmeldungAbgelaufen extends Error { constructor() { super('Anmeldung abgelaufen'); } }
 
 export function erzeugeWebGmail(token: () => string | null): GmailPort {
-  const drossel = new Drossel(60, 150);
   const warte = (ms: number) => new Promise((r) => setTimeout(r, ms));
-
-  // Google erlaubt pro Nutzer und Minute nur eine bestimmte Menge – PC und Handy teilen sie sich.
-  // Darum hält sich das Handy deutlich zurück (60 Einheiten/s) und wartet bei „Quota exceeded“ geduldig.
-  const kostenVon = (pfad: string, m: string) => /\/send/.test(pfad) ? 100 : /batchModify/.test(pfad) ? 50 : /\/history/.test(pfad) ? 2 : /\/labels|\/profile/.test(pfad) && m === 'GET' ? 1 : /\/drafts/.test(pfad) ? (m === 'GET' ? 5 : 15) : 5;
-  // höchstens 6 Anfragen gleichzeitig (Googles Gleichzeitigkeits-Grenze gilt für PC + Handy zusammen)
-  let laufend = 0; const schlange: Array<() => void> = [];
-  const platz = () => new Promise<void>((r) => { if (laufend < 6) { laufend++; r(); } else schlange.push(() => { laufend++; r(); }); });
-  const frei = () => { laufend--; schlange.shift()?.(); };
-  async function rufe(pfad: string, init: RequestInit = {}, basis = API): Promise<any> {
+  const kostenVon = (pfad: string, m: string) => /\/send/.test(pfad) ? 100 : /batchModify/.test(pfad) ? 50 : /\/history/.test(pfad) ? 2 : /\/labels|\/profile/.test(pfad) && m === 'GET' ? 1 : /\/drafts/.test(pfad) ? (m === 'GET' ? 5 : m === 'DELETE' ? 10 : 15) : 5;
+  /** Ein Versuch: Platz nehmen, abschicken, Platz SOFORT wieder freigeben (auch vor dem Warten auf einen neuen Versuch). */
+  async function einmal(pfad: string, init: RequestInit, basis: string): Promise<{ r: Response } | { warten: number }> {
     await drossel.nimm(kostenVon(pfad, (init.method ?? 'GET').toUpperCase()));
     await platz();
-    try { return await rufeRoh(pfad, init, basis); } finally { frei(); }
-  }
-  async function rufeRoh(pfad: string, init: RequestInit, basis: string): Promise<any> {
-    for (let i = 0; ; i++) {
+    try {
       const t = token();
       if (!t) throw new AnmeldungAbgelaufen();
       const r = await fetch(basis + pfad, { ...init, headers: { Authorization: `Bearer ${t}`, ...(init.body && typeof init.body === 'string' && !(init.headers as any)?.['Content-Type'] ? { 'Content-Type': 'application/json' } : {}), ...(init.headers ?? {}) } });
       if (r.status === 401) throw new AnmeldungAbgelaufen();
-      if ((r.status === 429 || r.status >= 500 || r.status === 403) && i < 7) {
+      if (r.status === 429 || r.status >= 500 || r.status === 403) {
         const text = r.status !== 500 ? await r.clone().text() : '';
         if (r.status !== 403 || /rateLimit|quota/i.test(text)) {
           const nach = Number(r.headers.get('retry-after')) * 1000;
-          await warte(Math.max(Number.isFinite(nach) ? nach : 0, Math.min(64_000, 1000 * 2 ** i)) + Math.random() * 500);
-          continue;
+          return { warten: Number.isFinite(nach) && nach > 0 ? nach : 0 };
         }
       }
+      return { r };
+    } finally { frei(); }
+  }
+  async function rufe(pfad: string, init: RequestInit = {}, basis = API): Promise<any> {
+    for (let i = 0; ; i++) {
+      const e = await einmal(pfad, init, basis);
+      if ('warten' in e) {
+        if (i >= 7) throw Object.assign(new Error('Google bremst gerade (Anfrage-Grenze) – gleich nochmal versuchen.'), { code: 429 });
+        const ms = Math.max(e.warten, Math.min(64_000, 1000 * 2 ** i)) + Math.random() * 500;
+        drossel.pause(Math.max(ms, 15_000)); // alle Handy-Anfragen warten gemeinsam
+        await warte(ms);
+        continue;
+      }
+      const r = e.r;
       if (!r.ok) {
         let grund = `${r.status}`;
         try { const j = await r.json(); grund = j?.error?.message ?? grund; } catch { /* egal */ }
@@ -71,10 +81,12 @@ export function erzeugeWebGmail(token: () => string | null): GmailPort {
       return roh.filter(Boolean).map(zuMail) as Mail[];
     },
     async history(start, pageToken) {
-      const r = await rufe(`/history?startHistoryId=${start}${pageToken ? `&pageToken=${pageToken}` : ''}`);
+      let r: any;
+      try { r = await rufe(`/history?startHistoryId=${start}${pageToken ? `&pageToken=${pageToken}` : ''}`); }
+      catch (e: any) { if (e?.code === 404) throw new HistoryZuAlt(); throw e; } // zu alter Stand → Dienst setzt neu auf (sonst Fehler alle 5 s)
       const neu = new Set<string>();
       for (const h of r.history ?? []) for (const x of h.messagesAdded ?? []) neu.add(x.message.id);
-      return { neueIds: [...neu], historyId: String(r.historyId), nextPageToken: r.nextPageToken, geaendert: (r.history ?? []).length > 0 };
+      return { neueIds: [...neu], historyId: String(r.historyId), nextPageToken: r.nextPageToken, geaendert: echteAenderung(r.history ?? []) };
     },
     async modify(id, add, remove) { await rufe(`/messages/${id}/modify`, { method: 'POST', body: JSON.stringify({ addLabelIds: add, removeLabelIds: remove }) }); },
     async batchModify(ids, add, remove) { await rufe('/messages/batchModify', { method: 'POST', body: JSON.stringify({ ids, addLabelIds: add, removeLabelIds: remove }) }); },

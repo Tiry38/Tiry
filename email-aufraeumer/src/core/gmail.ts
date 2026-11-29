@@ -59,7 +59,7 @@ export const METADATEN_HEADER = [
 export const QUOTE: Record<string, number> = {
   getProfile: 1, 'messages.list': 5, 'messages.get': 5, 'history.list': 2, 'messages.modify': 5, 'messages.batchModify': 50,
   'messages.trash': 5, 'messages.untrash': 5, 'labels.list': 1, 'labels.create': 5, 'filters.list': 1, 'filters.create': 5,
-  'filters.delete': 5, 'drafts.create': 10, 'drafts.update': 15, 'drafts.list': 5, 'drafts.get': 5, 'messages.send': 100, 'messages.attachments.get': 5, 'labels.get': 1, 'labels.delete': 5,
+  'filters.delete': 5, 'drafts.create': 10, 'drafts.update': 15, 'drafts.list': 5, 'drafts.get': 5, 'messages.send': 100, 'messages.attachments.get': 5, 'labels.get': 1, 'labels.delete': 5, 'drafts.delete': 10,
 };
 
 export function wiederholbar(err: any): boolean {
@@ -128,9 +128,13 @@ export class Drossel {
     this.stand = t;
   }
   private kette: Promise<void> = Promise.resolve();
+  private gesperrtBis = 0;
+  /** Google hat abgelehnt: ALLE Anfragen warten gemeinsam (sonst feuern die anderen weiter und das Minutenfenster bleibt überzogen). */
+  pause(ms: number) { this.gesperrtBis = Math.max(this.gesperrtBis, this.jetzt() + ms); this.vorrat = Math.min(this.vorrat, 0); }
   /** Wartet, bis `einheiten` verfügbar sind (Aufrufe werden der Reihe nach bedient). */
   nimm(einheiten: number): Promise<void> {
     const schritt = this.kette.then(async () => {
+      while (this.jetzt() < this.gesperrtBis) await this.warte(this.gesperrtBis - this.jetzt());
       this.auffuellen();
       while (this.vorrat < einheiten) {
         await this.warte(Math.ceil(((einheiten - this.vorrat) / this.proSekunde) * 1000));
@@ -143,6 +147,16 @@ export class Drossel {
   }
 }
 
+/**
+ * Hat sich im Postfach wirklich etwas geändert? Entwürfe zählen nicht – der Abgleich PC ⇄ Handy legt
+ * ständig Stand-Entwürfe ab; sonst würde jedes Gerät bei jedem Abgleich die ganze Liste neu laden (Echo).
+ */
+export function echteAenderung(history: any[]): boolean {
+  const echt = (x: any) => !!x?.message && !(x.message.labelIds ?? []).includes('DRAFT');
+  return history.some((h) => [...(h.messagesAdded ?? []), ...(h.labelsAdded ?? []), ...(h.labelsRemoved ?? [])].some(echt)
+    || (h.messagesDeleted ?? []).some((x: any) => x?.message?.labelIds && echt(x)));
+}
+
 /** Echte Umsetzung über das offizielle googleapis-Paket. */
 export function erzeugeGoogleGmail(auth: any, zaehle: (methode: string, einheiten: number) => void, log?: (s: string) => void): GmailPort {
   // Lazy-Import, damit Tests ohne googleapis-Initialisierung laufen.
@@ -152,7 +166,8 @@ export function erzeugeGoogleGmail(auth: any, zaehle: (methode: string, einheite
   const me = 'me';
   // Google zählt je Minute (15.000 Einheiten für PC + Handy zusammen). 120/s = 7.200 je Minute: bleibt sicher darunter,
   // auch wenn das Handy gleichzeitig arbeitet. Höher drehen hat am 29.11. das Limit gerissen – dann ging auch am Handy nichts mehr.
-  const drossel = new Drossel(120, 240);
+  // PC 80/s (4.800/min) + Handy 40/s (2.400/min) = ~50 % von Googles 15.000/min – genug Luft auch bei Spitzen
+  const drossel = new Drossel(80, 240);
   // Google begrenzt auch, wie viele Anfragen GLEICHZEITIG laufen dürfen (je Nutzer). Höchstens 8 auf einmal –
   // sonst lehnt Google ab („Too many concurrent requests“) und alles hängt im Wiederholen.
   let laufend = 0; const warteschlange: Array<() => void> = [];
@@ -163,7 +178,9 @@ export function erzeugeGoogleGmail(auth: any, zaehle: (methode: string, einheite
       const e = QUOTE[methode] ?? 5;
       await drossel.nimm(e);
       await platz();
-      try { zaehle(methode, e); return await fn(); } finally { frei(); }
+      try { zaehle(methode, e); return await fn(); }
+      catch (err) { if (wiederholbar(err)) drossel.pause(Math.max(retryAfterMs(err) ?? 0, 20_000)); throw err; }
+      finally { frei(); }
     }, { log });
 
   async function parallel<T, R>(items: T[], n: number, f: (t: T) => Promise<R>): Promise<R[]> {
@@ -203,7 +220,7 @@ export function erzeugeGoogleGmail(auth: any, zaehle: (methode: string, einheite
         const r = await ruf('history.list', () => gmail.users.history.list({ userId: me, startHistoryId, pageToken, maxResults: 500 }));
         const ids: string[] = [];
         for (const h of r.data.history ?? []) for (const a of h.messagesAdded ?? []) if (a.message?.id) ids.push(a.message.id);
-        return { neueIds: [...new Set(ids)], historyId: String(r.data.historyId ?? startHistoryId), nextPageToken: r.data.nextPageToken ?? undefined, geaendert: (r.data.history ?? []).length > 0 };
+        return { neueIds: [...new Set(ids)], historyId: String(r.data.historyId ?? startHistoryId), nextPageToken: r.data.nextPageToken ?? undefined, geaendert: echteAenderung(r.data.history ?? []) };
       } catch (err: any) {
         if (err?.code === 404 || err?.status === 404) throw new HistoryZuAlt();
         throw err;

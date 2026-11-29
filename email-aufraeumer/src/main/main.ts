@@ -328,17 +328,17 @@ const API: Record<string, Fn> = {
   async pfOrdnerMehrLoeschen(ids) {
     const liste = ids as string[];
     const geloescht: Array<{ name: string; ids: string[]; bytes: number }> = [];
-    let fertig = 0, papierkorb = 0, bytes = 0;
+    let fertig = 0, papierkorb = 0, bytes = 0, fehler = 0; let grund = '';
     for (const id of liste) {
       let r: Awaited<ReturnType<Postfach['ordnerLoeschen']>>;
       try { r = await postfach!.ordnerLoeschen(id, (erledigt, gesamt) => sende('ordnerLoeschen', { erledigt, gesamt, ordner: fertig + 1, ordnerGesamt: liste.length, name: '' })); }
-      catch (e) { log(`Ordner ${id} übersprungen: ${(e as Error).message}`); fertig++; continue; } // ein Ordner darf den Rest nicht stoppen
+      catch (e) { grund = (e as Error).message; log(`Ordner ${id} übersprungen: ${grund}`); fehler++; continue; } // ein Ordner darf den Rest nicht stoppen – zählt aber NICHT als gelöscht
       geloescht.push({ name: r.name, ids: r.papierkorb, bytes: r.bytes ?? 0 });
       dienst?.ordnerVergessen(r.name);
       papierkorb += r.papierkorb.length; bytes += r.bytes ?? 0; fertig++;
       db.set('ordnerGeloeschtListe', geloescht); db.set('ordnerGeloescht', null);
     }
-    return { ordner: fertig, papierkorb, bytes };
+    return { ordner: fertig, papierkorb, bytes, fehler, grund };
   },
   async pfAnhangSpeichern(mailId, anhang) {
     const r = await dialog.showSaveDialog(fenster!, { defaultPath: path.join(app.getPath('downloads'), anhang.name) });

@@ -52,6 +52,16 @@ export class PostfachUI {
   private offen: string | null = null;
   private laedt = false;
   private zaehlTimer: any;
+  private fernListe = 0;
+
+  /** Rückgängig für die letzte Postfach-Aktion – sagt ehrlich, ob etwas zurückkam. */
+  private zurueckHolen = async () => {
+    try {
+      const n = await this.api.rufe('pfRueckgaengig');
+      this.melde(n === 0 ? 'Nichts zum Zurückholen.' : 'Zurückgeholt.');
+    } catch (e) { this.melde(`Zurückholen hat nicht geklappt: ${(e as Error).message}`); }
+    void this.laden(); void this.ordnerLaden();
+  };
 
   constructor(private wurzel: HTMLElement, private api: Api, private melde: (t: string, rueck?: () => void) => void,
     private aufraeumer: () => { probe: boolean; weg: number; pruefen: number } = () => ({ probe: true, weg: 0, pruefen: 0 }), private gehe: (ansicht: string) => void = () => {}) {}
@@ -305,16 +315,17 @@ export class PostfachUI {
     if (t === 'zurueck') { $('.pf', this.wurzel).dataset.offen = 'nein'; return; }
     if (t === 'bilder') { ($('#pf-inhalt', this.wurzel) as HTMLIFrameElement).src = `${m.anzeigeUrl}?bilder=1&sperre=${m.kategorie === 'phishing' ? 1 : 0}`; $('#pf-bilder', this.wurzel).remove(); return; }
     if (t === 'antworten' || t === 'allen' || t === 'weiter') {
-      const v = await this.api.rufe('pfVorlage', m.id, t);
-      return this.schreiben(v);
+      try { return this.schreiben(await this.api.rufe('pfVorlage', m.id, t)); }
+      catch (e) { this.melde(`Konnte das Schreibfenster nicht öffnen: ${(e as Error).message}`); return; }
     }
     if (t === 'verschieben') return this.verschieben(ids);
     const text = ({ archiv: 'Ins Archiv verschoben.', papierkorb: 'In den Papierkorb gelegt.', stern: 'Stern gesetzt.', sternWeg: 'Stern entfernt.', ungelesen: 'Als ungelesen markiert.', posteingang: 'Zurück im Posteingang.' } as any)[t];
     const weg = ['archiv', 'papierkorb', 'posteingang'].includes(t);
     if (weg) this.weg(m.id, t === 'papierkorb' ? 'zerfall' : this.ordnerKnopf(t === 'archiv' ? 'ALLE' : 'INBOX')); // sofort – Gmail bekommt es im Hintergrund
-    this.melde(text, async () => { await this.api.rufe('pfRueckgaengig'); this.melde('Zurückgeholt.'); void this.laden(); });
+    this.melde(text);
     try {
       await this.api.rufe('pfAktion', ids, t);
+      this.melde(text, this.zurueckHolen); // Rückgängig erst, wenn Gmail es wirklich gemacht hat
       if (!weg) void this.laden();
     } catch (e) { this.melde(`Hat nicht geklappt: ${(e as Error).message}`); void this.laden(); }
   }
@@ -428,21 +439,33 @@ export class PostfachUI {
       balken.innerHTML = `<p><b>Live ${geraet}:</b> ordnet ein … <b>${d.erledigt.toLocaleString('de-DE')}</b> von ${d.gesamt.toLocaleString('de-DE')}</p><div class="fortschritt"><i></i></div>`;
       balken.querySelector<HTMLElement>('i')!.style.width = `${Math.max(3, Math.round((d.erledigt / Math.max(1, d.gesamt)) * 100))}%`;
     } else balken.hidden = true;
-    this.listen.clear(); void this.laden(); if (d.phase === 'fertig') void this.ordnerLaden();
+    // Liste nur nachziehen, wenn sie zu sehen ist – und höchstens alle 1500 Mails bzw. am Ende
+    const laeuft = d.phase === 'laeuft' || d.phase === 'zaehlt';
+    const erledigt = Number(d.erledigt) || 0;
+    if (erledigt < this.fernListe) this.fernListe = 0;
+    if (laeuft && erledigt - this.fernListe < 1500) return;
+    this.fernListe = laeuft ? erledigt : 0;
+    this.listen.clear();
+    if (this.wurzel.closest('[hidden]') || document.hidden) return;
+    void this.laden(); if (d.phase === 'fertig') void this.ordnerLaden();
   }
 
   /** Alle Mails im aktuellen Ordner als gelesen markieren – mit Rückgängig. */
   private async alleGelesen() {
     const o = this.ordner.find((x) => x.id === this.aktiv);
     const k = $<HTMLButtonElement>('#pf-gelesen', this.wurzel); k.disabled = true;
-    // sofort sichtbar
+    // sofort sichtbar – bei einem Fehler wird es wieder zurückgedreht
+    const warUngelesen = this.zeilen.filter((z) => z.ungelesen);
     for (const z of this.zeilen) z.ungelesen = false;
     this.wurzel.querySelectorAll('.pf-zeile.neu').forEach((e) => e.classList.remove('neu'));
     if (o) { o.ungelesen = 0; this.wurzel.querySelector(`button[data-ordner="${CSS.escape(o.id)}"] b`)?.remove(); }
     try {
       const n = await this.api.rufe('pfAlleGelesen', this.aktiv);
       this.melde(n ? `${n.toLocaleString('de-DE')} Mails als gelesen markiert.` : 'Hier war schon alles gelesen.', n ? async () => { await this.api.rufe('pfAlleGelesenZurueck'); this.listen.clear(); void this.laden(); void this.ordnerLaden(); this.melde('Wieder ungelesen.'); } : undefined);
-    } catch (e) { this.melde((e as Error).message); }
+    } catch (e) {
+      for (const z of warUngelesen) z.ungelesen = true;
+      this.listeZeichnen(); this.melde(`Hat nicht geklappt: ${(e as Error).message}`); void this.laden();
+    }
     finally { k.disabled = false; this.listen.clear(); void this.ordnerLaden(); }
   }
 
@@ -476,11 +499,17 @@ export class PostfachUI {
     const d = $<HTMLDialogElement>('#dialog');
     d.innerHTML = '<h2 id="dialog-titel">Ordner löschen?</h2><p>Ich zähle die Mails …</p>';
     if (!d.open) d.showModal();
+    // Esc während des Zählens bricht ab
+    let abgebrochen = false; const abbruch = () => { abgebrochen = true; };
+    d.addEventListener('cancel', abbruch, { once: true });
     let summe = 0, stern = 0; const namen: string[] = [];
     for (const id of ids) {
+      if (abgebrochen) break;
       try { const i = await this.api.rufe('pfOrdnerInhalt', id); summe += Math.max(0, i.gesamt - i.stern); stern += i.stern; namen.push(i.name); }
       catch { namen.push(this.ordner.find((o) => o.id === id)?.name ?? id); } // Zählen klappt nicht – Löschen versucht es trotzdem
     }
+    d.removeEventListener('cancel', abbruch);
+    if (abgebrochen) { if (d.open) d.close(); return; }
     d.innerHTML = `<h2 id="dialog-titel">${ids.length} Ordner löschen?</h2>
       <p class="pf-namen">${namen.map((n) => `<span>${h(n)}</span>`).join('')}</p>
       <p><b>${summe.toLocaleString('de-DE')} Mails</b> kommen in den <b>Papierkorb</b> und die Ordner verschwinden. Gmail löscht den Papierkorb erst nach 30 Tagen – bis dahin holst du alles mit einem Klick zurück.${stern ? ` <b>${stern} Mails mit Stern</b> bleiben erhalten.` : ''}</p>
@@ -500,7 +529,7 @@ export class PostfachUI {
       const r = await this.api.rufe('pfOrdnerMehrLoeschen', ids);
       d.close();
       const mb = r.bytes ? ` · ${r.bytes >= 1e9 ? `${(r.bytes / 1e9).toLocaleString('de-DE', { maximumFractionDigits: 1 })} GB` : `${Math.max(1, Math.round(r.bytes / 1e6)).toLocaleString('de-DE')} MB`} frei` : '';
-      this.melde(`${r.ordner} Ordner gelöscht – ${r.papierkorb.toLocaleString('de-DE')} Mails im Papierkorb${mb}.`, async () => {
+      this.melde(`${r.ordner} Ordner gelöscht – ${r.papierkorb.toLocaleString('de-DE')} Mails im Papierkorb${mb}.${r.fehler ? ` ${r.fehler} Ordner gingen NICHT (${/quota|rate/i.test(r.grund ?? '') ? 'Google bremst' : r.grund}) – sie sind noch da.` : ''}`, async () => {
         const n = await this.api.rufe('pfOrdnerZurueck'); this.melde(`${n.toLocaleString('de-DE')} Mails und die Ordner sind zurück.`); void this.ordnerLaden();
       });
       ids.forEach((oid, n) => setTimeout(() => zerbrechen(this.ordnerKnopf(oid)?.closest<HTMLElement>('li')), n * 70));
@@ -508,6 +537,7 @@ export class PostfachUI {
       this.gewaehlt.clear(); this.wahlModus = false;
       void this.ordnerLaden();
     } catch (e) { d.close(); this.melde((e as Error).message); void this.ordnerLaden(); }
+    finally { (window as any).__ordnerLoeschen = null; }
   }
 
   /** Ordner samt Inhalt löschen – mit klarer Rückfrage, Fortschritt und Rückgängig. */
@@ -516,7 +546,12 @@ export class PostfachUI {
     d.innerHTML = '<h2 id="dialog-titel">Ordner löschen?</h2><p>Ich zähle die Mails …</p>';
     if (!d.open) d.showModal();
     let info: { name: string; gesamt: number; stern: number };
-    try { info = await this.api.rufe('pfOrdnerInhalt', id); } catch (e) { d.close(); this.melde((e as Error).message); return; }
+    // Esc während des Zählens bricht ab
+    let abgebrochen = false; const abbruch = () => { abgebrochen = true; };
+    d.addEventListener('cancel', abbruch, { once: true });
+    try { info = await this.api.rufe('pfOrdnerInhalt', id); } catch (e) { d.removeEventListener('cancel', abbruch); if (d.open) d.close(); if (!abgebrochen) this.melde((e as Error).message); return; }
+    d.removeEventListener('cancel', abbruch);
+    if (abgebrochen) { if (d.open) d.close(); return; }
     const weg = Math.max(0, info.gesamt - info.stern);
     d.innerHTML = `<h2 id="dialog-titel">Ordner „${h(info.name)}“ löschen?</h2>
       <p><b>${weg.toLocaleString('de-DE')} ${weg === 1 ? 'Mail' : 'Mails'}</b> ${weg === 1 ? 'kommt' : 'kommen'} in den <b>Papierkorb</b> und der Ordner verschwindet. Gmail löscht den Papierkorb erst nach 30 Tagen – bis dahin holst du alles mit einem Klick zurück.${info.stern ? ` <b>${info.stern} ${info.stern === 1 ? 'Mail' : 'Mails'} mit Stern</b> ${info.stern === 1 ? 'bleibt' : 'bleiben'} erhalten.` : ''}</p>
@@ -543,13 +578,14 @@ export class PostfachUI {
       if (this.aktiv === id) this.ordnerWaehlen('INBOX');
       setTimeout(() => void this.ordnerLaden(), 120);
     } catch (e) { d.close(); this.melde((e as Error).message); }
+    finally { (window as any).__ordnerLoeschen = null; }
   }
 
   /** Papierkorb-Knopf direkt in der Liste. */
   private async wegwerfen(id: string) {
     this.weg(id, 'zerfall');
-    this.melde('In den Papierkorb gelegt.', async () => { await this.api.rufe('pfRueckgaengig'); this.melde('Zurückgeholt.'); void this.laden(); });
-    try { await this.api.rufe('pfAktion', [id], 'papierkorb'); void this.ordnerLaden(); }
+    this.melde('In den Papierkorb gelegt.');
+    try { await this.api.rufe('pfAktion', [id], 'papierkorb'); this.melde('In den Papierkorb gelegt.', this.zurueckHolen); void this.ordnerLaden(); }
     catch (e) { this.melde(`Hat nicht geklappt: ${(e as Error).message}`); void this.laden(); }
   }
 
@@ -558,8 +594,9 @@ export class PostfachUI {
     const name = this.ordner.find((o) => o.id === ziel)?.name ?? 'Ordner';
     const aktion: any = ziel === 'TRASH' ? 'papierkorb' : ziel === 'INBOX' ? 'posteingang' : ziel === 'ALLE' ? 'archiv' : ziel === 'STARRED' ? 'stern' : { ordner: ziel };
     if (ziel !== 'STARRED') this.weg(id, this.ordnerKnopf(ziel));
-    this.melde(ziel === 'STARRED' ? 'Stern gesetzt.' : `Verschoben nach „${name}“.`, async () => { await this.api.rufe('pfRueckgaengig'); this.melde('Zurückgeholt.'); void this.laden(); });
-    try { await this.api.rufe('pfAktion', [id], aktion); if (ziel === 'STARRED') void this.laden(); void this.ordnerLaden(); }
+    const text = ziel === 'STARRED' ? 'Stern gesetzt.' : `Verschoben nach „${name}“.`;
+    this.melde(text);
+    try { await this.api.rufe('pfAktion', [id], aktion); this.melde(text, this.zurueckHolen); if (ziel === 'STARRED') void this.laden(); void this.ordnerLaden(); }
     catch (e) { this.melde(`Hat nicht geklappt: ${(e as Error).message}`); void this.laden(); }
   }
 
@@ -590,8 +627,9 @@ export class PostfachUI {
     const fertig = async (ziel: string) => {
       d.close();
       ids.forEach((i) => this.weg(i, this.ordnerKnopf(ziel)));
-      await this.api.rufe('pfAktion', ids, { ordner: ziel });
-      this.melde(`Verschoben nach „${this.ordner.find((o) => o.id === ziel)?.name ?? 'neuer Ordner'}“.`, async () => { await this.api.rufe('pfRueckgaengig'); void this.laden(); });
+      try { await this.api.rufe('pfAktion', ids, { ordner: ziel }); }
+      catch (e) { this.melde(`Hat nicht geklappt: ${(e as Error).message}`); void this.laden(); return; }
+      this.melde(`Verschoben nach „${this.ordner.find((o) => o.id === ziel)?.name ?? 'neuer Ordner'}“.`, this.zurueckHolen);
     };
     d.querySelectorAll<HTMLButtonElement>('[data-ziel]').forEach((b) => b.addEventListener('click', () => void fertig(b.dataset.ziel!)));
     d.querySelector('[data-schliessen]')!.addEventListener('click', () => d.close());
@@ -622,7 +660,11 @@ export class PostfachUI {
           <div class="zeile" data-stil="margin-top:18px"><button class="knopf ${st.ok ? 'voll' : ''}" data-a="${st.ok ? 'weiter' : 'abbrechen'}">${st.ok ? 'Jetzt senden' : 'Abbrechen'}</button></div>`;
         const a = (n: string) => d.querySelector<HTMLButtonElement>(`[data-a="${n}"]`);
         a('link')?.addEventListener('click', () => { window.open('https://console.cloud.google.com/apis/library/drive.googleapis.com', '_blank'); });
-        a('pruefen')?.addEventListener('click', async () => { const t = await this.api.rufe('driveTest'); zeichnen(t.ok ? t : { ...t, schritt: t.schritt === 1 ? 1 : 2, grund: t.schritt === 2 ? '' : t.grund }); });
+        a('pruefen')?.addEventListener('click', async () => {
+          let t: any;
+          try { t = await this.api.rufe('driveTest'); } catch (e) { zeichnen({ ...st, grund: `Prüfen hat nicht geklappt: ${(e as Error).message}` }); return; }
+          zeichnen(t.ok ? t : { ...t, schritt: t.schritt === 1 ? 1 : 2, grund: t.schritt === 2 ? '' : t.grund });
+        });
         a('login')?.addEventListener('click', async () => {
           try { await this.api.rufe('anmelden'); zeichnen(await this.api.rufe('driveTest')); } catch (e) { zeichnen({ schritt: 2, grund: (e as Error).message }); }
         });
@@ -748,7 +790,8 @@ export class PostfachUI {
 
     // ---------------- Entwurf: automatisch in Gmail speichern ----------------
     let entwurfId: string | null = v.entwurfId ?? null;
-    let gesendet = false, geaendert = false, et: any;
+    let gesendet = false, sendet = false, geaendert = false, et: any;
+    let entwurfLauf: Promise<void> | null = null; // gerade laufendes Speichern – beim Senden abwarten
     const entwurfInfo = el.querySelector('#tm-entwurf')!;
     const felderJetzt = () => {
       const liste = (s: string) => s.split(/[,;]/).map((x) => x.trim()).filter(Boolean);
@@ -757,13 +800,18 @@ export class PostfachUI {
     const hatInhalt = () => { const f = felderJetzt(); return !!(f.an.length || f.cc.length || f.betreff.trim() || f.text.trim()); };
     const entwurfSpeichern = async () => {
       clearTimeout(et);
-      if (gesendet || !hatInhalt()) return;
+      while (entwurfLauf) await entwurfLauf; // nie zwei gleichzeitig – sonst entstehen zwei Entwürfe
+      if (gesendet || sendet || !hatInhalt()) return;
       entwurfInfo.textContent = 'Entwurf wird gespeichert …';
-      try {
-        entwurfId = await this.api.rufe('pfEntwurf', { ...felderJetzt(), entwurfId });
-        geaendert = false;
-        const z = new Date(); entwurfInfo.textContent = `Entwurf gespeichert · ${String(z.getHours()).padStart(2, '0')}:${String(z.getMinutes()).padStart(2, '0')}`;
-      } catch { entwurfInfo.textContent = 'Entwurf konnte gerade nicht gespeichert werden'; }
+      const lauf = (async () => {
+        try {
+          entwurfId = await this.api.rufe('pfEntwurf', { ...felderJetzt(), entwurfId });
+          geaendert = false;
+          const z = new Date(); entwurfInfo.textContent = `Entwurf gespeichert · ${String(z.getHours()).padStart(2, '0')}:${String(z.getMinutes()).padStart(2, '0')}`;
+        } catch { entwurfInfo.textContent = 'Entwurf konnte gerade nicht gespeichert werden'; }
+      })();
+      entwurfLauf = lauf;
+      try { await lauf; } finally { if (entwurfLauf === lauf) entwurfLauf = null; }
     };
     for (const n of ['an', 'cc', 'betreff', 'text']) feld(n).addEventListener('input', () => { geaendert = true; clearTimeout(et); et = setTimeout(() => void entwurfSpeichern(), 2500); });
     if (entwurfId) entwurfInfo.textContent = 'Entwurf geöffnet';
@@ -815,12 +863,17 @@ export class PostfachUI {
     });
     el.querySelector('[data-senden]')!.addEventListener('click', async (ev) => {
       const b = ev.currentTarget as HTMLButtonElement;
+      clearTimeout(et); // kein Entwurf-Speichern mehr nebenher
       // Große Dateien brauchen Google Drive – fehlt das, führt ein Assistent Schritt für Schritt durch die Einrichtung
       if (anhaenge.some((a) => a.gross)) {
-        const t = await this.api.rufe('driveTest');
+        let t: any;
+        try { t = await this.api.rufe('driveTest'); } catch (e) { this.melde(`Konnte Google Drive nicht prüfen: ${(e as Error).message}`); return; }
         if (!t.ok && !(await this.driveAssistent(t))) return;
       }
       b.disabled = true; status.textContent = 'Wird gesendet …';
+      // laufendes Entwurf-Speichern abwarten, damit die Entwurfs-ID mitgeht und kein verwaister Entwurf bleibt
+      sendet = true; clearTimeout(et);
+      while (entwurfLauf) await entwurfLauf;
       const liste = (s: string) => s.split(/[,;]/).map((x) => x.trim()).filter(Boolean);
       try {
         const r = await this.api.rufe('pfSenden', { an: liste(feld('an').value), cc: liste(feld('cc').value), betreff: feld('betreff').value, text: text.value,
@@ -829,7 +882,7 @@ export class PostfachUI {
         schliessen();
         this.melde(r.links ? `Gesendet – ${r.links} große ${r.links === 1 ? 'Datei' : 'Dateien'} als Download-Link.` : 'Gesendet.');
         if (this.aktiv === 'SENT') void this.laden();
-      } catch (e) { this.melde((e as Error).message); b.disabled = false; status.textContent = ''; }
+      } catch (e) { sendet = false; this.melde((e as Error).message); b.disabled = false; status.textContent = ''; }
     });
   }
 }

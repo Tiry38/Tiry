@@ -447,21 +447,21 @@ export class Aufraeumer extends Ereignisse {
   }
 
   /** „Alle wie vorgeschlagen“: für jeden Absender den Vorschlag übernehmen (Werbung/Newsletter/… → weg, sonst behalten). */
-  async alleWieVorgeschlagen(): Promise<{ absender: number; weg: number; behalten: number; mails: number }> {
+  async alleWieVorgeschlagen(): Promise<{ absender: number; weg: number; behalten: number; mails: number; fehler: number }> {
     const gruppen = new Map<string, ReturnType<Speicher['zuPruefen']>>();
     for (const p of this.db.zuPruefen()) { if (!gruppen.has(p.absender)) gruppen.set(p.absender, []); gruppen.get(p.absender)!.push(p); }
-    let weg = 0, behalten = 0, mails = 0;
+    let weg = 0, behalten = 0, mails = 0, fehler = 0;
     this.massenlauf = true;
     try {
       for (const [, g] of gruppen) {
         const wahl = MUELL.includes(g[0].kategorie) ? 'weg' : 'behalten';
         try { const r = await this.entscheide(g[0].mailId, wahl, { ohneFilter: true }); mails += r.anzahl; if (wahl === 'weg') weg++; else behalten++; }
-        catch (e) { this.log(`Vorschlag für ${g[0].absender}: ${(e as Error).message}`); }
+        catch (e) { fehler++; this.log(`Vorschlag für ${g[0].absender}: ${(e as Error).message}`); }
       }
     } finally { this.massenlauf = false; }
     this.filterBald();
     this.emit('postfach', { neu: 0 });
-    return { absender: gruppen.size, weg, behalten, mails };
+    return { absender: weg + behalten, weg, behalten, mails, fehler };
   }
 
   // ---------------- Absender-Aktionen ----------------
@@ -477,7 +477,8 @@ export class Aufraeumer extends Ereignisse {
       const info = this.db.topAbsender(100000).find((a) => a.adresse === adresse);
       const kat = (info?.kategorie && MUELL.includes(info.kategorie as Kategorie) ? info.kategorie : 'werbung') as Kategorie;
       this.db.regelMerken('schwarz', 'adresse', adresse, kat, this.jetzt());
-      await this.filterExport();
+      this.filterBald(); // Gmail-Filter im Hintergrund – die Regel gilt sofort, auch wenn Google gerade bremst
+      let problem = '';
       // auch die Mails dieses Absenders, die schon im Posteingang liegen, gleich wegräumen (nie endgültig: Archiv bzw. Papierkorb)
       let weg = 0;
       try {
@@ -497,8 +498,8 @@ export class Aufraeumer extends Ereignisse {
           weg = ids.length;
           this.emit('postfach', { neu: 0 });
         }
-      } catch (e) { this.log(`Vorhandene Mails von ${adresse}: ${(e as Error).message}`); }
-      return `${adresse} steht auf „Immer weg“ – künftig ${KATEGORIE_NAME[kat]}.${weg ? ` ${weg} vorhandene ${weg === 1 ? 'Mail' : 'Mails'} gleich weggeräumt.` : ''}`;
+      } catch (e) { problem = (e as Error).message; this.log(`Vorhandene Mails von ${adresse}: ${problem}`); }
+      return `${adresse} steht auf „Immer weg“ – künftig ${KATEGORIE_NAME[kat]}.${weg ? ` ${weg} vorhandene ${weg === 1 ? 'Mail' : 'Mails'} gleich weggeräumt.` : ''}${problem ? ` Die schon vorhandenen Mails konnte ich gerade nicht wegräumen (${/quota|rate/i.test(problem) ? 'Google bremst' : problem}) – das holt der nächste Durchlauf nach.` : ''}`;
     }
     // abmelden
     const info = this.db.topAbsender(100000).find((a) => a.adresse === adresse);
@@ -657,7 +658,7 @@ export class Aufraeumer extends Ereignisse {
           const k = katVon(m.id);
           if (k === 'werbung' || k === 'newsletter') neu++;
         }
-        await new Promise((r) => setTimeout(r, 400)); // Luft für Oberfläche und Gmail
+        await new Promise((r) => setTimeout(r, 15_000)); // Schneckentempo (~35 Einheiten/s): darf Tiry nie Googles Kontingent wegnehmen
       }
     } finally { this.massenlauf = false; }
     this.db.set('werbungNachpruefung3', true);
@@ -693,7 +694,12 @@ export class Aufraeumer extends Ereignisse {
   entruempeln: { phase: 'leer' | 'zaehlt' | 'bereit' | 'laeuft' | 'fertig'; gelesen: number; archiv: number; erledigt: number; gesamt: number; zeit?: number } = { phase: 'leer', gelesen: 0, archiv: 0, erledigt: 0, gesamt: 0 };
   private entIds: { gelesen: string[]; archiv: string[] } = { gelesen: [], archiv: [] };
 
+  /** Bricht der Lauf ab, steht der Zustand nicht für immer auf „läuft“ (sonst hängen Knöpfe, Updates und das Handy). */
   async entruempelnVorschau(tageGelesen = 14, tageArchiv = 30) {
+    try { return await this.entruempelnVorschauLauf(tageGelesen, tageArchiv); }
+    catch (e) { if (!/läuft schon|Erst /.test((e as Error).message)) { this.entruempeln = { phase: 'leer', gelesen: 0, archiv: 0, erledigt: 0, gesamt: 0 }; this.emit('entruempeln', this.entruempeln); this.log(`entruempelnVorschau: abgebrochen – ${(e as Error).message}`); } throw e; }
+  }
+  private async entruempelnVorschauLauf(tageGelesen = 14, tageArchiv = 30) {
     this.entruempeln = { phase: 'zaehlt', gelesen: 0, archiv: 0, erledigt: 0, gesamt: 0 };
     this.emit('entruempeln', this.entruempeln);
     const gelesen = await this.alleIds(`in:inbox is:unread older_than:${tageGelesen}d -is:starred`);
@@ -711,7 +717,12 @@ export class Aufraeumer extends Ereignisse {
     return this.entruempeln;
   }
 
+  /** Bricht der Lauf ab, steht der Zustand nicht für immer auf „läuft“ (sonst hängen Knöpfe, Updates und das Handy). */
   async entruempelnStarten() {
+    try { return await this.entruempelnStartenLauf(); }
+    catch (e) { if (!/läuft schon|Erst /.test((e as Error).message)) { this.entruempeln = { phase: 'leer', gelesen: 0, archiv: 0, erledigt: 0, gesamt: 0 }; this.emit('entruempeln', this.entruempeln); this.log(`entruempelnStarten: abgebrochen – ${(e as Error).message}`); } throw e; }
+  }
+  private async entruempelnStartenLauf() {
     if (this.entruempeln.phase !== 'bereit') throw new Error('Erst nachzählen.');
     const { gelesen, archiv } = this.entIds;
     this.entruempeln = { ...this.entruempeln, phase: 'laeuft', erledigt: 0 };
@@ -760,15 +771,19 @@ export class Aufraeumer extends Ereignisse {
   }
 
   /** Ziel-Ordner für viele Mails: gemerkte Absender lokal, nur unbekannte werden bei Google abgefragt. */
-  private async zieleFuer(ids: string[]): Promise<Map<string, string[]>> {
+  private async zieleFuer(ids: string[], lebenszeichen: () => void = () => {}): Promise<Map<string, string[]>> {
     const gruppen = new Map<string, string[]>();
     const dazu = (z: string, id: string) => { if (!gruppen.has(z)) gruppen.set(z, []); gruppen.get(z)!.push(id); };
     const bekannt = this.db.koepfe(ids);
     for (const [id, k] of bekannt) dazu(this.zielAusKopf(k.von, k.auth, k.kategorie), id);
     const fehlt = ids.filter((id) => !bekannt.has(id));
-    for (const m of fehlt.length ? await this.gmail.holeMetadaten(fehlt) : []) {
-      if (!m.labelIds.includes('INBOX') || m.labelIds.includes('STARRED')) continue;
-      dazu(this.zielOrdnerFuer(m), m.id);
+    // unbekannte in 50er-Häppchen holen: jedes Häppchen wird sofort gemerkt (scheitert eins, ist der Rest nicht verloren)
+    for (let i = 0; i < fehlt.length; i += 50) {
+      for (const m of await this.gmail.holeMetadaten(fehlt.slice(i, i + 50))) {
+        if (!m.labelIds.includes('INBOX') || m.labelIds.includes('STARRED')) continue;
+        dazu(this.zielOrdnerFuer(m), m.id);
+      }
+      lebenszeichen();
     }
     return gruppen;
   }
@@ -785,7 +800,12 @@ export class Aufraeumer extends Ereignisse {
     return Aufraeumer.EINORDNEN;
   }
 
+  /** Bricht der Lauf ab, steht der Zustand nicht für immer auf „läuft“ (sonst hängen Knöpfe, Updates und das Handy). */
   async einordnenVorschau(q = 'in:inbox -is:starred') {
+    try { return await this.einordnenVorschauLauf(q); }
+    catch (e) { if (!/läuft schon|Erst /.test((e as Error).message)) { this.einordnen = { phase: 'leer', gesamt: 0, erledigt: 0, ziele: [] }; this.emit('einordnen', this.einordnen); this.log(`einordnenVorschau: abgebrochen – ${(e as Error).message}`); } throw e; }
+  }
+  private async einordnenVorschauLauf(q = 'in:inbox -is:starred') {
     this.einordnen = { phase: 'zaehlt', gesamt: 0, erledigt: 0, ziele: [] };
     this.emit('einordnen', this.einordnen);
     const ids = await this.alleIds(q);
@@ -801,7 +821,12 @@ export class Aufraeumer extends Ereignisse {
     return this.einordnen;
   }
 
+  /** Bricht der Lauf ab, steht der Zustand nicht für immer auf „läuft“ (sonst hängen Knöpfe, Updates und das Handy). */
   async einordnenStarten(still = false) {
+    try { return await this.einordnenStartenLauf(still); }
+    catch (e) { if (!/läuft schon|Erst /.test((e as Error).message)) { this.einordnen = { phase: 'leer', gesamt: 0, erledigt: 0, ziele: [] }; this.emit('einordnen', this.einordnen); this.log(`einordnenStarten: abgebrochen – ${(e as Error).message}`); } throw e; }
+  }
+  private async einordnenStartenLauf(still = false) {
     if (this.einordnen.phase !== 'bereit') throw new Error('Erst nachzählen.');
     this.einordnen = { ...this.einordnen, phase: 'laeuft', erledigt: 0 };
     if (!still) this.emit('einordnen', this.einordnen);
@@ -814,8 +839,8 @@ export class Aufraeumer extends Ereignisse {
         if (!still) this.emit('einordnen', { ...this.einordnen });
       }
       rueck[name] = [...(rueck[name] ?? []), ...ids];
+      if (!still) this.db.set('einordnenLetzter', { zeit: this.jetzt(), ordner: rueck }); // nach jedem Ordner sichern – bricht es ab, bleibt Rückgängig möglich
     }
-    if (!still) this.db.set('einordnenLetzter', { zeit: this.jetzt(), ordner: rueck });
     this.einordnen = { ...this.einordnen, phase: 'fertig', zeit: this.jetzt() };
     this.log(`Posteingang eingeordnet: ${this.einordnen.gesamt} Mails in ${this.einIds.size} Ordner.`);
     if (!still) { this.emit('einordnen', this.einordnen); this.emit('postfach', { neu: 0 }); }
@@ -827,7 +852,12 @@ export class Aufraeumer extends Ereignisse {
    * Jedes Häppchen wird gleich für „Rückgängig“ gemerkt – bricht etwas ab, ist das Erledigte trotzdem sicher.
    * Danach wird nachgesehen, ob noch etwas im Posteingang liegt (z. B. neu angekommen), bis er leer ist.
    */
+  /** Bricht der Lauf ab, steht der Zustand nicht für immer auf „läuft“ (sonst hängen Knöpfe, Updates und das Handy). */
   async allesEinordnen(): Promise<{ gesamt: number; ordner: number; fehler: number; grund?: string }> {
+    try { return await this.allesEinordnenLauf(); }
+    catch (e) { if (!/läuft schon|Erst /.test((e as Error).message)) { this.einordnen = { phase: 'leer', gesamt: 0, erledigt: 0, ziele: [] }; this.emit('einordnen', this.einordnen); this.log(`allesEinordnen: abgebrochen – ${(e as Error).message}`); } throw e; }
+  }
+  private async allesEinordnenLauf(): Promise<{ gesamt: number; ordner: number; fehler: number; grund?: string }> {
     if (this.einordnen.phase === 'laeuft' || this.einordnen.phase === 'zaehlt') throw new Error('Das Einordnen läuft schon.');
     const Q = 'in:inbox -is:starred';
     const rueck: Record<string, string[]> = {};
@@ -855,12 +885,10 @@ export class Aufraeumer extends Ereignisse {
   }
 
   private async einordnenNachlese(q: string, rueck: Record<string, string[]>, merke: () => void) {
-    for (let runde = 0; runde < 3; runde++) {
-      await new Promise((r) => setTimeout(r, 5000));
-      const ids = await this.alleIds(q); if (!ids.length) return;
-      for (let i = 0; i < ids.length; i += 500) { await this.einordnenHaeppchen(ids.slice(i, i + 500), rueck, () => {}); merke(); }
-      this.emit('postfach', { neu: 0 });
-    }
+    await new Promise((r) => setTimeout(r, 8000));
+    const ids = await this.alleIds(q); if (!ids.length) return;
+    for (let i = 0; i < ids.length; i += 500) { await this.einordnenHaeppchen(ids.slice(i, i + 500), rueck, () => {}); merke(); }
+    this.emit('postfach', { neu: 0 });
   }
 
   /** 500 Mails: Ziel-Ordner bestimmen und je Ordner mit einem Sammel-Aufruf verschieben. Bis zu 3 Versuche. */
@@ -868,12 +896,14 @@ export class Aufraeumer extends Ereignisse {
     const fertig = new Set<string>(); let gezaehlt = 0;
     for (let versuch = 0; ; versuch++) {
       try {
-        const gruppen = await this.zieleFuer(teil);
+        const gruppen = await this.zieleFuer(teil, () => fortschritt(0));
         // Ordner NACHEINANDER verschieben – gleichzeitig wären es bei 100 Ordnern 100 Anfragen auf einmal (Google lehnt ab)
         for (const [name, g] of gruppen) {
           if (fertig.has(name)) continue; // beim neuen Versuch schon verschobene Ordner überspringen
           const label = name === 'SPAM' ? 'SPAM' : await this.aus.labelId(name);
-          await this.gmail.batchModify(g, [label], ['INBOX']);
+          // bis 9 Mails einzeln (je 5 Einheiten), ab 10 als Sammelauftrag (50 Einheiten) – das Günstigere
+          if (g.length < 10) { for (const id of g) await this.gmail.modify(id, [label], ['INBOX']); }
+          else await this.gmail.batchModify(g, [label], ['INBOX']);
           fertig.add(name);
           rueck[name] = [...(rueck[name] ?? []), ...g];
           gezaehlt += g.length; fortschritt(g.length); // nach jedem Ordner melden – die Zahl läuft sichtbar mit
@@ -962,7 +992,7 @@ export class Aufraeumer extends Ereignisse {
       if (this.standSchreibt) return; // vorige Ablage läuft noch – nicht aufstauen
       this.standSchreibt = true;
       void this.standSchreiben().catch((e) => this.log(`Stand: ${(e as Error).message}`)).finally(() => { this.standSchreibt = false; });
-    }, a ? 1500 : 5000);
+    }, a ? 4000 : 10_000);
   }
   private standSchreibt = false;
   private fernLaeuft = false;
@@ -1087,7 +1117,12 @@ export class Aufraeumer extends Ereignisse {
     return { r, plan, ziel: plan.papierkorb ? 'papierkorb' as const : plan.remove.includes('INBOX') ? 'archiv' as const : 'bleibt' as const, kandidat };
   }
 
+  /** Bricht der Lauf ab, steht der Zustand nicht für immer auf „läuft“ (sonst hängen Knöpfe, Updates und das Handy). */
   async altbestandVorschau(grenze = 200_000) {
+    try { return await this.altbestandVorschauLauf(grenze); }
+    catch (e) { if (!/läuft schon|Erst /.test((e as Error).message)) { this.altbestand = { phase: 'leer', gesamt: 0, erledigt: 0, zaehler: {}, durchlauf: null, beispiele: [], ziele: { papierkorb: 0, archiv: 0, bleibt: 0, pruefen: 0, ordner: 0 }, freiBytes: 0, ordner: [] }; this.emit('altbestand', this.altbestand); this.log(`altbestandVorschau: abgebrochen – ${(e as Error).message}`); } throw e; }
+  }
+  private async altbestandVorschauLauf(grenze = 200_000) {
     this.altbestand = { phase: 'vorschau', gesamt: 0, erledigt: 0, zaehler: {}, durchlauf: null, beispiele: [], ziele: { papierkorb: 0, archiv: 0, bleibt: 0, pruefen: 0, ordner: 0 }, freiBytes: 0, ordner: [] };
     this.emit('altbestand', this.altbestand);
     this.altIds = (await this.alleIds(Aufraeumer.ALT_SUCHE, grenze)).filter((id) => !this.db.istVerarbeitet(id));
@@ -1129,7 +1164,12 @@ export class Aufraeumer extends Ereignisse {
     return this.altbestand;
   }
 
+  /** Bricht der Lauf ab, steht der Zustand nicht für immer auf „läuft“ (sonst hängen Knöpfe, Updates und das Handy). */
   async altbestandStarten() {
+    try { return await this.altbestandStartenLauf(); }
+    catch (e) { if (!/läuft schon|Erst /.test((e as Error).message)) { this.altbestand = { phase: 'leer', gesamt: 0, erledigt: 0, zaehler: {}, durchlauf: null, beispiele: [], ziele: { papierkorb: 0, archiv: 0, bleibt: 0, pruefen: 0, ordner: 0 }, freiBytes: 0, ordner: [] }; this.emit('altbestand', this.altbestand); this.log(`altbestandStarten: abgebrochen – ${(e as Error).message}`); } throw e; }
+  }
+  private async altbestandStartenLauf() {
     if (this.altbestand.phase !== 'bereit') throw new Error('Erst die Vorschau erstellen.');
     const durchlauf = `altbestand-${new Date(this.jetzt()).toISOString()}`;
     this.altbestand = { ...this.altbestand, phase: 'laeuft', erledigt: 0, durchlauf, geschafft: { papierkorb: 0, archiv: 0, ordner: 0, freiBytes: 0 } };
