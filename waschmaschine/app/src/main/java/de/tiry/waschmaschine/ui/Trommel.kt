@@ -11,6 +11,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -36,7 +40,7 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /** Schalter für Tests: Robolectric kann keine GPU-Shader zeichnen → dort den Rückfall zeigen. */
-object Darstellung { @Volatile var gpuWasser = true }
+object Darstellung { @Volatile var gpuWasser = true; @Volatile var video = true; /** nur Tests: Platzhalter statt Film */ @Volatile var platzhalter = false }
 
 /** Wasser und Lochblech der Trommel – live auf der GPU gerechnet (Android 13+). */
 private const val WASSER_AGSL = """
@@ -83,6 +87,7 @@ fun Trommel(
     restSek: Long?,
     modifier: Modifier = Modifier,
     ruhig: Boolean = wenigBewegung(),
+    video: Boolean = Darstellung.video,
 ) {
     val zielTempo = when {
         ruhig && status == Status.LAEUFT -> 0.5f   // Animationen am Handy aus: langsam statt eingefroren
@@ -109,7 +114,10 @@ fun Trommel(
 
     val shader = remember { if (Build.VERSION.SDK_INT >= 33 && Darstellung.gpuWasser) runCatching { RuntimeShader(WASSER_AGSL) }.getOrNull() else null }
 
-    Canvas(modifier.pointerInput(ruhig) {
+    androidx.compose.foundation.layout.Box(modifier, contentAlignment = androidx.compose.ui.Alignment.Center) {
+    if (video && Darstellung.platzhalter) androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize(0.80f).clip(androidx.compose.foundation.shape.CircleShape).background(Color(0xFFFF00FF)))
+    else if (video) TrommelVideo(status, restSek, ruhig, androidx.compose.ui.Modifier.fillMaxSize(0.80f).clip(androidx.compose.foundation.shape.CircleShape))
+    Canvas(androidx.compose.ui.Modifier.fillMaxSize().pointerInput(ruhig) {
         if (ruhig) return@pointerInput
         var letzt = 0f
         detectDragGestures(
@@ -125,12 +133,12 @@ fun Trommel(
         val r = size.minDimension / 2f
         val m = Offset(size.width / 2f, size.height / 2f)
         val innenR = r * 0.80f
-        // Chromrand: Material aus Sweep-Verlauf
+        // Chromrand als RING (innen bleibt frei für Film bzw. Wasser): Material aus Sweep-Verlauf
         drawCircle(
             Brush.sweepGradient(listOf(Color(0xFF2A3743), Color(0xFF9AA8B4), Color(0xFF1A242E), Color(0xFF5C6B78), Color(0xFF141C24), Color(0xFFB9C5CF), Color(0xFF2A3743)), m),
-            r * 0.985f, m,
+            (r * 0.985f + r * 0.86f) / 2f, m, style = Stroke(r * 0.985f - r * 0.86f),
         )
-        drawCircle(Farbe.Tiefe, r * 0.86f, m)
+        drawCircle(Farbe.Tiefe, (r * 0.86f + innenR) / 2f, m, style = Stroke(r * 0.86f - innenR + 1f))
         drawCircle(Color(0xFF26323D), r * 0.86f, m, style = Stroke(r * 0.012f))
         // Skala: 100 Striche, Fortschritt in Akzent
         val f = fortschritt?.coerceIn(0f, 1f)
@@ -143,7 +151,11 @@ fun Trommel(
         }
         // Innenraum: Shader oder Rückfall
         val innen = Path().apply { addOval(androidx.compose.ui.geometry.Rect(m, innenR)) }
-        clipPath(innen) {
+        if (video) {
+            // über dem Film: Tiefe zum Rand + leichter Grundton, damit es im Bullauge „sitzt“
+            drawCircle(Brush.radialGradient(listOf(Color(0x00000000), Color(0x00000000), Color(0xAA060A0E)), m, innenR), innenR, m)
+            if (status != Status.LAEUFT && status != Status.PAUSE) drawCircle(Color(0x99060A0E), innenR, m)
+        } else clipPath(innen) {
             val gpu = shader != null && Build.VERSION.SDK_INT >= 33 && Darstellung.gpuWasser && runCatching {
                 zeichneShader(shader!!, m, innenR, zeit, pegel.value, winkel, if (ruhig) 0.25f else (0.4f + (tempo.value / 11f)).coerceAtMost(1.4f))
             }.onFailure { Darstellung.gpuWasser = false }.isSuccess
@@ -156,6 +168,34 @@ fun Trommel(
         }
         drawCircle(Color(0xFF0E151C), innenR, m, style = Stroke(r * 0.03f))
     }
+    }
+}
+
+/** Echte Aufnahme einer laufenden Trommel (Pexels-Lizenz), nahtloser Loop. Spielt nur beim Waschen. */
+@Composable
+private fun TrommelVideo(status: Status, restSek: Long?, ruhig: Boolean, modifier: Modifier) {
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    val spieler = remember {
+        androidx.media3.exoplayer.ExoPlayer.Builder(ctx).build().apply {
+            setMediaItem(androidx.media3.common.MediaItem.fromUri(android.net.Uri.parse("android.resource://${ctx.packageName}/${de.tiry.waschmaschine.R.raw.trommel}")))
+            repeatMode = androidx.media3.common.Player.REPEAT_MODE_ONE
+            volume = 0f
+            prepare()
+        }
+    }
+    val laeuft = status == Status.LAEUFT
+    val schleudern = laeuft && restSek != null && restSek in 1..420
+    var sichtbar by remember { mutableStateOf(true) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) { sichtbar = true; onPauseOrDispose { sichtbar = false } }
+    LaunchedEffect(laeuft, schleudern, ruhig, sichtbar) {
+        spieler.setPlaybackSpeed(when { ruhig -> 0.6f; schleudern -> 1.7f; else -> 1f })
+        spieler.playWhenReady = laeuft && sichtbar
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { spieler.release() } }
+    androidx.compose.ui.viewinterop.AndroidView(
+        factory = { c -> android.view.TextureView(c).also { spieler.setVideoTextureView(it) } },
+        modifier = modifier,
+    )
 }
 
 @RequiresApi(33)

@@ -15,6 +15,7 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk = [34], application = App::class, qualifiers = "w412dp-h915dp-xxhdpi")
 class AppStartTest {
     @Test fun appStartetOhneAbsturz() {
+        de.tiry.waschmaschine.ui.Darstellung.video = false
         ActivityScenario.launch(MainActivity::class.java).use { s ->
             s.onActivity { a -> check(!a.isFinishing) { "Activity hat sich beendet" } }
         }

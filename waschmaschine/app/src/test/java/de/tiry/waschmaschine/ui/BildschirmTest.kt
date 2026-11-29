@@ -31,7 +31,7 @@ class BildschirmTest {
     private val favs = listOf(Favorit("Baumwolle · 40 °C · 1400 U/min", 1, emptyMap()), Favorit("Pflegeleicht · 30 °C", 2, emptyMap()))
 
     private fun foto(name: String, ms: Long = 1400, inhalt: @Composable () -> Unit) {
-        Darstellung.gpuWasser = false
+        Darstellung.gpuWasser = false; Darstellung.video = false
         regel.mainClock.autoAdvance = false
         regel.setContent(inhalt)
         regel.mainClock.advanceTimeBy(ms)
@@ -88,7 +88,7 @@ class BildschirmTest {
 
     /** Beweis: Trommel dreht sich im Waschgang – drei Bilder im Abstand von 0,4 s. */
     @Test fun trommelDreht() {
-        Darstellung.gpuWasser = false
+        Darstellung.gpuWasser = false; Darstellung.video = false
         regel.mainClock.autoAdvance = false
         regel.setContent {
             Startseite(Zustand(Status.LAEUFT, "Run", Tuer.VERRIEGELT, "Baumwolle", 1, 47 * 60, 58, temperatur = "40 °C", schleudern = "1400 U/min", eingeschaltet = true),
@@ -99,6 +99,18 @@ class BildschirmTest {
     }
 
     @Test fun steuernMitFernstartHilfe() = foto("06-steuern", 1500) { Steuern(Testgeraet.profil, false, {}, {}, {}) }
+
+    @Test fun mitFilmPlatzhalter() {
+        Darstellung.gpuWasser = false; Darstellung.video = true; Darstellung.platzhalter = true
+        regel.mainClock.autoAdvance = false
+        regel.setContent {
+            Startseite(Zustand(Status.LAEUFT, "Run", Tuer.VERRIEGELT, "Schnell/Mix", 1, 29 * 60, 54, temperatur = "40 °C", schleudern = "1400 U/min", eingeschaltet = true),
+                WegEntscheidung(Weg.ZUHAUSE), false, "WM14UR5EM2", emptyList(), jetzt)
+        }
+        regel.mainClock.advanceTimeBy(1500)
+        regel.onRoot().captureRoboImage("../bildschirme/film-platzhalter.png")
+        Darstellung.platzhalter = false; Darstellung.video = false
+    }
 
     @Test fun verlauf() = foto("10-verlauf") {
         Verlauf(listOf(
@@ -116,7 +128,7 @@ class BildschirmTest {
 class KleinesHandyTest {
     @get:Rule val regel = createComposeRule()
     @Test fun laeuftKlein() {
-        Darstellung.gpuWasser = false
+        Darstellung.gpuWasser = false; Darstellung.video = false
         regel.mainClock.autoAdvance = false
         regel.setContent {
             Startseite(Zustand(Status.LAEUFT, "Run", Tuer.VERRIEGELT, "Baumwolle", 1, 47 * 60, 58, temperatur = "40 °C", schleudern = "1400 U/min", eingeschaltet = true),
@@ -134,7 +146,7 @@ class KleinesHandyTest {
 class TabletTest {
     @get:Rule val regel = createComposeRule()
     @Test fun laeuftTablet() {
-        Darstellung.gpuWasser = false
+        Darstellung.gpuWasser = false; Darstellung.video = false
         regel.mainClock.autoAdvance = false
         regel.setContent {
             Startseite(Zustand(Status.LAEUFT, "Run", Tuer.VERRIEGELT, "Baumwolle", 1, 47 * 60, 58, temperatur = "40 °C", schleudern = "1400 U/min", eingeschaltet = true),
