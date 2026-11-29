@@ -1,6 +1,9 @@
 // „Was ist neu“ – wie bei SparRadar: nach jeder Aktualisierung einmal kurz zeigen, was sich geändert hat.
 // Pflege: Bei jeder Änderung, die Tiry merkt, oben einen Eintrag mit der nächsthöheren Nummer ergänzen (einfaches Deutsch).
 export const NEU = [
+    { nr: 4, datum: '29.11.2026', texte: [
+            '„Alle wie vorgeschlagen“ in „Du entscheidest“ funktioniert jetzt.',
+        ] },
     { nr: 3, datum: '29.11.2026', texte: [
             'Das Programm aktualisiert sich jetzt wie SparRadar: Neues an der Oberfläche kommt in Sekunden, ohne Download und ohne Neustart.',
             'Nach jedem Update erscheint dieses Fenster mit dem, was neu ist.',

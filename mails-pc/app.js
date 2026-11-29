@@ -342,11 +342,11 @@ async function pruefen() {
       </li>`;
     }).join('')}</ul>` : '<p class="leer">Gerade nichts zu entscheiden. Alles, was reinkam, war eindeutig.</p>'}`;
     el.querySelector('[data-alle]')?.addEventListener('click', async (ev) => {
+        const knopf = ev.currentTarget; // vor dem Warten merken – danach ist currentTarget leer
         if (!(await bestaetigen('Alle wie vorgeschlagen?', `<b>${zahl(nWeg)} Absender</b> kommen weg (Werbung, Newsletter … – nichts wird endgültig gelöscht), <b>${zahl(nBleibt)}</b> bleiben. Ich merke mir alles für künftige Mails. Jede Entscheidung kannst du im Verlauf rückgängig machen.`, 'Ja, alle übernehmen')))
             return;
-        const knopf = ev.currentTarget;
         knopf.disabled = true;
-        knopf.textContent = 'Wird erledigt …';
+        knopf.textContent = 'Wird erledigt … (kann eine Minute dauern)';
         try {
             const r = await api.rufe('alleWieVorgeschlagen');
             melde(`Erledigt: ${zahl(r.mails)} Mails von ${zahl(r.absender)} Absendern – ${zahl(r.weg)} weg, ${zahl(r.behalten)} behalten.`);
