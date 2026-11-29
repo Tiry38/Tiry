@@ -71,6 +71,7 @@ export function erzeugeWebGmail(token: () => string | null): GmailPort {
   const kopfParam = METADATEN_HEADER.concat(['Content-Type', 'Message-ID', 'References']).map((h) => `metadataHeaders=${encodeURIComponent(h)}`).join('&');
 
   const port: GmailPort = {
+    bremseBis: () => drossel.gesperrtBisZeit,
     async profil() { const p = await rufe('/profile'); return { email: p.emailAddress, historyId: String(p.historyId) }; },
     async liste(q, pageToken, max = 100) {
       const r = await rufe(`/messages?q=${encodeURIComponent(q)}&maxResults=${max}${pageToken ? `&pageToken=${pageToken}` : ''}`);

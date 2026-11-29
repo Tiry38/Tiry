@@ -202,9 +202,12 @@ export class Aufraeumer extends Ereignisse {
     return anzahl;
   }
 
-  private async alleIds(q: string, grenze = 100_000): Promise<string[]> {
+  /** Wie lange Google uns gerade noch bremst (ms, 0 = gar nicht) – für ehrliche Anzeigen. */
+  googleBremse(): number { const b = this.gmail.bremseBis?.() ?? 0; return b ? Math.max(0, b - Date.now()) : 0; }
+
+  private async alleIds(q: string, grenze = 100_000, gefunden?: (n: number) => void): Promise<string[]> {
     const ids: string[] = []; let token: string | undefined;
-    do { const r = await this.gmail.liste(q, token, 500); ids.push(...r.ids); token = r.nextPageToken; } while (token && ids.length < grenze);
+    do { const r = await this.gmail.liste(q, token, 500); ids.push(...r.ids); token = r.nextPageToken; gefunden?.(ids.length); } while (token && ids.length < grenze);
     return ids;
   }
 
@@ -771,19 +774,20 @@ export class Aufraeumer extends Ereignisse {
   }
 
   /** Ziel-Ordner für viele Mails: gemerkte Absender lokal, nur unbekannte werden bei Google abgefragt. */
-  private async zieleFuer(ids: string[], lebenszeichen: () => void = () => {}): Promise<Map<string, string[]>> {
+  private async zieleFuer(ids: string[], lebenszeichen: (n: number) => void = () => {}): Promise<Map<string, string[]>> {
     const gruppen = new Map<string, string[]>();
     const dazu = (z: string, id: string) => { if (!gruppen.has(z)) gruppen.set(z, []); gruppen.get(z)!.push(id); };
     const bekannt = this.db.koepfe(ids);
     for (const [id, k] of bekannt) dazu(this.zielAusKopf(k.von, k.auth, k.kategorie), id);
     const fehlt = ids.filter((id) => !bekannt.has(id));
+    lebenszeichen(bekannt.size);
     // unbekannte in 50er-Häppchen holen: jedes Häppchen wird sofort gemerkt (scheitert eins, ist der Rest nicht verloren)
     for (let i = 0; i < fehlt.length; i += 50) {
       for (const m of await this.gmail.holeMetadaten(fehlt.slice(i, i + 50))) {
         if (!m.labelIds.includes('INBOX') || m.labelIds.includes('STARRED')) continue;
         dazu(this.zielOrdnerFuer(m), m.id);
       }
-      lebenszeichen();
+      lebenszeichen(Math.min(50, fehlt.length - i));
     }
     return gruppen;
   }
@@ -861,8 +865,10 @@ export class Aufraeumer extends Ereignisse {
     if (this.einordnen.phase === 'laeuft' || this.einordnen.phase === 'zaehlt') throw new Error('Das Einordnen läuft schon.');
     const Q = 'in:inbox -is:starred';
     const rueck: Record<string, string[]> = {};
-    let ids = await this.alleIds(Q);
-    let gesamt = ids.length, erledigt = 0, fehler = 0, grund: string | undefined;
+    // sofort „läuft“ zeigen – schon beim Lesen der Liste zählt die Zahl der gefundenen Mails mit
+    this.einordnen = { phase: 'laeuft', gesamt: 0, erledigt: 0, ziele: [] }; this.emit('einordnen', { ...this.einordnen });
+    let ids = await this.alleIds(Q, 100_000, (n) => { this.einordnen = { phase: 'laeuft', gesamt: n, erledigt: 0, ziele: [] }; this.emit('einordnen', { ...this.einordnen }); });
+    let gesamt = ids.length, erledigt = 0, fehler = 0, gelesen = 0, grund: string | undefined;
     this.einordnen = { phase: 'laeuft', gesamt, erledigt: 0, ziele: [] };
     this.emit('einordnen', { ...this.einordnen });
     const merke = () => this.db.set('einordnenLetzter', { zeit: this.jetzt(), ordner: rueck });
@@ -870,8 +876,8 @@ export class Aufraeumer extends Ereignisse {
     for (let i = 0; i < ids.length; i += 500) {
       const teil = ids.slice(i, i + 500);
       const r = await this.einordnenHaeppchen(teil, rueck, (n) => {
-        erledigt += n; this.einordnen = { phase: 'laeuft', gesamt, erledigt, ziele: [] }; this.emit('einordnen', { ...this.einordnen });
-      });
+        erledigt += n; this.einordnen = { phase: 'laeuft', gesamt, erledigt, ziele: [], gelesen } as any; this.emit('einordnen', { ...this.einordnen });
+      }, (n) => { gelesen += n; this.einordnen = { phase: 'laeuft', gesamt, erledigt, ziele: [], gelesen } as any; this.emit('einordnen', { ...this.einordnen }); });
       fehler += r.fehler; if (r.grund) grund = r.grund; merke(); // Fehlgeschlagenes zählt NICHT als erledigt
       this.einordnen = { phase: 'laeuft', gesamt, erledigt, ziele: [] }; this.emit('einordnen', { ...this.einordnen });
     }
@@ -892,11 +898,11 @@ export class Aufraeumer extends Ereignisse {
   }
 
   /** 500 Mails: Ziel-Ordner bestimmen und je Ordner mit einem Sammel-Aufruf verschieben. Bis zu 3 Versuche. */
-  private async einordnenHaeppchen(teil: string[], rueck: Record<string, string[]>, fortschritt: (n: number) => void): Promise<{ fehler: number; uebrig: number; grund?: string }> {
+  private async einordnenHaeppchen(teil: string[], rueck: Record<string, string[]>, fortschritt: (n: number) => void, gelesen?: (n: number) => void): Promise<{ fehler: number; uebrig: number; grund?: string }> {
     const fertig = new Set<string>(); let gezaehlt = 0;
     for (let versuch = 0; ; versuch++) {
       try {
-        const gruppen = await this.zieleFuer(teil, () => fortschritt(0));
+        const gruppen = await this.zieleFuer(teil, (n) => gelesen?.(n));
         // Ordner NACHEINANDER verschieben – gleichzeitig wären es bei 100 Ordnern 100 Anfragen auf einmal (Google lehnt ab)
         for (const [name, g] of gruppen) {
           if (fertig.has(name)) continue; // beim neuen Versuch schon verschobene Ordner überspringen

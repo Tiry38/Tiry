@@ -58,6 +58,7 @@ async function baue(gmail: GmailPort, opt: { hintergrund?: boolean }): Promise<H
     }),
     protokoll: (f) => db.protokoll(f ?? {}),
     zuPruefen: () => db.zuPruefen(),
+    googleBremse: () => dienst.googleBremse(),
     entscheide: (id, wahl) => dienst.entscheide(id, wahl),
     alleWieVorgeschlagen: () => dienst.alleWieVorgeschlagen(),
     absender: () => db.topAbsender(60),

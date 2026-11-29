@@ -200,6 +200,7 @@ function mailDokument(id: string, bilder: boolean, sperre: boolean): string {
 const API: Record<string, Fn> = {
   updateStand: () => updater?.stand() ?? { stand: 'aus', version: app.getVersion() },
   oberflaecheStand: () => obStand,
+  googleBremse: () => dienst?.googleBremse() ?? 0,
   updateJetzt: () => updater?.jetzt(),
   updateSuchen: () => updater?.suchen(),
   async zustand() {

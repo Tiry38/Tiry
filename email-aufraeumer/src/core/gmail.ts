@@ -44,6 +44,8 @@ export interface GmailPort {
   entwurfZuNachricht?(messageId: string): Promise<string | null>;
   /** Text des Stand-Entwurfs (oder null). */
   standText?(betreff: string): Promise<string | null>;
+  /** Bis wann Google uns gerade bremst (Zeitpunkt in ms, 0 = keine Bremse). */
+  bremseBis?(): number;
   /** Inhalt der Datei „daten.json“ im Entwurf mit diesem Betreff (Abgleich PC ⇄ Handy). */
   entwurfDatei?(betreff: string): Promise<string | null>;
 }
@@ -130,6 +132,7 @@ export class Drossel {
   private kette: Promise<void> = Promise.resolve();
   private gesperrtBis = 0;
   /** Google hat abgelehnt: ALLE Anfragen warten gemeinsam (sonst feuern die anderen weiter und das Minutenfenster bleibt überzogen). */
+  get gesperrtBisZeit() { return this.gesperrtBis > this.jetzt() ? this.gesperrtBis : 0; }
   pause(ms: number) { this.gesperrtBis = Math.max(this.gesperrtBis, this.jetzt() + ms); this.vorrat = Math.min(this.vorrat, 0); }
   /** Wartet, bis `einheiten` verfügbar sind (Aufrufe werden der Reihe nach bedient). */
   nimm(einheiten: number): Promise<void> {
@@ -194,6 +197,7 @@ export function erzeugeGoogleGmail(auth: any, zaehle: (methode: string, einheite
 
   const standIds = new Map<string, string>(); // Betreff → Entwurfs-ID (Live-Abgleich)
   return {
+    bremseBis: () => drossel.gesperrtBisZeit,
     async profil() {
       const r = await ruf('getProfile', () => gmail.users.getProfile({ userId: me }));
       return { email: r.data.emailAddress ?? '', historyId: String(r.data.historyId ?? '') };
