@@ -25,17 +25,25 @@ Bevor du eine Zeile baust:
 </pflicht_zuerst_werkzeuge>
 
 <fakten_quelle>
-Erfinde nichts. Jede Funktion, jeder Text, jeder Preis im Video kommt von der **live laufenden Seite www.velo-center.de** zum Zeitpunkt der Aufnahme bzw. aus der Homepage-Quelle (Repo `Tiry`, Branch `ccr-3eb19331-x85sok`, Ordner `velocenter-homepage/`, besonders `ENTSCHEIDUNGEN.md`). Vor dem Storyboard: Seite mit Playwright öffnen (Desktop 1920×1080 und iPhone-Emulation), jede unten genannte Funktion selbst finden und prüfen. Was nicht so existiert wie beschrieben, wird nicht gezeigt – oder so gezeigt, wie es wirklich ist. Unsicheres im Bericht als unsicher markieren.
+Erfinde nichts. Jede Funktion, jeder Text, jeder Preis im Video kommt von der **live laufenden Seite www.velo-center.de** zum Zeitpunkt der Aufnahme. Hänge zuerst **alle Repos** an (`list_repos`, dann `add_repo` für jedes) und klone sie flach:
+- `Tiry38/velo-center-web` = fertige Live-Seite (Unterseiten `lager/`, `e-dreiraeder/`, `isy-treffen/`, `im-laden/`, `service/`, `hersteller/`, `isy-experte/`, `kontakt/`). Nur lesen, **nichts ändern**.
+- `Tiry38/Tiry`, Branch `ccr-3eb19331-x85sok`, Ordner `velocenter-homepage/` = Quelle der Homepage; `ENTSCHEIDUNGEN.md` erklärt jeden Effekt und jede Regel von Tiry; Effekte in `entwurf-modern/hintergrund12/` (`hg12.js` Herbstallee-Shader, `vmorph-laub.js` Showroom-Verwandlung).
+- `Tiry38/velocenter-ki-zentrale` (privat) = Social-Media-Regeln des Ladens (`CLAUDE.md`, `docs/VERLAUF.md` nur greppen): max. 2.200 Zeichen / 30 Hashtags je Beitrag.
+- `Tiry38/Velocenter-Planer`, `Tiry38/sparradar` = für dieses Video nicht nötig, nur anhängen.
+Danach die Seite mit Playwright öffnen (Desktop 1920×1080 und iPhone-15-Emulation) und jede Funktion unten selbst prüfen. Was nicht so existiert wie beschrieben, wird so gezeigt, wie es wirklich ist. Unsicheres im Bericht als unsicher markieren.
 
-Bekannte Funktionen (laut Quelle, vor Nutzung prüfen):
-- **Live-Bestand / Reiter „Auf Lager“:** Bestand live aus Veloport/Firestore; grüner Punkt = sofort verfügbar; Sonderangebot zeigt die Ersparnis (z. B. „–800 €“), Streichpreis immer mit „UVP“ davor; orangener Hinweis „Bestellt · Kommt bald zu uns“ für Räder, die unterwegs sind; LIVE-Schild im Menü und oben auf der Startseite.
-- **Rad-Detail** mit exakter Farbe/Ausführung, Teilen-Link, Merkliste, Vergleich, Rad-Finder, Probefahrt-Knopf → Terminformular mit vorausgewähltem Anliegen.
-- **Showroom-Verwandlung:** Das Rad im Showroom zerfällt in echte Herbstblätter (Ahorn, Buche, Birke) und baut sich als nächstes Rad bzw. Markenlogo neu auf – ohne Wirbel, wie Zauberei, mit goldenem Funkeln.
-- **Herbstallee-Hintergrund (Live-3D-Shader):** Maus = Wind im Laub, Kino-Schärfe folgt der Maus, Szene reagiert auf Mausbewegung links/rechts; beim Scrollen wird die Straße nass und Pfützen entstehen von hinten nach vorne mit Spiegelung der Bäume; Laub zieht beim Scrollen mit. Genaues Verhalten (z. B. ob sich die Straße seitlich verschiebt) live prüfen und so zeigen, wie es wirklich ist.
-- **Seitenwechsel „Explosionszeichnung“:** Seite kippt in Schrägansicht, Bauteile heben sich als Ebenen ab, neue Seite senkt sich ein.
-- **Reiter E-Dreirad** (E-Dreiräder, u. a. Van Raam): erklären, für wen sie sind (sicheres Fahren, Stabilität, Probefahrt möglich). Nie ein Dreirad ohne Motor zeigen.
-- **Reiter „i:SY Treffen“** mit Fotos nach Jahrgängen zum Nachschauen („Bist du dabei?“) und Weltrekord 283 i:SY's. **Gesichter auf diesen Fotos MÜSSEN unkenntlich sein** (starke Unschärfe/Abstraktion, z. B. Bildraster aus Blättern) oder nur Ausschnitte ohne Personen.
-- Weitere: Laufband mit Google-Bewertung (aktueller Wert live), durchlaufende 5-Sterne-Bewertungen, Öffnungsstatus im Kopf, Dienstrad-Rechner, Menü-Vorschau beim Drüberfahren, Marken-Showroom, Winter-Aktion.
+Geprüfte Funktionen (Stand 29.11.2026, vor der Aufnahme erneut prüfen):
+- **Live-Bestand = Reiter „Auf Lager“ mit rotem LIVE-Schild im Menü** (`/lager/`). Überschrift „Sofort da. Sofort Probe fahren.“, Schild „Unser Bestand · Stand <Datum>“. Bestand aus dem Veloport-Export (Firestore). Filter nach Marke, Rahmen (Kompaktrad, Tiefeinsteiger, Trapez, Diamant, MTB, Dreirad), „Nur sofort verfügbar“, Sortieren nach Preis; Suchfeld „Marke, Modell, Farbe …“. Karten: Marke, Modell, Rahmenhöhe, Farbanzahl, „UVP“-Streichpreis, Angebotspreis mit *, Ersparnis-Schild (z. B. „–800 €“), grüner Punkt = sofort verfügbar. Kasten „Sonderangebote · Nur solange vorrätig“ (aktuell „bis zu 1.600 € sparen“). Rad antippen → Detail in exakter Farbe/Ausführung: kaufen, reservieren oder Probe fahren, merken, vergleichen, teilen.
+- **Was noch kommt:** Bestellte Räder zeigen im Showroom den orangen Hinweis „Bestellt · Kommt bald zu uns · Ansehen“ statt „LIVE · Unser Live-Bestand“. Live suchen, wo er gerade erscheint, und so zeigen.
+- **Rad-Finder „Was passt zu mir?“**, Merkliste, Vergleich, Dienstrad-Rechner, Terminformular (Probefahrt vorausgewählt per Link `#termin=Probefahrt …`; Rad direkt öffnen per `#rad=<slug>~<ID>` – ideal für saubere Aufnahmen).
+- **Herbstallee-Hintergrund (Live-WebGL aus echtem Foto + KI-Tiefenkarte):** Die Kamera folgt der Maus – geht die Maus nach links/rechts, verschiebt sich die Allee mit der Straße räumlich (Parallaxe in echter Tiefe). Die Maus ist Wind: sie bläst das 3D-Laub weg, das hinter näheren Bäumen verschwindet. Kino-Schärfe stellt auf die Tiefe unter der Maus scharf, Lichtstrahlen fallen durch den Dunst. Beim Scrollen wird die Straße nass, Pfützen entstehen von hinten nach vorne und spiegeln Bäume und Licht gekräuselt, feine Glanzpunkte; Laub zieht mit dem Scrollen mit.
+- **Showroom-Verwandlung:** Das Rad im Showroom löst sich in echte Herbstblätter auf (Ahorn, Buche, Birke, mit Adern und Glanz), die Blätter fliegen in kurzen Bögen, kippen, trudeln, mit goldenem Funkeln, und setzen sich als nächstes Rad oder Markenlogo neu zusammen. Ohne Wirbel, wie Zauberei.
+- **Seitenwechsel „Explosionszeichnung“:** Seite kippt in Schrägansicht, bis zu 12 Bauteile heben sich als Ebenen ab, neue Seite senkt sich Ebene für Ebene ein, Kamera federt zurück.
+- **Reiter „E-Dreiräder“** (`/e-dreiraeder/`): Van Raam **Easy Rider 3** (der Klassiker, bis 140 kg, Einstieg 35 cm, Länge 225 cm) und **Easy Rider Compact Plus** (kompakt, voll ausgestattet, Einstieg 32 cm, Länge 173 cm), „Sicher auf drei Rädern.“ Vorteile: standsicher (kippt beim Anhalten nicht, gibt vielen Menschen ihr Rad und ihre Freiheit zurück), Probefahrt vor Ort, Service in der eigenen Werkstatt. Werte live gegenprüfen. Nie ein Dreirad ohne Motor.
+- **Reiter „i:SY Treffen“** (`/isy-treffen/`): Fotos und Videos der Treffen 2017 bis 2024 nach Jahrgang zum Nachschauen („Bist du drauf?“) plus Weltrekord 09.06.2024: 283 i:SY in einer Schlange, bestätigt vom Rekord-Institut für Deutschland. **Gesichter auf diesen Fotos MÜSSEN unkenntlich sein** (z. B. Fotos zerfallen zu Laub, starke Unschärfe) – oder nur Bildausschnitte ohne Personen.
+- Weitere: Laufband oben mit Google-Bewertung (Wert live), durchlaufende 5-Sterne-Bewertungen, Öffnungsstatus im Kopf, Schriftgröße A+, Menü-Vorschau beim Drüberfahren, Marken-Showroom, Hero „Dein E-Bike & E-Dreirad-Spezialist mit eigener Werkstatt.“
+- Farben aus dem CSS: Velocenter-Rot `#E2232D` (genau prüfen), Weinrot der Überschriften, Herbstgold, Graphit; Schriften aus `velo-center-web/fonts/` verwenden.
+- **Achtung:** Das Lager-Schild zeigte am 29.11.2026 „Stand 23.11.2026“. Vor der Aufnahme Datum prüfen; ist es älter als 2 Tage, Tiry fragen, ob er erst einen frischen Veloport-Export einspielt.
 </fakten_quelle>
 
 <harte_regeln>
@@ -65,9 +73,9 @@ Länge Reel: **30–40 s**. Jede Szene zeigt **echte Bildschirmaufnahmen** der L
 2. 2,5–8 s **Live-Bestand:** Fahrt in den Reiter „Auf Lager“, grüne Punkte, Angebotsrad mit Ersparnis, UVP-Streichpreis. Text: „Live. Mit Preis.“
 3. 8–12 s **Kommt bald:** orangener Hinweis „Bestellt · Kommt bald zu uns“. Text: „Und was schon unterwegs ist.“
 4. 12–17 s **Signatur-Moment:** Showroom-Verwandlung in Laub → Lagerkarte bzw. nächstes Rad/Markenlogo.
-5. 17–22 s **Die Seite lebt:** Maus bewegt sich links/rechts → Laub/Szene reagiert; Scrollen → Straße wird nass, Pfützen spiegeln. Text kurz: „Die Seite reagiert auf dich.“
-6. 22–26 s **E-Dreirad-Reiter:** kurz erklärt in max. 2 Textzeilen (wofür, Probefahrt möglich).
-7. 26–30 s **i:SY Treffen:** Fotogalerie nach Jahrgängen (Gesichter unkenntlich), Text: „Warst du dabei? Such dich.“
+5. 17–22 s **Die Seite lebt:** Mauszeiger gleitet nach links/rechts → die Allee und die Straße schwenken räumlich mit, das Laub wird weggeblasen, die Schärfe wandert; dann Scrollen → Straße wird nass, Pfützen spiegeln die Bäume. Text kurz: „Die Seite reagiert auf dich.“
+6. 22–26 s **E-Dreiräder:** Easy Rider 3 und Compact Plus nebeneinander, max. 2 Textzeilen: „Sicher auf drei Rädern.“ / „Kippt beim Anhalten nicht. Probe fahren?“
+7. 26–30 s **i:SY Treffen:** Galerie nach Jahrgängen 2017–2024 (Gesichter unkenntlich), kurz der Weltrekord 283. Text: „Warst du dabei? Such dich.“
 8. 30–33 s **Explosionszeichnung** als Übergang zum Terminformular mit vorausgewählter Probefahrt.
 9. 33–38 s **Abschluss:** Laub setzt sich zum Velocenter-Logo zusammen, darunter **www.velo-center.de**, Call-to-Action: „Jetzt live nachsehen – und Probefahrt sichern.“ Letztes Bild ist als Standbild/Titelbild brauchbar.
 Texte: max. 5–6 Wörter pro Einblendung, groß, lesbar ohne Ton, mindestens 1,2 s stehend. Alle Texte durch `humanizer` – keine Werbefloskeln.
