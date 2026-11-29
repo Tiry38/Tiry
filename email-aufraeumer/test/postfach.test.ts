@@ -22,7 +22,7 @@ describe('Tiry’s Mails – Postfach', () => {
     const { g, p } = aufbau();
     await g.labelAnlegen('Amazon'); await g.labelAnlegen('Aufräumer'); await g.labelAnlegen('Aufräumer/Werbung');
     const o = await p.ordner();
-    expect(o.slice(0, 6).map((x) => x.name)).toEqual(['Posteingang', 'Mit Stern', 'Gesendet', 'Alle Mails', 'Spam', 'Papierkorb']);
+    expect(o.slice(0, 7).map((x) => x.name)).toEqual(['Posteingang', 'Mit Stern', 'Gesendet', 'Entwürfe', 'Alle Mails', 'Spam', 'Papierkorb']);
     expect(o.find((x) => x.name === 'Amazon')?.art).toBe('firma');
     expect(o.find((x) => x.name === 'Werbung')?.art).toBe('sorte');
     expect(o.some((x) => x.name === 'Aufräumer')).toBe(false);
