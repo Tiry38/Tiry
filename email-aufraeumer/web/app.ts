@@ -1,4 +1,5 @@
 import { mailBilder, dataZuBytes } from '../src/renderer/mailBilder';
+import { schonGegruesst } from '../src/renderer/gruss';
 // Tiry's Mails – Handy-App. Gleicher Kern wie am PC (src/core), Gmail direkt über das Netz.
 import { dunkelCss, dunkelMarkieren, schonDunkel } from '../src/core/dunkel';
 import { Postfach, type Ordner, type Zeile, type Lesen } from '../src/core/postfach';
@@ -547,13 +548,13 @@ async function mailZusatz() {
   // Persönliche Bilder (Kopfbild mit Name/Ort/Datum, Name als Leuchtschrift, Knopf-Symbole) hier auf dem Handy erzeugen
   try {
     const b = await mailBilder('./', { name: signatur?.name ?? '', ort: signatur?.ort ?? '', strasse: signatur?.strasse, plz: signatur?.plz, mobil: signatur?.mobil, datum: new Date() });
-    return { bilder: { kopf: dataZuBytes(b.kopf), logo: dataZuBytes(b.signatur), anruf: dataZuBytes(b.anruf), whatsapp: dataZuBytes(b.whatsapp), karte: dataZuBytes(b.karte), persoenlich: true }, signatur };
+    return { bilder: { kopf: dataZuBytes(b.kopf), logo: dataZuBytes(b.signatur), anruf: dataZuBytes(b.anruf), whatsapp: dataZuBytes(b.whatsapp), karte: dataZuBytes(b.karte), persoenlich: true }, signatur, vorschau: b };
   } catch { /* Rückfall: feste Bilder */ }
   if (!bilderWeb) {
     const lade = async (n: string) => new Uint8Array(await (await fetch(`post/${n}`)).arrayBuffer());
     try { bilderWeb = { kopf: await lade('nachtsee.jpg'), logo: await lade('kontakt.jpg') }; } catch { /* ohne Bilder: Mail lädt sie aus dem Netz */ }
   }
-  return { bilder: bilderWeb ?? undefined, signatur };
+  return { bilder: bilderWeb ?? undefined, signatur, vorschau: undefined as undefined | Awaited<ReturnType<typeof mailBilder>> };
 }
 
 let pcLive = '';
@@ -808,14 +809,46 @@ function schreiben(v: SchreibStart) {
     <div class="ebene-inhalt">
       <div class="feld"><label for="s-an">An</label><input id="s-an" type="email" inputmode="email" autocomplete="email" multiple value="${h((v.an ?? []).join(', '))}"><button class="ikon" data-s="cc" aria-label="Kopie hinzufügen">Cc</button></div>
       <div class="feld" id="s-cc-feld" ${v.cc?.length ? '' : 'hidden'}><label for="s-cc">Cc</label><input id="s-cc" type="email" inputmode="email" multiple value="${h((v.cc ?? []).join(', '))}"></div>
-      <div class="feld"><label for="s-betreff">Betreff</label><input id="s-betreff" value="${h(v.betreff ?? '')}" enterkeyhint="next"></div>
-      <textarea class="text-feld" id="s-text" aria-label="Nachricht" placeholder="Schreib deine Nachricht …">${h(v.text ?? '')}</textarea>
-      <div class="dateien" id="s-dateien"></div>
+      <article class="brief" id="s-brief" aria-label="Deine Mail – so kommt sie an">
+        <img class="brief-held design" id="s-kopfbild" src="post/nachtsee.jpg" alt="" width="600" height="300">
+        <textarea class="brief-titel" id="s-betreff" rows="1" aria-label="Betreff" placeholder="Betreff" enterkeyhint="next">${h(v.betreff ?? '')}</textarea>
+        <textarea class="brief-text" id="s-text" aria-label="Nachricht" placeholder="Schreib einfach los …">${h(v.text ?? '')}</textarea>
+        <p class="brief-gruss" id="s-gruss">Mit freundlichen Grüßen<br><span id="s-gruss-name">Tiry</span></p>
+        <div class="dateien" id="s-dateien"></div>
+        <img class="brief-logo design" src="post/kontakt.jpg" alt="Kontakt" width="600" height="150">
+        <div class="brief-sig design">
+          <img class="brief-karte" id="s-karte" alt="" width="600" height="100">
+          <div class="brief-knoepfe"><img id="s-anruf" alt="Anrufen" width="270" height="75"><img id="s-wa" alt="WhatsApp" width="270" height="75"></div>
+          <div class="brief-fuss"><small>Gesendet mit Tiry&#8217;s Mails</small><span class="brief-zeichen" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div>
+        </div>
+        <div class="brief-spektrum design"></div>
+      </article>
       <div class="schreib-optionen"><label class="schalter"><input type="checkbox" id="s-gestaltet" checked>Gestaltet senden (deine Vorlage)</label></div>
     </div>`, false);
   const t = $<HTMLTextAreaElement>('#s-text', e.el);
-  const hoch = () => { t.style.height = 'auto'; t.style.height = `${Math.max(t.scrollHeight, innerHeight * 0.4)}px`; };
+  const betreff = $<HTMLTextAreaElement>('#s-betreff', e.el);
+  const brief = $('#s-brief', e.el);
+  // Felder wachsen mit dem Text – wie am PC sieht man immer die ganze Mail
+  const wachsen = (f: HTMLTextAreaElement, min = 0) => { f.style.height = 'auto'; f.style.height = `${Math.max(f.scrollHeight, min)}px`; };
+  const hoch = () => wachsen(t, innerHeight * 0.22);
   t.addEventListener('input', hoch); hoch();
+  betreff.addEventListener('input', () => wachsen(betreff)); wachsen(betreff);
+  betreff.addEventListener('keydown', (ev) => { if (ev.key === 'Enter') { ev.preventDefault(); t.focus(); } });
+  const gruss = $('#s-gruss', e.el);
+  const grussPruefen = () => { gruss.hidden = schonGegruesst(t.value); };
+  t.addEventListener('input', grussPruefen); grussPruefen();
+  const gestaltet = $<HTMLInputElement>('#s-gestaltet', e.el);
+  gestaltet.addEventListener('change', () => brief.classList.toggle('schlicht', !gestaltet.checked));
+  // persönliche Bilder (Kopfbild mit Name/Ort/Datum, Visitenkarte, Leuchtknöpfe) – dieselben wie am PC
+  void (async () => {
+    const z = await mailZusatz().catch(() => null);
+    if (!z?.vorschau || !e.el.isConnected) return;
+    $<HTMLImageElement>('#s-kopfbild', e.el).src = z.vorschau.kopf;
+    $<HTMLImageElement>('#s-karte', e.el).src = z.vorschau.karte;
+    $<HTMLImageElement>('#s-anruf', e.el).src = z.vorschau.anruf;
+    $<HTMLImageElement>('#s-wa', e.el).src = z.vorschau.whatsapp;
+    $('#s-gruss-name', e.el).textContent = z.signatur?.name || 'Tiry';
+  })();
   setTimeout(() => (v.an?.length ? t : $<HTMLInputElement>('#s-an', e.el)).focus({ preventScroll: true }), 350);
   if (v.text && v.an?.length) { t.setSelectionRange(0, 0); }
   $('[data-s="cc"]', e.el).addEventListener('click', () => { $('#s-cc-feld', e.el).hidden = false; $<HTMLInputElement>('#s-cc', e.el).focus(); });
@@ -840,8 +873,8 @@ function schreiben(v: SchreibStart) {
     const ok = await sicher(async () => {
       if (DEMO) { await new Promise((r) => setTimeout(r, 700)); }
       await post.senden({ an: liste($<HTMLInputElement>('#s-an', e.el).value), cc: liste($<HTMLInputElement>('#s-cc', e.el).value),
-        betreff: $<HTMLInputElement>('#s-betreff', e.el).value, text: t.value, threadId: v.threadId, inReplyTo: v.inReplyTo, references: v.references,
-        anhaenge: dateien, gestaltet: $<HTMLInputElement>('#s-gestaltet', e.el).checked, vonName: 'Tiry', ...(await mailZusatz()) });
+        betreff: betreff.value.replace(/\s*\n\s*/g, ' ').trim(), text: t.value, threadId: v.threadId, inReplyTo: v.inReplyTo, references: v.references,
+        anhaenge: dateien, gestaltet: $<HTMLInputElement>('#s-gestaltet', e.el).checked, vonName: 'Tiry', ...(({ vorschau: _v, ...rest }) => rest)(await mailZusatz()) });
       return true;
     });
     b.disabled = false;
