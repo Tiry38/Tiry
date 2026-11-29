@@ -10,10 +10,10 @@ import radTiles from './rad-tiles.json';
 
 // ===== Fassung 2 (Tiry 29.11.2026): Einleitung „neue Homepage“, „Auf Lager“ als Hauptrolle, ruhiger, mit Überbegriff + Info =====
 // 96 BPM: 1 Takt = 2,5 s = 75 Bilder. Schnitte auf Taktanfänge.
-export const DUR2 = 1800; // 60 s
+export const DUR2 = 1875; // 62,5 s
 const B = (n: number) => n * 75;
 export const S2 = {
-  bang: [0, B(1)], homepage: [B(1), B(4)], lager: [B(4), B(16)], drei: [B(16), B(19)], termin: [B(19), B(21)], ende: [B(21), DUR2],
+  bang: [0, B(1)], homepage: [B(1), B(4)], lager: [B(4), B(16)], drei: [B(16), B(18)], treffen: [B(18), B(20)], termin: [B(20), B(22)], ende: [B(22), DUR2],
 } as const;
 const LAGER_CLIP_START = 1.0; // Sekunde in v2-lager.mp4, die bei S2.lager[0] läuft
 
@@ -42,7 +42,7 @@ const Plate: React.FC<{H: number}> = ({H}) => {
     <AbsoluteFill style={{filter: 'saturate(1.05)'}}>
       {seg('clips/allee.mp4', 0, 612, 0, 0.48)}
       {seg('clips/allee-maus.mp4', 600, 612, 0, 0.3)}
-      {seg('clips/allee-nass.mp4', 1200, 600, 0, 0.38)}
+      {seg('clips/allee-nass.mp4', 1200, 675, 0, 0.34)}
     </AbsoluteFill>
   );
 };
@@ -172,7 +172,9 @@ export const ReelV2: React.FC<V2Props> = ({feed, bgm, ton}) => {
   // ---- Akt 3 ----
   const dreiIn = spring({frame: f - (S2.drei[0] - 10), fps, config: {damping: 16, stiffness: 60}});
   const dreiOut = easeIO((f - (S2.drei[1] - 10)) / 18);
-  const phIn = spring({frame: f - (S2.drei[0] + 80), fps, config: {damping: 16, stiffness: 60, mass: 1.2}});
+  const trIn = spring({frame: f - (S2.treffen[0] - 10), fps, config: {damping: 16, stiffness: 60}});
+  const trOut = easeIO((f - (S2.treffen[1] - 10)) / 18);
+  const phIn = spring({frame: f - (S2.treffen[0] + 14), fps, config: {damping: 16, stiffness: 60, mass: 1.2}});
   const termIn = fadeIO(f, S2.termin[0] + 4, S2.termin[1] - 4, 10, 10);
   const pw = 330 * k;
 
@@ -182,7 +184,7 @@ export const ReelV2: React.FC<V2Props> = ({feed, bgm, ton}) => {
       <AbsoluteFill style={{background: 'radial-gradient(120% 80% at 50% 38%, rgba(255,236,200,0) 55%, rgba(40,20,6,.30) 100%)'}} />
       {/* dunkler Grund unten für die Info-Zeilen (kein Kasten, weicher Übergang) */}
       <AbsoluteFill style={{background: `linear-gradient(180deg, rgba(20,12,6,0) ${feed ? 55 : 58}%, rgba(20,12,6,.38) ${feed ? 80 : 80}%, rgba(20,12,6,.45) 100%)`, opacity: fadeIO(f, S2.homepage[0] + 20, S2.termin[1], 20, 20)}} />
-      <LeafField W={1080} H={H} count={feed ? 30 : 40} seed={11} gusts={[0, B(4) - 6, B(21)]} />
+      <LeafField W={1080} H={H} count={feed ? 30 : 40} seed={11} gusts={[0, B(4) - 6, B(22)]} />
 
       {/* === Akt 1: Bääm === */}
       <Type lines={[{t: 'Neu.', size: 330 * k}]} x={56} y={top + (feed ? 180 : 330)} size={330} inF={0} outF={B(1) - 8} seed={2} block />
@@ -212,25 +214,28 @@ export const ReelV2: React.FC<V2Props> = ({feed, bgm, ton}) => {
 
       {/* === Akt 3: E-Dreiräder + Handy === */}
       <DeskCam src="clips/v2-drei.mp4" from={S2.drei[0]} to={S2.drei[1]} start={1.0} rate={1.35} keys={[{t: 1, s: 1.0, fx: 0.5, fy: 0.5}, {t: 4, s: 1.15, fx: 0.45, fy: 0.45}, {t: 12, s: 1.2, fx: 0.48, fy: 0.5}]} W0={W0} tx={540} ty={feed ? 470 : top + 470} enter={dreiIn} exit={dreiOut} />
-      {f > S2.drei[0] + 60 && f < S2.drei[1] + 16 && (
-        <Phone x={1080 - pw - 34 + (1 - phIn) * 500} y={(feed ? 560 : top + 700) + (1 - phIn) * 300 - dreiOut * 900} w={pw} opacity={1 - dreiOut}
-          rotY={fr => -20 + 8 * easeIO((fr - S2.drei[0]) / 150)} rotX={() => 5} lift={fr => 12 + 8 * Math.sin(fr / 40)}
-          screens={[{src: 'clips/dreirad-handy.mp4', from: S2.drei[0] + 60, to: S2.drei[1] + 16, startFrom: 0.4, rate: 1.1}]} />
+      <Info titel="E-Dreiräder" info="Van Raam Easy Rider: standsicher auf drei Rädern. Probe fahren bei uns." from={S2.drei[0] + 4} to={S2.drei[1] - 8} y={infoY} k={k} seed={20} />
+
+      {/* i:SY-Treffen (nur Überschrift, Plakette, 283, Urkunde – keine Personenfotos) + Handy */}
+      <DeskCam src="clips/treffen-desktop.mp4" from={S2.treffen[0]} to={S2.treffen[1]} start={0.6} rate={1.0} keys={[{t: 0.6, s: 1.0, fx: 0.5, fy: 0.5}, {t: 3, s: 1.2, fx: 0.4, fy: 0.45}, {t: 7, s: 1.25, fx: 0.38, fy: 0.5}]} W0={W0} tx={540} ty={feed ? 470 : top + 470} enter={trIn} exit={trOut} />
+      {f > S2.treffen[0] + 10 && f < S2.treffen[1] + 16 && (
+        <Phone x={1080 - pw - 34 + (1 - phIn) * 500} y={(feed ? 560 : top + 700) + (1 - phIn) * 300 - trOut * 900} w={pw} opacity={1 - trOut}
+          rotY={fr => -20 + 8 * easeIO((fr - S2.treffen[0]) / 150)} rotX={() => 5} lift={fr => 12 + 8 * Math.sin(fr / 40)}
+          screens={[{src: 'clips/treffen-handy.mp4', from: S2.treffen[0] + 10, to: S2.treffen[1] + 16, startFrom: 0.6, rate: 1.0}]} />
       )}
-      <Info titel="E-Dreiräder" info="Van Raam Easy Rider: standsicher auf drei Rädern. Probe fahren bei uns." from={S2.drei[0] + 4} to={S2.drei[0] + 118} y={infoY} k={k} seed={20} />
-      <Info titel="Auch am Handy" info="Jede Seite passt sich deinem Smartphone an." from={S2.drei[0] + 122} to={S2.drei[1] - 8} y={infoY} k={k} seed={21} />
+      <Info titel="Warst du dabei?" info="Such dich! Fotos und Videos der i:SY-Treffen von 2017 bis 2024." from={S2.treffen[0] + 6} to={S2.treffen[1] - 8} y={infoY} k={k} seed={21} />
 
       {/* Probefahrt-Formular (Seitenwechsel „Explosionszeichnung“) */}
       {termIn > 0 && (
         <AbsoluteFill style={{opacity: termIn}}>
           <div style={{position: 'absolute', left: (1080 - 1080 * 0.9 * k) / 2, top: feed ? 30 : top + 10, width: 1080 * 0.9 * k, height: 1000 * 0.9 * k, borderRadius: 30, overflow: 'hidden', boxShadow: '0 50px 120px rgba(40,22,8,.45)'}}>
-            <Sequence from={S2.termin[0] - 10} durationInFrames={S2.termin[1] - S2.termin[0] + 24} layout="none">
-              <OffthreadVideo src={staticFile('clips/explo.mp4')} startFrom={Math.round(0.6 * 30)} muted style={{position: 'absolute', top: 0, left: 0, width: 1080 * 0.9 * k, height: 1920 * 0.9 * k}} />
+            <Sequence from={S2.termin[0] - 10} durationInFrames={S2.termin[1] - S2.termin[0] + 16} layout="none">
+              <OffthreadVideo src={staticFile('clips/explo.mp4')} startFrom={12} muted style={{position: 'absolute', top: 0, left: 0, width: 1080 * 0.9 * k, height: 1920 * 0.9 * k}} />
             </Sequence>
           </div>
         </AbsoluteFill>
       )}
-      <Info titel="Probefahrt anfragen" info="Wunschtag wählen und per WhatsApp oder E-Mail senden. Fertig." from={S2.termin[0] + 10} to={S2.termin[1] - 6} y={infoY} k={k} seed={22} />
+      <Info titel="Probefahrt anfragen" info="Wunschtag wählen, per WhatsApp oder E-Mail senden." from={S2.termin[0] + 10} to={S2.termin[1] - 6} y={infoY} k={k} seed={22} />
 
       {/* === Finale === */}
       <AbsoluteFill style={{background: `linear-gradient(180deg, rgba(244,239,234,0) ${feed ? 10 : 14}%, rgba(244,239,234,.8) 30%, rgba(244,239,234,.8) ${feed ? 80 : 70}%, rgba(244,239,234,0) ${feed ? 98 : 86}%)`, opacity: interpolate(f, [S2.ende[0] + 20, S2.ende[0] + 60], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})}} />
