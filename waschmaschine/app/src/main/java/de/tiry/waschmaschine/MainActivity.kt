@@ -263,6 +263,20 @@ class MainActivity : ComponentActivity() {
                     unterwegsEinrichten = { stand = EinrichtungsStand(schritt = 2); unterwegsFertig = false; seite = Seite.START },
                     geraetNeu = { z.ablage.profil = null; profil = null; z.abgemeldetLeeren(); stand = EinrichtungsStand(schritt = 1); seite = Seite.START },
                     adresse = profil?.adresse,
+                    version = BuildConfig.VERSION_NAME,
+                    updateSuchen = {
+                        Toast.makeText(ctx, "Suche nach Update …", Toast.LENGTH_SHORT).show()
+                        scope.launch {
+                            val neu = de.tiry.waschmaschine.kern.Aktualisierer.neuesteVersion()
+                            when {
+                                neu == null -> Toast.makeText(ctx, "GitHub nicht erreichbar. Später nochmal.", Toast.LENGTH_LONG).show()
+                                neu <= BuildConfig.VERSION_CODE -> Toast.makeText(ctx, "Du hast die neueste Version (${BuildConfig.VERSION_NAME}).", Toast.LENGTH_LONG).show()
+                                !de.tiry.waschmaschine.kern.Aktualisierer.darfInstallieren(ctx) -> runCatching { startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))) }
+                                    .also { Toast.makeText(ctx, "Einmal „Aus dieser Quelle erlauben“ einschalten, zurück und nochmal tippen.", Toast.LENGTH_LONG).show() }
+                                else -> { Toast.makeText(ctx, "Lade Version 1.0.$neu – die App startet danach neu.", Toast.LENGTH_LONG).show(); de.tiry.waschmaschine.kern.Aktualisierer.aktualisiere(ctx) }
+                            }
+                        }
+                    },
                     diagnose = { profil?.let { p ->
                         val text = diagnoseText(p, z)
                         startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Gerätedaten senden"))

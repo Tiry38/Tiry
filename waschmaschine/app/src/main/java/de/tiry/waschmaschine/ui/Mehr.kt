@@ -64,6 +64,8 @@ fun Einstellungen(
     e: PopupEinstellungen, aendern: (PopupEinstellungen) -> Unit, zurueck: () -> Unit,
     unterwegsEingerichtet: Boolean, unterwegsEinrichten: () -> Unit, geraetNeu: () -> Unit, adresse: String?,
     diagnose: () -> Unit = {},
+    updateSuchen: () -> Unit = {},
+    version: String = "",
 ) {
     Flaeche(Modifier.background(Farbe.Grund)) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
@@ -82,6 +84,9 @@ fun Einstellungen(
             Textaktion(if (unterwegsEingerichtet) "FRITZ!BOX-QR NEU SCANNEN" else "UNTERWEGS EINRICHTEN", onClick = unterwegsEinrichten)
             Textaktion("MASCHINE NEU KOPPELN", farbe = Farbe.Nebel, onClick = geraetNeu)
             Textaktion("GERÄTEDATEN AN CLAUDE SCHICKEN (OHNE SCHLÜSSEL)", farbe = Farbe.Nebel, onClick = diagnose)
+            Spacer(Modifier.height(24.dp))
+            Etikett("02", "App-Version $version")
+            Textaktion("JETZT NACH UPDATE SUCHEN", farbe = Farbe.Akzent, onClick = updateSuchen)
             Spacer(Modifier.height(30.dp))
         }
     }
