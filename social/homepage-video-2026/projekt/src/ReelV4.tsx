@@ -16,7 +16,7 @@ export const S4 = {
   bang: [0, B(1)], homepage: [B(1), B(4)], lager: [B(4), B(17)], drei: [B(17), B(19)], treffen: [B(19), B(21)], marken: [B(21), B(23)], termin: [B(23), B(25)], ende: [B(25), DUR4],
 } as const;
 const TAKE_B = B(4) + 525; // 27,5 s: Laub-Übergang von Aufnahme A zu Aufnahme B
-const TAB_START = 0.0; // Sekunde in v4-home.mp4 (Showroom-Verwandlung im Bild)
+const TAB_START = 6.0; // Sekunde in v4-home.mp4 (Showroom-Verwandlung im Bild)
 
 export type V4Props = {feed: boolean; bgm: boolean; ton: boolean};
 
@@ -250,13 +250,27 @@ export const ReelV4: React.FC<V4Props> = ({feed, bgm, ton}) => {
       <Info titel="E-Dreiräder" info="Van Raam Easy Rider: kippt beim Anhalten nicht. Probe fahren bei uns." from={S4.drei[0] + 4} to={S4.drei[1] - 8} y={infoY} k={k} seed={20} />
 
       {/* i:SY-Treffen (nur Überschrift, Plakette, 283, Urkunde – keine Personenfotos) + Handy */}
-      <DeskCam src="clips/v4-treffen.mp4" from={S4.treffen[0]} to={S4.treffen[1]} start={1.6} rate={1.2} keys={[{t: 1.6, s: 1.05, fx: 0.5, fy: 0.5}, {t: 3.2, s: 1.15, fx: 0.45, fy: 0.45}, {t: 7.5, s: 0.95, fx: 0.5, fy: 0.5}]} W0={W0} tx={540} ty={feed ? 470 : top + 470} enter={trIn} exit={trOut} clipH={infoY - 20} />
+      {/* i:SY-Treffen: Galerie fliegt weit weg und stark geneigt unter der Kamera durch – Menge sichtbar, keine Gesichter erkennbar */}
+      {f >= S4.treffen[0] - 12 && f < S4.treffen[1] + 14 && (() => {
+        const e = fadeIO(f, S4.treffen[0], S4.treffen[1], 12, 12);
+        const gw = (feed ? 700 : 820), gh = gw * (1080 / 1920);
+        return (
+          <div style={{position: 'absolute', left: 0, top: feed ? 120 : top + 150, width: 1080, height: feed ? 700 : 950, perspective: 1000, opacity: e,
+            WebkitMaskImage: 'linear-gradient(180deg, transparent 0%, #000 22%, #000 78%, transparent 100%)', maskImage: 'linear-gradient(180deg, transparent 0%, #000 22%, #000 78%, transparent 100%)'}}>
+            <div style={{position: 'absolute', left: (1080 - gw) / 2, top: (feed ? 260 : 360), width: gw, height: gh, transform: `rotateX(66deg) rotateZ(-8deg) scale(${1.35 + 0.1 * easeIO((f - S4.treffen[0]) / 150)})`, transformOrigin: '50% 40%', filter: 'blur(3.2px) saturate(1.05)', boxShadow: '0 40px 80px rgba(40,22,8,.35)', borderRadius: 14, overflow: 'hidden'}}>
+              <Sequence from={S4.treffen[0] - 12} durationInFrames={S4.treffen[1] - S4.treffen[0] + 26} layout="none">
+                <OffthreadVideo src={staticFile('clips/v4-treffen.mp4')} startFrom={Math.round(2.6 * 30)} playbackRate={0.9} muted style={{width: '100%', height: '100%', objectFit: 'cover'}} />
+              </Sequence>
+            </div>
+          </div>
+        );
+      })()}
       {f > S4.treffen[0] + 10 && f < S4.treffen[1] + 16 && (
         <Phone x={1080 - pw - 34 + (1 - phIn) * 500} y={(feed ? 470 : top + 470) + (1 - phIn) * 300 - trOut * 900} w={pw} opacity={1 - trOut}
           rotY={fr => -20 + 8 * easeIO((fr - S4.treffen[0]) / 150)} rotX={() => 5} lift={fr => 12 + 8 * Math.sin(fr / 40)}
           screens={[{src: 'clips/treffen-handy.mp4', from: S4.treffen[0] + 10, to: S4.treffen[1] + 16, startFrom: 0.6, rate: 1.0}]} />
       )}
-      <Info titel="Warst du dabei?" info="Such dich! Fotos und Videos aller i:SY-Treffen, sortiert nach Jahr." from={S4.treffen[0] + 6} to={S4.treffen[1] - 8} y={infoY} k={k} seed={21} />
+      <Info titel="Warst du dabei?" info="Such dich! 77 Fotos und Videos der i:SY-Treffen, sortiert nach Jahr." from={S4.treffen[0] + 6} to={S4.treffen[1] - 8} y={infoY} k={k} seed={21} />
 
       {/* Marken: Herstellerlogos fliegen aus der Tiefe der Allee ein (ohne Gudereit) */}
       {f >= S4.marken[0] - 10 && f < S4.marken[1] + 20 && (() => {
