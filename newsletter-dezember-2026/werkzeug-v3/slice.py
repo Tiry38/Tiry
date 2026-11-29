@@ -21,7 +21,7 @@ f4=lambda v:4*int(v//4); c4=lambda v:min(H,4*int(-(-v//4)))
 links=[dict(x0=max(0,r(a['x'])),y0=f4(r(a['y'])),x1=min(W,r(a['x']+a['w'])),y1=c4(r(a['y']+a['h'])),href=res(a['href']),txt=a['txt']) for a in L['links']]
 ex0=lambda v:0 if v<80 else v; ex1=lambda v:W if W-v<80 else v  # schmale Ränder neben Animationen in die Animation nehmen
 anims=[dict(x0=ex0(r(a['x'])),y0=f4(r(a['y'])),x1=ex1(r(a['x']+a['w'])),y1=c4(r(a['y']+a['h'])),ox0=r(a['x']),ox1=r(a['x']+a['w']),oy0=r(a['y']),oy1=r(a['y']+a['h']),name=a['name']) for a in L['anims']]
-HIN=lambda n:n.startswith('snow') or n in ('leaf','gt','board','p0','p1','p2','p3','p4','p5')
+HIN=lambda n:n.startswith('snow') or n in ('leaf','gt','zu','board','p0','p1','p2','p3','p4','p5')
 ys=sorted({0,H}|{v for a in links+anims for v in (a['y0'],a['y1'])})
 st=Image.open('out/static.png').convert('RGB')
 shutil.rmtree('mail',ignore_errors=True);os.makedirs('mail');shutil.copy('out/fuss-logo.png','mail/fuss-logo.png');[shutil.copy(f'out/so-{k}.png',f'mail/so-{k}.png') for k in ('fb','ig','wa','hp')]
@@ -67,10 +67,10 @@ for yi in range(len(ys)-1):
             seq=[f.crop(box) for f in fr]
             once=an['name'] not in ('hero','gt','leaf','deal') and not an['name'].startswith('snow')
             if once: seq=[seq[-1]]+seq+[seq[-1]]
-            dur=[50 if an['name'] in ('gt','deal') else (40 if an['name'] in ('hero','leaf') else (50 if an['name'].startswith('snow') else 80))]*len(seq)
+            dur=[40 if an['name']=='zu' else 50 if an['name'] in ('gt','deal') else (40 if an['name'] in ('hero','leaf') else (50 if an['name'].startswith('snow') else 80))]*len(seq)
             if once: dur[0]=60; dur[-1]=1800
             pal=seq[0].quantize(colors=255,method=Image.MEDIANCUT,dither=Image.Dither.NONE)
-            if an['name'] in ('leaf','deal','gt'):
+            if an['name'] in ('leaf','deal','gt','zu'):
                 import numpy as np
                 b0=np.asarray(seq[0]).astype(np.float32);ns=[seq[0]]
                 if an['name']=='deal':  # Schleife: Startzustand = Endzustand eines ersten Durchlaufs, kein Sprung am Ende
@@ -93,13 +93,16 @@ for yi in range(len(ys)-1):
                     ns.append(Image.fromarray(b0.astype('uint8')))
                 seq=ns
             dz=Image.Dither.NONE
+            if an['name']=='zu':  # k-means-Palette ohne Raster: kleine Datei, ruhige Flächen
+                from kmpal import kmeans_pal
+                C=kmeans_pal([seq[i] for i in range(0,len(seq),max(1,len(seq)//6))]);pal=Image.new('P',(1,1));pal.putpalette(list(C.flatten())+[0,0,0])
             if an['name']=='deal':  # eigene k-means-Palette + festes Bayer-Raster: keine Farbstufen, kein Flimmern
                 import numpy as np
                 from kmpal import kmeans_pal,bayer
                 C=kmeans_pal([seq[i] for i in range(0,len(seq),max(1,len(seq)//4))]);pal=Image.new('P',(1,1));pal.putpalette(list(C.flatten())+[0,0,0])
                 BY=bayer(seq[0].size[1],seq[0].size[0],12 if an['name']=='deal' else 6)
                 seq=[Image.fromarray(np.clip(np.asarray(s).astype(np.float32)+BY,0,255).astype('uint8')) for s in seq]
-            if an['name']=='gt' or an['name']=='board' or an['name'] in ('p0','p1','p2','p3','p4','p5'):  # Fehlerstreuung gegen Farbversatz zum Umfeld; unveränderte Pixel behalten ihren Index (kein Flimmern)
+            if an['name'] in ('gt','board') or an['name'] in ('p0','p1','p2','p3','p4','p5'):  # Fehlerstreuung gegen Farbversatz zum Umfeld; unveränderte Pixel behalten ihren Index (kein Flimmern)
                 import numpy as np
                 pal=seq[0].quantize(colors=255,method=Image.MEDIANCUT,dither=Image.Dither.NONE)
                 qq=[s.quantize(palette=pal,dither=Image.Dither.FLOYDSTEINBERG) for s in seq];out=[qq[0]];prev=np.asarray(qq[0])
@@ -108,8 +111,15 @@ for yi in range(len(ys)-1):
                     cur=np.where(ch,np.asarray(qq[k]),prev).astype('uint8');o=Image.fromarray(cur,'P');o.putpalette(qq[0].getpalette());out.append(o);prev=cur
                 q=out
             else: q=[s.quantize(palette=pal,dither=dz) for s in seq]
+            if an['name']=='zu':
+                import numpy as np
+                qq,dd=[q[0]],[dur[0]]
+                for k in range(1,len(q)):
+                    if np.array_equal(np.asarray(q[k]),np.asarray(qq[-1])): dd[-1]+=dur[k]
+                    else: qq.append(q[k]); dd.append(dur[k])
+                q,dur=qq,dd
             fn=f'n{n:03d}.gif'; q[0].save('mail/_t.gif',save_all=True,append_images=q[1:],duration=dur,loop=0,disposal=1)
-            subprocess.run(['gifsicle','-O3','--lossy='+('0' if an['name'].startswith('snow') or an['name']=='gt' else '20' if an['name'] in ('board','p0','p1','p2','p3','p4','p5') else ('20' if an['name']=='deal' else '60' if an['name']=='leaf' else ('80' if an['name']=='hero' else '85'))),'-o','mail/'+fn,'mail/_t.gif'],check=True); os.remove('mail/_t.gif')
+            subprocess.run(['gifsicle','-O3','--lossy='+('0' if an['name'].startswith('snow') or an['name']=='gt' else '40' if an['name']=='zu' else '20' if an['name'] in ('board','p0','p1','p2','p3','p4','p5') else ('20' if an['name']=='deal' else '60' if an['name']=='leaf' else ('80' if an['name']=='hero' else '85'))),'-o','mail/'+fn,'mail/_t.gif'],check=True); os.remove('mail/_t.gif')
         else:
             fn=f'n{n:03d}.jpg'; st.crop((x0*2,y0*2,x1*2,y1*2)).save('mail/'+fn,quality=70,subsampling=0,optimize=True,progressive=True)
         cells.append(dict(x0=x0,x1=x1,fn=fn,href=ln['href'] if ln else None,alt=(ln['txt'] if ln else '')))

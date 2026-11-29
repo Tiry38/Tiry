@@ -28,6 +28,17 @@ section{position:relative;z-index:1}
 /* Abfahrtstafel */
 .flap{display:inline-block;width:30px;height:46px;margin-right:3px;background:linear-gradient(#24262E 50%,#1C1E25 50%);border-radius:5px;text-align:center;font:800 32px/46px Outfit;color:#F4EFEA;position:relative;vertical-align:middle}
 .flap::after{content:"";position:absolute;left:0;right:0;top:22.5px;height:1px;background:#0D0E12}
+/* Geschlossen-Hinweis wie Homepage (#hzu): Buchstaben fallen ein wie Herbstlaub, danach Windstöße */
+.zu{position:absolute;left:0;top:0;width:640px;display:flex;flex-direction:column;align-items:center;text-align:center;color:#14161C}
+.zu .z1{font:900 40px/1 Outfit;letter-spacing:-.03em;paint-order:stroke fill}
+.zu .z2{display:inline-block;margin:2px 0 6px;font:900 84px/1 Outfit;letter-spacing:-.035em;padding:0 .12em .08em;font-style:italic}
+.zu .z2 span{display:inline-block;padding:.08em .1em .24em;margin:-.08em -.1em -.24em;color:transparent;background:linear-gradient(135deg,#FF4D63,#C8102E 50%,#8E0B20);background-size:300% 100%;-webkit-background-clip:text;background-clip:text;filter:drop-shadow(0 0 1px rgba(255,255,255,.95)) drop-shadow(0 0 1px rgba(255,255,255,.9)) drop-shadow(0 1px 6px rgba(255,255,255,.55));animation:zuLaub 1.25s cubic-bezier(.22,1,.36,1) calc(.9s + var(--i)*.085s) both,zuWind 7s cubic-bezier(.45,0,.2,1) calc(3.4s + var(--i)*.055s) infinite}
+.zu .z3{max-width:520px;font:700 19px/1.35 Outfit;paint-order:stroke fill}
+.zu .z3 span{display:block;text-decoration:underline 2px #C8102E;text-underline-offset:4px}
+.zu .zmk{display:inline-block;height:1.22em;width:auto;vertical-align:-.3em;margin:0 .12em;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff) drop-shadow(0 1px 5px rgba(255,255,255,.7))}
+.hgTxL,.hgTxL *{-webkit-text-stroke:2.4px rgba(255,255,255,.95);text-shadow:0 0 3px rgba(255,255,255,.8),0 0 8px rgba(255,255,255,.35)}
+@keyframes zuLaub{0%{opacity:0;transform:translate(calc(18px - var(--i)*3px),-70px) rotate(calc(28deg - var(--i)*5deg))}55%{opacity:1;transform:translate(-4px,6px) rotate(-6deg)}78%{transform:translate(2px,-2px) rotate(3deg)}to{opacity:1;transform:none}}
+@keyframes zuWind{0%,82%,100%{transform:none}87%{transform:translateY(-9px) rotate(-7deg)}92%{transform:translateY(2px) rotate(3deg)}96%{transform:translateY(-1px) rotate(-1deg)}}
 </style></head><body>
 <img id="bg" src="bg2.jpg" alt="">
 
@@ -42,6 +53,13 @@ section{position:relative;z-index:1}
  <div class="abs h" style="left:26px;top:548px;font-size:132px;color:#fff;text-shadow:0 10px 40px rgba(0,0,0,.35)">Dezember</div>
  <div class="abs" style="left:34px;top:690px;width:300px;height:6px;background:var(--red2)"></div>
  <div class="abs" style="left:350px;top:684px;font:700 16px/1 Sora;letter-spacing:.22em;text-transform:uppercase;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.5)">Wörth am Rhein</div>
+</section>
+
+<!-- ============ GESCHLOSSEN-HINWEIS (wie Homepage #hzu) ============ -->
+<section id="s-zu" style="height:400px">
+ <a class="abs" data-href="#besuch" style="left:0;top:120px;width:640px;height:276px"></a>
+ <div class="abs" data-anim="zu" style="left:80px;top:140px;width:480px;height:140px"></div>
+ <div class="zu" style="top:136px"><span class="z1 hgTxL">Dienstag, 01.12.</span><span class="z2" aria-hidden="true"><span style="--i:0">g</span><span style="--i:1">e</span><span style="--i:2">s</span><span style="--i:3">c</span><span style="--i:4">h</span><span style="--i:5">l</span><span style="--i:6">o</span><span style="--i:7">s</span><span style="--i:8">s</span><span style="--i:9">e</span><span style="--i:10">n</span></span><span class="z3 hgTxL"><span>Weiterbildung bei <img class="zmk" src="../a/zub-bosch.svg" alt="Bosch">.</span><span>Ab Donnerstag, 03.12. wieder für dich da.</span></span></div>
 </section>
 
 <!-- ============ EINSTIEG + WINTER ============ -->
@@ -252,6 +270,7 @@ function leafAt(t){const L=4.8,u=t/L;const g=document.getElementById('leafG');if
   return `<g transform="translate(${x.toFixed(2)} ${y.toFixed(2)}) rotate(${(l.r0+l.rs*p).toFixed(1)}) scale(${(l.sz/14*Math.max(.25,Math.abs(flip))).toFixed(3)} ${(l.sz/14).toFixed(3)})" opacity="${(fade*.9).toFixed(3)}" filter="url(#lb${depth})"><path d="M0,-14 C8,-10 11,-2 8,6 C6,11 2,14 0,16 C-2,14 -6,11 -8,6 C-11,-2 -8,-10 0,-14 Z" fill="${l.c[0]}"/><path d="M0,-12 L0,17" stroke="${l.c[1]}" stroke-width="1.3"/></g>`}).join('')}
 window.FREEZEHERO=0;
 window.setT=t=>{
+ {const zt=t>=99?3.2:t;document.getAnimations().forEach(an=>{const n=an.animationName;if(n==='zuLaub'||n==='zuWind'){an.pause();an.currentTime=zt*1000}})}
  const gp=(t>=99?0:.12*(1-Math.cos(2*Math.PI*t/4))/2);document.querySelectorAll('.gt').forEach(e=>e.style.backgroundPosition=(gp*100)+'% 0');
  const hi=(t>=99||window.FREEZEHERO)?0:Math.min(119,Math.round(t*25));leafAt(t>=99?0:t);$('#heroImg').src='../fr/hg/'+String(hi).padStart(3,'0')+'.png';$('#dealImg').src='../fr/deal2/'+String(t>=99?0:Math.round(t*20)%200).padStart(3,'0')+'.png';
  boardAt(t);
