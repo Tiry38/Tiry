@@ -1,0 +1,35 @@
+// „Was ist neu“ – wie bei SparRadar: nach jeder Aktualisierung einmal kurz zeigen, was sich geändert hat.
+// Pflege: Bei jeder Änderung, die Tiry merkt, oben einen Eintrag mit der nächsthöheren Nummer ergänzen (einfaches Deutsch).
+export const NEU = [
+    { nr: 3, datum: '29.11.2026', texte: [
+            'Das Programm aktualisiert sich jetzt wie SparRadar: Neues an der Oberfläche kommt in Sekunden, ohne Download und ohne Neustart.',
+            'Nach jedem Update erscheint dieses Fenster mit dem, was neu ist.',
+            'Links unten steht immer die installierte Version.',
+            'Leere Ordner verschwinden von selbst.',
+        ] },
+    { nr: 2, datum: '29.11.2026', texte: [
+            'Kleinanzeigen-Anfragen gelten nicht mehr als Betrug und bleiben im Posteingang.',
+            '„Weg damit“ reagiert sofort.',
+            'Schreiben am Handy zeigt die ganze Mail wie am PC.',
+        ] },
+    { nr: 1, datum: '29.11.2026', texte: [
+            'Sortiert wie Apple Mail: Belege (Bestellung, Versand, Rechnung) kommen in den Ordner „Belege“, Zeitkritisches bleibt im Posteingang.',
+        ] },
+];
+const SCHLUESSEL = 'neuGesehen';
+/** Neue Einträge seit dem letzten Mal (beim allerersten Start: nur der neueste). */
+export function ungesehen() {
+    let gesehen = -1;
+    try {
+        gesehen = Number(localStorage.getItem(SCHLUESSEL) ?? -1);
+    }
+    catch { /* egal */ }
+    const neu = gesehen < 0 ? NEU.slice(0, 1) : NEU.filter((e) => e.nr > gesehen);
+    return neu;
+}
+export function alsGesehen() {
+    try {
+        localStorage.setItem(SCHLUESSEL, String(Math.max(...NEU.map((e) => e.nr))));
+    }
+    catch { /* egal */ }
+}
