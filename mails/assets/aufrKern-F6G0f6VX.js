@@ -1,0 +1,1 @@
+export{t as handyKern}from"./aufrKern-Bo42-6Bz.js";
