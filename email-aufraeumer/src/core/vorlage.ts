@@ -203,14 +203,8 @@ export function vorlageHtml(d: VorlageDaten): string {
     <img src="${d.bilder?.kopf ?? KOPFBILD}" width="600" height="300" alt="" style="display:block;width:100%;max-width:600px;height:auto;border:0">
   </td></tr>
 
-  <!-- Überschrift wie in einem Magazin: Bernstein-Linie, Kennung, riesiger Titel -->
-  <tr><td class="tm-rand" style="padding:34px 64px 0 32px">
-    <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-      <td width="48" valign="middle"><div style="width:48px;height:2px;background-color:${AKZENT};font-size:0;line-height:0;mso-line-height-rule:exactly">&nbsp;</div></td>
-      <td style="padding-left:12px;font:600 11px/1 ${MONO};letter-spacing:2.4px;text-transform:uppercase;color:${AKZENT}">Nachricht</td>
-    </tr></table>
-  </td></tr>
-  <tr><td class="tm-rand" style="padding:16px 64px 30px 32px">
+  <!-- Überschrift: groß, ohne Beiwerk -->
+  <tr><td class="tm-rand" style="padding:36px 64px 30px 32px">
     <div class="tm-titel" style="font:800 42px/1.04 ${SANS};letter-spacing:-1.4px;color:${HELL}">${esc(d.betreff || 'Neue Nachricht')}</div>
   </td></tr>
 

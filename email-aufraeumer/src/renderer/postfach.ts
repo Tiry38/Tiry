@@ -596,7 +596,6 @@ export class PostfachUI {
     el.className = 'tm-schreiben'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Mail schreiben');
     type Datei = { name: string; mime: string; groesse: number; pfad: string; gross?: boolean };
     let anhaenge: Datei[] = [];
-    const titel = v.inReplyTo ? 'Antwort' : v.betreff?.startsWith('Fwd') ? 'Weiterleitung' : 'Nachricht';
     const d = new Date(), zw = (n: number) => String(n).padStart(2, '0');
     const SPEK = '<span class="tm-zeichen" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>';
     // Geschrieben wird direkt in der gestalteten Mail – genau so, wie sie beim Empfänger ankommt
@@ -613,7 +612,6 @@ export class PostfachUI {
             <div class="tm-kopf-datum"><span><em>${['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'][d.getDay()]}</em><small>${['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'][d.getMonth()]} · ${d.getFullYear()}</small></span><b>${zw(d.getDate())}</b></div>
           </div>
           <img class="tm-b-held tm-design" src="post/nachtsee.jpg" alt="" width="600" height="300">
-          <div class="tm-b-marke tm-design"><i></i>${titel}</div>
           <label class="tm-b-titelfeld"><span class="unsichtbar">Betreff</span><textarea name="betreff" class="tm-b-titel" rows="1" placeholder="Betreff">${h(v.betreff ?? '')}</textarea></label>
           <label class="tm-b-textfeld"><span class="unsichtbar">Text</span><textarea name="text" class="tm-b-text" placeholder="Schreib einfach los …">${h(v.text ?? '')}</textarea></label>
           <ul class="tm-anhaenge" id="tm-anh"></ul>

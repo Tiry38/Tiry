@@ -581,11 +581,9 @@ body.blitz::after { animation: spektrumLauf 14s linear infinite, blitz 1.4s var(
 .tm-kopf-datum em { font: 600 10px/1 var(--m-mono); font-style: normal; letter-spacing: .22em; text-transform: uppercase; color: var(--m-akzent); }
 .tm-kopf-datum b { padding-left: 14px; border-left: 1px solid var(--m-linie); font: 200 36px/1 var(--m-sans); letter-spacing: -1.2px; color: var(--m-hell); }
 .tm-b-held, .tm-b-logo { display: block; width: 100%; height: auto; background: var(--m-grund); }
-.tm-b-marke { display: flex; align-items: center; gap: 12px; padding: 34px 64px 0 32px; font: 600 11px/1 var(--m-mono); letter-spacing: .22em; text-transform: uppercase; color: var(--m-akzent); }
-.tm-b-marke i { width: 48px; height: 2px; background: var(--m-akzent); }
 .tm-b-titelfeld, .tm-b-textfeld { display: block; }
 .tm-b-titel, .tm-b-text { all: unset; display: block; box-sizing: border-box; width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; resize: none; overflow: hidden; caret-color: var(--m-akzent); }
-.tm-b-titel { padding: 16px 64px 26px 32px; font: 800 42px/1.04 var(--m-sans); letter-spacing: -1.4px; color: var(--m-hell); }
+.tm-b-titel { padding: 36px 64px 26px 32px; font: 800 42px/1.04 var(--m-sans); letter-spacing: -1.4px; color: var(--m-hell); }
 .tm-b-text { min-height: 180px; padding: 0 72px 18px 32px; font: 400 16px/1.75 var(--m-sans); color: var(--m-text); }
 .tm-b-titel::placeholder, .tm-b-text::placeholder { color: #4a505a; }
 .tm-anhaenge { list-style: none; margin: 0 72px 10px 32px; padding: 0; }
@@ -633,7 +631,7 @@ body.blitz::after { animation: spektrumLauf 14s linear infinite, blitz 1.4s var(
 @media (max-width: 620px) {
   .tm-flaeche { padding: 0 0 30px; }
   .tm-brief { box-shadow: none; }
-  .tm-b-kopf, .tm-b-marke, .tm-b-sig { padding-left: 22px; padding-right: 22px; }
+  .tm-b-kopf, .tm-b-sig { padding-left: 22px; padding-right: 22px; }
   .tm-sig-zeile { grid-template-columns: 1fr; gap: 6px; padding: 12px 0; }
   .tm-b-titel { padding: 16px 22px 22px; font-size: 31px; line-height: 1.08; }
   .tm-b-text { padding: 0 22px 18px; }
