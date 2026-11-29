@@ -841,24 +841,20 @@ body.handy [data-nur-pc], body.handy #update { display: none !important; }
   --rund-gross: 12px;
   --spiegel: transparent;
 }
-html {
-  background-color: var(--grund);
-  background-image: url('post/wasser.jpg'), linear-gradient(180deg, #05070a 0%, #0a0d12 58%, #07090c 100%);
-  background-repeat: no-repeat, no-repeat;
-  background-size: 100% auto, 100% 100%;
-  background-position: center bottom, 0 0;
-  background-attachment: fixed, fixed;
-}
+html { background: linear-gradient(180deg, #05070a 0%, #0b0e13 55%, #0d1015 100%) fixed; }
 body { background: transparent; }
-/* Spiegelung: Lichtstreifen auf dem Horizont in der Farbe der Mail unter der Maus */
+/* Wasser + Spiegel als eigene Ebene: Bild etwas breiter als das Fenster (Ränder abgeschnitten),
+   oben und seitlich weich in die Nacht ausgeblendet – keine Kanten, egal wie groß das Fenster ist.
+   Horizont im Bild liegt bei 47 % seiner Höhe von unten: Bildhöhe = 116vw × 760/2400 ≈ 36,7vw → Horizont ≈ 17,4vw über dem Boden. */
 body::before {
-  content: ''; position: fixed; left: 0; right: 0; bottom: 0; height: 34vw; max-height: 52vh; pointer-events: none; z-index: -1;
+  content: ''; position: fixed; inset: 0; pointer-events: none; z-index: -1;
   background:
-    radial-gradient(38% 5% at var(--spiegel-x, 60%) 38%, color-mix(in oklch, var(--spiegel) 70%, transparent), transparent 70%),
-    repeating-linear-gradient(180deg, transparent 0 7px, color-mix(in oklch, var(--spiegel) 9%, transparent) 7px 8px);
-  -webkit-mask: linear-gradient(180deg, transparent 30%, #000 40%, #000 80%, transparent);
-          mask: linear-gradient(180deg, transparent 30%, #000 40%, #000 80%, transparent);
-  transition: --spiegel .6s ease, opacity .6s;
+    radial-gradient(34vw 1.6vw at var(--spiegel-x, 60%) calc(100% - 17.4vw), color-mix(in oklch, var(--spiegel) 75%, transparent), transparent 72%),
+    radial-gradient(22vw 5vw at var(--spiegel-x, 60%) calc(100% - 12vw), color-mix(in oklch, var(--spiegel) 22%, transparent), transparent 75%),
+    url('post/wasser.jpg') center bottom / 116vw auto no-repeat;
+  -webkit-mask: linear-gradient(0deg, #000 0, #000 21vw, transparent 37vw);
+          mask: linear-gradient(0deg, #000 0, #000 21vw, transparent 37vw);
+  transition: --spiegel .6s ease;
 }
 @property --spiegel { syntax: '<color>'; inherits: true; initial-value: transparent; }
 main, .pf, .pf-ordner { background: transparent; }
@@ -933,7 +929,6 @@ dialog::backdrop { background: rgba(3, 4, 6, .72); }
 main::-webkit-scrollbar-thumb, textarea::-webkit-scrollbar-thumb { background: #1f262f; border-color: transparent; }
 
 @media (max-width: 760px) {
-  html { background-size: 260% auto, 100% 100%; }
   nav { background: rgba(6, 8, 11, .96); }
 }
 @media (prefers-reduced-motion: reduce) { body::before { transition: none; } }
