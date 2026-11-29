@@ -1,0 +1,1 @@
+export{t as handyKern}from"./aufrKern-DlhNa3pF.js";
