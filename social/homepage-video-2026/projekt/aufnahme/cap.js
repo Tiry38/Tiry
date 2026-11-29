@@ -28,7 +28,7 @@ const INIT=`(()=>{
        if(e&&isFinite(e.endTime)&&v>=e.endTime){a.finish();}else a.currentTime=v;}catch(_){}}};
 })();`;
 async function open({mobile=false,w=1920,h=1080,dpr=1,url,css=''}){
-  const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--hide-scrollbars']});
+  const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--hide-scrollbars','--lang=de-DE'],env:{...process.env,LANG:'de_DE.UTF-8',LANGUAGE:'de'}});
   const ctx=await b.newContext({...(mobile?{...devices['iPhone 15'],deviceScaleFactor:dpr}:{viewport:{width:w,height:h},deviceScaleFactor:dpr}),locale:'de-DE',timezoneId:'Europe/Berlin'});
   const p=await ctx.newPage();
   await p.addInitScript(INIT);
