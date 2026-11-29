@@ -25,7 +25,10 @@ const WERBUNG_STARK = [
   'punkte', 'extrapunkte', 'prämie', 'praemie', 'gutschein', 'rabatt', 'umfrage', 'meinung zählt', 'ihre meinung', 'deine meinung',
   'gewinnspiel', 'cashback', 'black friday', 'cyber monday', 'sale', 'jetzt sichern', 'nur heute', 'nur noch heute', 'gratis',
   'sonderangebot', 'aktionscode', 'rabattcode', 'gutscheincode', 'teilnehmen und', 'jetzt teilnehmen', 'belohnung', 'vorteilspreis',
+  'jetzt im shop', 'jetzt shoppen', 'jetzt entdecken', 'neu im sortiment', 'nur für kurze zeit', 'angebote der woche', 'deal of the week',
 ];
+/** Umfrage-/Meinungs-Panels: verdienen an Tirys Daten – immer Werbung, auch bei „Willkommen“ oder „Konto aktivieren“. */
+const PANEL = /(^|[.@-])(gfk|niq|nielsen|yougov|toluna|marketagent|ipsos|kantar|lifepoints|meinungsplatz|mingle|surveymonkey|swagbucks|entgeltpanel|opinion|umfragen?|panel)([.@-]|$)/i;
 const WERBUNG_SCHWACH = ['angebot', 'newsletter', 'neuheiten', 'entdecke', 'entdecken sie', 'exklusiv', 'bonus', 'deal', 'verdienen', 'gewinnen', 'kostenlos', '%'];
 const FREEMAIL = /^(gmail|googlemail|web|gmx|t-online|outlook|hotmail|live|yahoo|icloud|me|freenet|posteo|mail|aol|arcor|online|vodafone|1und1|magenta)\./i;
 
@@ -81,7 +84,9 @@ export function ermittleSignale(mail: Mail, historie: { anzahl: number; gelesen:
     || /mailchimp|sendgrid|mailjet|rapidmail|cleverreach|brevo|sendinblue|newsletter2go|klaviyo|salesforce|exacttarget|emarsys|inxmail|optivo|episerver|mailingwork|acoustic|selligent|braze/i.test(h['x-mailer'] ?? '')
     || /^(newsletter|news|marketing|mailing|angebote|aktion|promo|umfrage|survey|panel|info-?mail)[@.+-]/i.test(von.adresse));
   const ww = werbeWoerter(`${h['subject'] ?? ''} ${mail.snippet}`);
+  const panel = PANEL.test(von.domain) || PANEL.test(von.adresse.split('@')[0] ?? '') || /\b(gfk|niq|yougov|toluna|marketagent)\b/i.test(von.name);
   return {
+    panel,
     massenversand,
     werbeWoerter: [...ww.stark, ...(massenversand || ww.stark.length ? ww.schwach : [])],
     freemail: FREEMAIL.test(von.domain),

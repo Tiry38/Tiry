@@ -20,4 +20,10 @@ describe('Getarnte Werbung', () => {
     expect(kat(mail('Stefan <stefan@werkstatt-mueller.de>', 'Termin morgen', 'Hi Kevin, passt dir 10 Uhr? Das Angebot schicke ich nach'))).toBe('persoenlich');
     expect(kat(mail('Kunde <k@salesforce-firma.de>', 'Rückfrage', 'Hallo, wie ist der Stand?'))).toBe('persoenlich');
   });
+  it('Umfrage-Panels und Shop-Werbung (GfK, NIQ, Bosch-Shop)', () => {
+    expect(kat(mail('GfK Digital Trends <service@digitaltrends.gfk.com>', 'Willkommen bei Digital Trends!', 'Gfk Logo Hallo Kevin Thirolf, Danke für Ihr Interesse'))).toBe('werbung');
+    expect(kat(mail('Hallo von NIQ-GfK <hello@niq-gfk.com>', 'Aktivieren Sie Ihren NIQ-GfK Account', 'Bestätigen Sie Ihre Email-Adresse durch Eingabe'))).toBe('werbung');
+    expect(kat(mail('Bosch eBike Systems <news@bosch-ebike.com>', 'Jetzt im Shop: Flow+ und ConnectModule', 'Flow+ 24 Monate Sollte diese Nachricht nicht'))).toBe('werbung');
+    expect(kat(mail('Stefan <stefan@werkstatt-mueller.de>', 'Ersatzteil', 'Hi Kevin, das Teil ist im Shop bestellt, kommt Montag'))).toBe('persoenlich');
+  });
 });

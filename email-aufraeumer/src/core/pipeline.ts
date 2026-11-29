@@ -93,6 +93,8 @@ export function stufeSignale(mail: Mail, s: Signale): Entscheidung {
   if (s.kategorieLabel === 'social') {
     return e('benachrichtigung', oftGelesen ? 70 : 88, 'Gmail-Kategorie „Soziale Netzwerke“ – automatische Benachrichtigung.');
   }
+  // Umfrage-Panels (GfK, NIQ, YouGov …) sind Werbung – auch Willkommens- und Konto-Mails
+  if (s.panel && !s.freemail) return e('werbung', 90, `Umfrage-/Meinungs-Panel (${s.domain}) – verdient an deinen Antworten, zählt als Werbung.`);
   if (s.listUnsubscribe || s.bulk) {
     let sich = s.listUnsubscribe && s.bulk ? 90 : 86;
     if (nieGelesen) sich += 6;

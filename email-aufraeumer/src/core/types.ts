@@ -56,6 +56,8 @@ export interface Signale {
   massenversand?: boolean;
   /** Werbe-/Umfrage-Wörter in Betreff oder Vorschau (z. B. „Punkte“, „Gutschein“, „Ihre Meinung zählt“) */
   werbeWoerter?: string[];
+  /** Umfrage-/Meinungs-Panel (GfK, NIQ, YouGov …) */
+  panel?: boolean;
   /** Absender ist ein Freemail-Postfach (gmail, web.de, gmx …) – typisch für echte Menschen */
   freemail?: boolean;
 }

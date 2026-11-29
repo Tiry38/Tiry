@@ -581,7 +581,7 @@ export class Aufraeumer extends Ereignisse {
    * Werbung (Umfragen, Punkte-Programme, Massenversand) noch einmal prüfen. Was jetzt Werbung ist, wird wie Werbung behandelt.
    */
   async werbungNachpruefen(): Promise<number> {
-    if (this.db.get<boolean>('werbungNachpruefung1', false)) return 0;
+    if (this.db.get<boolean>('werbungNachpruefung2', false)) return 0;
     const ids = await this.alleIds('in:inbox -is:starred', 20000);
     const katVon = (id: string) => (this.db.db.prepare('SELECT kategorie FROM protokoll WHERE mail_id = ? ORDER BY id DESC LIMIT 1').get(id) as any)?.kategorie;
     const kandidaten = ids.filter((id) => katVon(id) === 'persoenlich' || !this.db.istVerarbeitet(id));
@@ -598,7 +598,7 @@ export class Aufraeumer extends Ereignisse {
         await new Promise((r) => setTimeout(r, 400)); // Luft für Oberfläche und Gmail
       }
     } finally { this.massenlauf = false; }
-    this.db.set('werbungNachpruefung1', true);
+    this.db.set('werbungNachpruefung2', true);
     if (neu) { this.log(`Nachprüfung: ${neu} getarnte Werbe-Mails im Posteingang erkannt und weggeräumt.`); this.emit('postfach', { neu: 0 }); }
     return neu;
   }
