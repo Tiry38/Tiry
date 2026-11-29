@@ -50,6 +50,8 @@ jobs:
           cp app/build/outputs/apk/release/app-release.apk Waschmaschine.apk
           "$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner" verify --print-certs Waschmaschine.apk | head -3
           ls -la Waschmaschine.apk
+          echo "{\"versionCode\": ${{ github.run_number }}, \"versionName\": \"1.0.${{ github.run_number }}\"}" > version.json
+          cat version.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -67,9 +69,9 @@ jobs:
           git push -f origin "refs/tags/$TAG"
           TITEL="Waschmaschine 1.0.${{ github.run_number }}"
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" Waschmaschine.apk --clobber
+            gh release upload "$TAG" Waschmaschine.apk version.json --clobber
             gh release edit "$TAG" --title "$TITEL" --latest=false
           else
-            gh release create "$TAG" Waschmaschine.apk --verify-tag --latest=false --title "$TITEL" \
+            gh release create "$TAG" Waschmaschine.apk version.json --verify-tag --latest=false --title "$TITEL" \
               --notes "Waschmaschinen-App (Siemens iQ500, lokal + WireGuard). Auf dem Android-Handy Waschmaschine.apk öffnen und installieren. Anleitung: waschmaschine/LIESMICH.md"
           fi

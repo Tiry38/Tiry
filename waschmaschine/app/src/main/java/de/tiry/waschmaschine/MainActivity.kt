@@ -226,6 +226,21 @@ class MainActivity : ComponentActivity() {
         }
         fun starte(a: Auftrag) { if (!z.ablage.fernstartBestaetigt) fernstartFrage = a else ausfuehren(a) }
 
+        var updateFrage by remember { mutableStateOf(!de.tiry.waschmaschine.kern.Aktualisierer.darfInstallieren(ctx) && !z.ablage.updateGefragt) }
+        if (updateFrage && fernstartFrage == null) {
+            AlertDialog(
+                onDismissRequest = { updateFrage = false; z.ablage.updateGefragt = true },
+                containerColor = Farbe.Grund,
+                title = { Text("Automatische Updates", style = Schrift.Gross) },
+                text = { Text("Damit sich die App künftig selbst aktualisiert: im nächsten Fenster den Schalter „Aus dieser Quelle erlauben“ einschalten und zurück. Nur ein Mal.", style = Schrift.Text) },
+                confirmButton = { de.tiry.waschmaschine.ui.Textaktion("ERLAUBEN", farbe = Farbe.Akzent) {
+                    updateFrage = false; z.ablage.updateGefragt = true
+                    runCatching { startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))) }
+                } },
+                dismissButton = { de.tiry.waschmaschine.ui.Textaktion("SPÄTER", farbe = Farbe.Nebel) { updateFrage = false; z.ablage.updateGefragt = true } },
+            )
+        }
+
         fernstartFrage?.let { a ->
             AlertDialog(
                 onDismissRequest = { fernstartFrage = null },

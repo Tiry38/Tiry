@@ -51,6 +51,10 @@ class Ablage(ctx: Context) {
         get() = prefs.getBoolean("fernstartBestaetigt", false)
         set(v) = prefs.edit().putBoolean("fernstartBestaetigt", v).apply()
 
+    var updateGefragt: Boolean
+        get() = prefs.getBoolean("updateGefragt", false)
+        set(v) = prefs.edit().putBoolean("updateGefragt", v).apply()
+
     var unterwegsUebersprungen: Boolean
         get() = prefs.getBoolean("unterwegsUebersprungen", false)
         set(v) = prefs.edit().putBoolean("unterwegsUebersprungen", v).apply()

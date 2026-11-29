@@ -21,6 +21,7 @@ class App : Application() {
         }
         val z = Zentrale.von(this)
         if (z.ablage.profil != null) Planer.regelmaessig(this)
+        runCatching { de.tiry.waschmaschine.kern.Aktualisierer.planen(this) }
         // Netzwechsel (WLAN ↔ Mobil) → sofort neu wählen: Zuhause oder Unterwegs
         // Nur echtes WLAN beobachten (nicht den eigenen Tunnel), sonst würde der Tunnel selbst ein Neuverbinden auslösen
         val wlan = android.net.NetworkRequest.Builder().addTransportType(android.net.NetworkCapabilities.TRANSPORT_WIFI).build()
