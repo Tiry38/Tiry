@@ -831,6 +831,7 @@ export class Aufraeumer extends Ereignisse {
     for (let runde = 0; runde < 4 && ids.length; runde++) {
       for (let i = 0; i < ids.length; i += 500) {
         const teil = ids.slice(i, i + 500);
+        let schonGezaehlt = 0;
         for (let versuch = 0; ; versuch++) {
           try {
             const gruppen = await this.zieleFuer(teil);
@@ -839,6 +840,10 @@ export class Aufraeumer extends Ereignisse {
               const label = name === 'SPAM' ? 'SPAM' : await this.aus.labelId(name);
               await this.gmail.batchModify(g, [label], ['INBOX']);
               rueck[name] = [...(rueck[name] ?? []), ...g];
+              // Fortschritt nach jedem Ordner melden (nicht erst nach 500) – die Zahl läuft dann sichtbar mit
+              erledigt += g.length; schonGezaehlt += g.length;
+              this.einordnen = { phase: 'laeuft', gesamt, erledigt, ziele: [] };
+              this.emit('einordnen', { ...this.einordnen });
             }));
             merke();
             break;
@@ -847,7 +852,7 @@ export class Aufraeumer extends Ereignisse {
             await new Promise((r) => setTimeout(r, 5000 * (versuch + 1)));
           }
         }
-        erledigt += teil.length;
+        erledigt += teil.length - schonGezaehlt; // übersprungene/abgelaufene Mails des Häppchens
         this.einordnen = { phase: 'laeuft', gesamt, erledigt, ziele: Object.entries(rueck).map(([name, l]) => ({ name: name === 'SPAM' ? 'Spam' : name, anzahl: l.length })).sort((a, b) => b.anzahl - a.anzahl) };
         this.emit('einordnen', { ...this.einordnen });
       }

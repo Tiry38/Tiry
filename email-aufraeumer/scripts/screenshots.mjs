@@ -21,6 +21,8 @@ fenster.on('pageerror', (e) => fehler.push(String(e)));
 fenster.on('console', (m) => { if (m.type() === 'error') fehler.push(m.text()); });
 await fenster.waitForFunction(() => window.__bereit === true, null, { timeout: 30000 });
 await fenster.waitForTimeout(6000); // Demo-Mails tröpfeln, Strom füllt sich
+// „Neu in Tiry’s Mails“ schließen, damit es die Fotos nicht verdeckt
+await fenster.evaluate(() => { localStorage.setItem('neuGesehen', '999'); const d = document.querySelector('#dialog'); if (d?.open) d.close(); });
 
 for (const g of GROESSEN) {
   await app.evaluate(({ BrowserWindow }, g) => { const w = BrowserWindow.getAllWindows()[0]; w.setMinimumSize(300, 400); w.setContentSize(g.w, g.h); }, g);

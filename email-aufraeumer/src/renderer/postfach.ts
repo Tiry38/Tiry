@@ -1,5 +1,6 @@
 import { mailBilder, type MailBilder } from './mailBilder.js';
 import { schonGegruesst } from './gruss.js';
+import { zerfliessen, strahl, zerbrechen, nachruecken } from './licht.js';
 // Tiry's Mails – das Postfach: Ordner | Liste | Lesen, dazu Schreiben.
 type Kat = 'wichtig' | 'persoenlich' | 'werbung' | 'newsletter' | 'benachrichtigung' | 'spam' | 'phishing';
 interface Zeile { id: string; threadId: string; von: string; vonAdresse: string; betreff: string; vorschau: string; datum: number; ungelesen: boolean; stern: boolean; anhang: boolean; kategorie: Kat | null; labelIds: string[] }
@@ -310,7 +311,7 @@ export class PostfachUI {
     if (t === 'verschieben') return this.verschieben(ids);
     const text = ({ archiv: 'Ins Archiv verschoben.', papierkorb: 'In den Papierkorb gelegt.', stern: 'Stern gesetzt.', sternWeg: 'Stern entfernt.', ungelesen: 'Als ungelesen markiert.', posteingang: 'Zurück im Posteingang.' } as any)[t];
     const weg = ['archiv', 'papierkorb', 'posteingang'].includes(t);
-    if (weg) this.weg(m.id); // sofort – Gmail bekommt es im Hintergrund
+    if (weg) this.weg(m.id, t === 'papierkorb' ? 'zerfall' : this.ordnerKnopf(t === 'archiv' ? 'ALLE' : 'INBOX')); // sofort – Gmail bekommt es im Hintergrund
     this.melde(text, async () => { await this.api.rufe('pfRueckgaengig'); this.melde('Zurückgeholt.'); void this.laden(); });
     try {
       await this.api.rufe('pfAktion', ids, t);
@@ -383,11 +384,25 @@ export class PostfachUI {
     const knopf = $<HTMLButtonElement>('#pf-alles', this.wurzel); knopf.disabled = true;
     const balken = $('#pf-einordnen', this.wurzel); balken.hidden = false;
     balken.innerHTML = '<p>Ich lese den Posteingang …</p><div class="fortschritt"><i></i></div>';
+    // Zählwerk: die Zahl läuft Mail für Mail hoch (nicht in Sprüngen) – Tempo passt sich an, wie schnell Google gerade liefert
+    let ziel = 0, gezeigt = 0, gesamt = 0, letzteListe = 0, raf = 0, zuletzt = performance.now(), tempo = 60;
+    const zeichne = (t: number) => {
+      const dt = Math.min(0.1, (t - zuletzt) / 1000); zuletzt = t;
+      if (gezeigt < ziel) gezeigt = Math.min(ziel, gezeigt + Math.max(1, Math.round(tempo * dt + (ziel - gezeigt) * 0.04)));
+      const p = balken.querySelector('p'); if (!p) return;
+      p.innerHTML = `Ich ordne ein … <b class="zaehlwerk">${gezeigt.toLocaleString('de-DE')}</b> von ${gesamt.toLocaleString('de-DE')}`;
+      balken.querySelector<HTMLElement>('i')!.style.width = `${Math.max(1, (gezeigt / Math.max(1, gesamt)) * 100)}%`;
+      raf = gezeigt < ziel ? requestAnimationFrame(zeichne) : 0;
+    };
+    let letzteMeldung = performance.now();
     (window as any).__einordnen = (st: { phase: string; gesamt: number; erledigt: number }) => {
       if (st.phase !== 'laeuft') return;
-      balken.querySelector('p')!.innerHTML = `Ich ordne ein … <b>${st.erledigt.toLocaleString('de-DE')}</b> von ${st.gesamt.toLocaleString('de-DE')}`;
-      balken.querySelector<HTMLElement>('i')!.style.width = `${Math.max(3, Math.round((st.erledigt / Math.max(1, st.gesamt)) * 100))}%`;
-      if (st.erledigt % 1500 < 500) { this.listen.clear(); void this.laden(); }
+      const jetzt = performance.now(), neu = st.erledigt - ziel;
+      // so schnell zählen, dass die Zahl ungefähr bis zur nächsten Meldung ankommt
+      if (neu > 0) tempo = Math.max(30, Math.min(4000, neu / Math.max(0.25, (jetzt - letzteMeldung) / 1000)));
+      letzteMeldung = jetzt; ziel = st.erledigt; gesamt = st.gesamt;
+      if (!raf) { zuletzt = performance.now(); raf = requestAnimationFrame(zeichne); }
+      if (st.erledigt - letzteListe >= 1500) { letzteListe = st.erledigt; this.listen.clear(); void this.laden(); }
     };
     try {
       const r = await this.api.rufe('allesEinordnen');
@@ -483,6 +498,7 @@ export class PostfachUI {
       this.melde(`${r.ordner} Ordner gelöscht – ${r.papierkorb.toLocaleString('de-DE')} Mails im Papierkorb${mb}.`, async () => {
         const n = await this.api.rufe('pfOrdnerZurueck'); this.melde(`${n.toLocaleString('de-DE')} Mails und die Ordner sind zurück.`); void this.ordnerLaden();
       });
+      ids.forEach((oid, n) => setTimeout(() => zerbrechen(this.ordnerKnopf(oid)?.closest<HTMLElement>('li')), n * 70));
       if (ids.includes(this.aktiv)) this.ordnerWaehlen('INBOX');
       this.gewaehlt.clear(); this.wahlModus = false;
       void this.ordnerLaden();
@@ -518,16 +534,15 @@ export class PostfachUI {
       this.melde(`Ordner „${r.name}“ gelöscht – ${r.papierkorb.toLocaleString('de-DE')} Mails im Papierkorb${mb}.`, async () => {
         const n = await this.api.rufe('pfOrdnerZurueck'); this.melde(`${n.toLocaleString('de-DE')} Mails und der Ordner sind zurück.`); void this.ordnerLaden();
       });
+      zerbrechen(this.ordnerKnopf(id)?.closest<HTMLElement>('li'));
       if (this.aktiv === id) this.ordnerWaehlen('INBOX');
-      void this.ordnerLaden();
+      setTimeout(() => void this.ordnerLaden(), 120);
     } catch (e) { d.close(); this.melde((e as Error).message); }
   }
 
   /** Papierkorb-Knopf direkt in der Liste. */
   private async wegwerfen(id: string) {
-    const li = this.wurzel.querySelector<HTMLElement>(`.pf-zeile[data-id="${CSS.escape(id)}"]`)?.closest('li');
-    li?.classList.add('fliegt');
-    setTimeout(() => this.weg(id), 160);
+    this.weg(id, 'zerfall');
     this.melde('In den Papierkorb gelegt.', async () => { await this.api.rufe('pfRueckgaengig'); this.melde('Zurückgeholt.'); void this.laden(); });
     try { await this.api.rufe('pfAktion', [id], 'papierkorb'); void this.ordnerLaden(); }
     catch (e) { this.melde(`Hat nicht geklappt: ${(e as Error).message}`); void this.laden(); }
@@ -537,18 +552,24 @@ export class PostfachUI {
   private async ablegen(id: string, ziel: string) {
     const name = this.ordner.find((o) => o.id === ziel)?.name ?? 'Ordner';
     const aktion: any = ziel === 'TRASH' ? 'papierkorb' : ziel === 'INBOX' ? 'posteingang' : ziel === 'ALLE' ? 'archiv' : ziel === 'STARRED' ? 'stern' : { ordner: ziel };
-    if (ziel !== 'STARRED') this.weg(id);
+    if (ziel !== 'STARRED') this.weg(id, this.ordnerKnopf(ziel));
     this.melde(ziel === 'STARRED' ? 'Stern gesetzt.' : `Verschoben nach „${name}“.`, async () => { await this.api.rufe('pfRueckgaengig'); this.melde('Zurückgeholt.'); void this.laden(); });
     try { await this.api.rufe('pfAktion', [id], aktion); if (ziel === 'STARRED') void this.laden(); void this.ordnerLaden(); }
     catch (e) { this.melde(`Hat nicht geklappt: ${(e as Error).message}`); void this.laden(); }
   }
 
   /** Mail aus der Liste nehmen und die nächste öffnen. */
-  private weg(id: string) {
+  private ordnerKnopf(id: string): HTMLElement | null { return this.wurzel.querySelector<HTMLElement>(`.pf-ordner button[data-ordner="${CSS.escape(id)}"]`); }
+
+  /** Mail aus der Liste nehmen (mit Lichtwerk: 'zerfall' = löschen, Element = fliegt als Lichtstrahl dorthin) und die nächste öffnen. */
+  private weg(id: string, effekt: 'zerfall' | HTMLElement | null = null) {
     const i = this.zeilen.findIndex((z) => z.id === id);
+    const zeile = this.wurzel.querySelector<HTMLElement>(`.pf-zeile[data-id="${CSS.escape(id)}"]`);
+    const li = zeile?.closest<HTMLElement>('li');
+    if (effekt === 'zerfall') zerfliessen(li, farbeZeile(zeile)); else if (effekt) strahl(li, effekt, farbeZeile(zeile));
     this.zeilen = this.zeilen.filter((z) => z.id !== id);
     for (const l of this.listen.values()) l.zeilen = l.zeilen.filter((z) => z.id !== id);
-    this.listeZeichnen();
+    nachruecken($('#pf-zeilen', this.wurzel), 'li', (el) => el.querySelector<HTMLElement>('.pf-zeile')?.dataset.id ?? (el.classList.contains('pf-gruppe') ? `g:${el.textContent}` : undefined), () => this.listeZeichnen());
     const naechste = this.zeilen[Math.min(i, this.zeilen.length - 1)];
     if (naechste && $('.pf', this.wurzel).dataset.offen === 'ja' && matchMedia('(min-width: 1100px)').matches) void this.oeffnen(naechste.id);
     else { $('#pf-lesen', this.wurzel).innerHTML = '<div class="pf-leer"><b>Erledigt.</b><span>Wähl die nächste Mail aus.</span></div>'; $('.pf', this.wurzel).dataset.offen = 'nein'; }
@@ -563,9 +584,9 @@ export class PostfachUI {
       <div class="zeile" data-stil="margin-top:16px"><button class="knopf" value="nein" data-schliessen>Abbrechen</button></div>`;
     const fertig = async (ziel: string) => {
       d.close();
+      ids.forEach((i) => this.weg(i, this.ordnerKnopf(ziel)));
       await this.api.rufe('pfAktion', ids, { ordner: ziel });
       this.melde(`Verschoben nach „${this.ordner.find((o) => o.id === ziel)?.name ?? 'neuer Ordner'}“.`, async () => { await this.api.rufe('pfRueckgaengig'); void this.laden(); });
-      ids.forEach((i) => this.weg(i));
     };
     d.querySelectorAll<HTMLButtonElement>('[data-ziel]').forEach((b) => b.addEventListener('click', () => void fertig(b.dataset.ziel!)));
     d.querySelector('[data-schliessen]')!.addEventListener('click', () => d.close());
@@ -806,4 +827,12 @@ export class PostfachUI {
       } catch (e) { this.melde((e as Error).message); b.disabled = false; status.textContent = ''; }
     });
   }
+}
+
+/** Sortenfarbe einer Zeile (Strich links). */
+function farbeZeile(z: HTMLElement | null | undefined): string {
+  const s = z?.querySelector('.strich'); if (!s) return '#ecc98f';
+  const c = getComputedStyle(s).borderColor || getComputedStyle(s).backgroundColor;
+  const k = getComputedStyle(z!).getPropertyValue('--k').trim();
+  return k && !k.startsWith('var') ? k : (c && !c.includes('0, 0, 0, 0') ? c : '#ecc98f');
 }

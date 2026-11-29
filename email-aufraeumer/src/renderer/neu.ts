@@ -2,6 +2,12 @@
 // Pflege: Bei jeder Änderung, die Tiry merkt, oben einen Eintrag mit der nächsthöheren Nummer ergänzen (einfaches Deutsch).
 
 export const NEU: Array<{ nr: number; datum: string; texte: string[] }> = [
+  { nr: 6, datum: '29.11.2026', texte: [
+    'Löschen: Die Mail zerfällt in Licht und sinkt ins Wasser.',
+    'Verschieben: Die Mail fliegt als Lichtstrahl in ihren Ordner.',
+    'Ordner löschen: Der Ordner zerbricht in Splitter.',
+    'Beim Einordnen zählt die Zahl jetzt Mail für Mail hoch.',
+  ] },
   { nr: 5, datum: '29.11.2026', texte: [
     '„Alles einordnen“ ist viel schneller: Absender, die das Programm schon kennt, werden sofort einsortiert, ohne Google einzeln zu fragen.',
   ] },
