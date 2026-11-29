@@ -547,59 +547,85 @@ body.blitz::after { animation: spektrumLauf 14s linear infinite, blitz 1.4s var(
   body::after, .nav button[aria-current='page'], .lage[data-art] { animation: none !important; }
 }
 
-/* =================== Schreiben: Tinte im Strom + Live-Vorschau =================== */
-.tm-schreiben { position: fixed; inset: 0; z-index: 40; background: var(--grund); animation: aufgehen .5s var(--feder); }
-@keyframes aufgehen { from { opacity: 0; transform: scale(.985); } }
-.tm-tinte { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.tm-rahmen { position: relative; z-index: 1; height: 100%; display: grid; grid-template-columns: minmax(380px, 1fr) minmax(360px, 1fr); gap: 40px; padding: 44px clamp(24px, 4vw, 70px); max-width: 1700px; margin: 0 auto; }
-.tm-editor { display: flex; flex-direction: column; gap: 4px; min-height: 0; padding: 22px 26px; border-radius: var(--rund-gross);
-  background: oklch(0.205 0.012 70 / .74); box-shadow: inset 0 0 0 1px oklch(1 0 0 / .08); }
-.tm-editor header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-.tm-editor h2 { margin: 0; font: 780 32px/1 var(--display); letter-spacing: -.025em;
-  background: var(--spektrum); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: spektrumLauf 10s linear infinite; }
-.tm-feld { display: grid; grid-template-columns: 74px 1fr; align-items: center; border-bottom: 1px solid var(--linie); }
-.tm-feld span { font-size: 14px; font-weight: 650; color: var(--text-3); }
-.tm-feld input { all: unset; min-height: 48px; font: 500 16px var(--sans); color: var(--text); }
-.tm-feld:focus-within { border-bottom-color: var(--c-newsletter); }
-.tm-feld input[name='betreff'] { font: 700 19px var(--display); }
-.tm-text { flex: 1; display: flex; min-height: 0; margin-top: 10px; }
-.tm-text textarea { all: unset; flex: 1; font: 400 17px/1.65 var(--sans); color: var(--text); white-space: pre-wrap; overflow-y: auto; padding: 6px 2px; caret-color: var(--c-newsletter); }
-.tm-text textarea::placeholder { color: var(--text-3); }
-.tm-anhaenge { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
-.tm-anhaenge li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; padding: 4px 4px 4px 14px; border-radius: 12px; background: var(--flaeche-2); }
-.tm-anhaenge li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.tm-anhaenge small { color: var(--text-3); }
-.tm-anhaenge li.gross { background: linear-gradient(100deg, color-mix(in oklch, var(--c-benachrichtigung) 30%, var(--flaeche-2)), var(--flaeche-2) 70%); }
-.tm-anhaenge li.gross small { color: var(--c-benachrichtigung); font-weight: 650; }
-.tm-editor footer { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; }
-.tm-editor footer svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.tm-gestaltet { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 650; color: var(--text-2); }
-.tm-status { flex: 1; font-size: 14px; color: var(--text-2); }
-.tm-vorschau { display: flex; flex-direction: column; min-height: 0; border-radius: var(--rund-gross); background: oklch(0.255 0.013 70 / .6); padding: 14px; box-shadow: inset 0 0 0 1px oklch(1 0 0 / .06); }
-.tm-vorschau-kopf { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 4px 6px 12px; }
-.tm-vorschau-kopf b { font: 700 15px var(--display); }
-.tm-geraet { display: flex; gap: 4px; }
-.tm-geraet .knopf[aria-pressed='true'] { background: var(--text); color: var(--dunkel); }
-.tm-buehne { flex: 1; min-height: 0; display: grid; justify-items: center; overflow: hidden; border-radius: 18px; background: #f2efe8; }
-.tm-frame { width: 100%; height: 100%; border: 0; transition: width .5s var(--feder); background: #f2efe8; }
-.tm-schreiben[data-geraet='handy'] .tm-frame { width: 390px; max-width: 100%; box-shadow: 0 0 0 10px #1b1b1b; border-radius: 26px; margin: 16px 0; height: calc(100% - 32px); }
-.tm-schreiben.schlicht .tm-buehne::before { content: 'Schlicht: Die Mail geht als einfacher Text raus.'; margin: auto; color: #555; font-weight: 600; }
-.tm-schreiben.schlicht .tm-frame { display: none; }
-.tm-nur-handy, .tm-vorschau-knopf { display: none !important; }
-@media (max-width: 900px) {
-  .tm-rahmen { grid-template-columns: 1fr; padding: 12px; }
-  .tm-vorschau { display: none; }
-  .tm-schreiben[data-ansicht='vorschau'] .tm-editor { display: none; }
-  .tm-schreiben[data-ansicht='vorschau'] .tm-vorschau { display: flex; }
-  .tm-vorschau-knopf { display: inline-flex !important; position: absolute; z-index: 2; right: 18px; top: 22px; }
-  .tm-schreiben[data-ansicht='vorschau'] .tm-vorschau-knopf { display: none !important; }
-  .tm-nur-handy { display: inline-flex !important; }
-  .tm-geraet { display: none; }
-  .tm-editor { padding: 16px; }
-  .tm-editor h2 { font-size: 26px; }
-  .tm-editor header { padding-right: 110px; }
+/* =================== Schreiben: direkt in der gestalteten Mail („Nachtsee“) =================== */
+/* Gleiche Schriften und Farben wie die verschickte Mail – was du siehst, kommt so an. */
+.tm-schreiben {
+  --m-nacht: #07090c; --m-grund: #0b0e12; --m-linie: #1c2129; --m-hell: #f3efe8; --m-text: #c3c8d0; --m-leise: #7d838d; --m-akzent: #f6c945;
+  --m-sans: -apple-system, 'SF Pro Display', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  --m-mono: 'SF Mono', ui-monospace, Menlo, Consolas, 'Courier New', monospace;
+  position: fixed; inset: 0; z-index: 40; display: grid; grid-template-rows: auto 1fr auto; background: var(--m-nacht); color: var(--m-text);
+  animation: aufgehen .5s var(--feder);
 }
-@media (prefers-reduced-motion: reduce) { .tm-editor h2 { animation: none; } }
+@keyframes aufgehen { from { opacity: 0; transform: scale(.985); } }
+.tm-leiste { display: flex; align-items: center; gap: 10px 22px; flex-wrap: wrap; padding: 12px clamp(16px, 3vw, 40px); border-bottom: 1px solid var(--m-linie); }
+.tm-an { display: flex; align-items: center; gap: 12px; flex: 1 1 320px; min-height: 44px; }
+.tm-cc { flex: 0 1 260px; }
+.tm-an span { font: 600 11px/1 var(--m-mono); letter-spacing: .18em; text-transform: uppercase; color: var(--m-akzent); }
+.tm-an input { all: unset; flex: 1; min-width: 0; min-height: 44px; font: 500 16px var(--m-sans); color: var(--m-hell); border-bottom: 1px solid transparent; }
+.tm-an input:focus { border-bottom-color: var(--m-akzent); }
+.tm-an input::placeholder { color: var(--m-leise); }
+.tm-leiste .einklappen { margin-left: auto; }
+
+.tm-flaeche { overflow-y: auto; padding: clamp(14px, 3vw, 36px) 12px 40px; scrollbar-gutter: stable; }
+.tm-brief { width: min(600px, 100%); margin: 0 auto; background: var(--m-grund); box-shadow: 0 0 0 1px var(--m-linie); }
+.tm-zeichen { display: inline-flex; align-items: flex-end; gap: 2px; height: 18px; }
+.tm-zeichen i { width: 4px; border-radius: 4px; background: #5fd38a; height: 100%; }
+.tm-zeichen i:nth-child(2) { background: #4fc3b8; height: 65%; } .tm-zeichen i:nth-child(3) { background: #f6c945; height: 87%; }
+.tm-zeichen i:nth-child(4) { background: #f59a3c; height: 43%; } .tm-zeichen i:nth-child(5) { background: #ec5a3f; height: 74%; }
+.tm-b-kopf { display: flex; align-items: center; gap: 12px; padding: 20px 32px 18px; }
+.tm-b-kopf b { font: 600 11px/1 var(--m-mono); letter-spacing: .22em; text-transform: uppercase; color: var(--m-hell); }
+.tm-b-kopf time { margin-left: auto; font: 500 11px/1 var(--m-mono); letter-spacing: .15em; color: var(--m-leise); }
+.tm-b-held, .tm-b-logo { display: block; width: 100%; height: auto; background: #090b0f; }
+.tm-b-marke { display: flex; align-items: center; gap: 12px; padding: 34px 64px 0 32px; font: 600 11px/1 var(--m-mono); letter-spacing: .22em; text-transform: uppercase; color: var(--m-akzent); }
+.tm-b-marke i { width: 48px; height: 2px; background: var(--m-akzent); }
+.tm-b-titelfeld, .tm-b-textfeld { display: block; }
+.tm-b-titel, .tm-b-text { all: unset; display: block; box-sizing: border-box; width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; resize: none; overflow: hidden; caret-color: var(--m-akzent); }
+.tm-b-titel { padding: 16px 64px 26px 32px; font: 800 42px/1.04 var(--m-sans); letter-spacing: -1.4px; color: var(--m-hell); }
+.tm-b-text { min-height: 180px; padding: 0 72px 18px 32px; font: 400 16px/1.75 var(--m-sans); color: var(--m-text); }
+.tm-b-titel::placeholder, .tm-b-text::placeholder { color: #4a505a; }
+.tm-anhaenge { list-style: none; margin: 0 72px 10px 32px; padding: 0; }
+.tm-anhaenge li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; min-height: 48px; border-top: 1px solid var(--m-linie); }
+.tm-anhaenge li:last-child { border-bottom: 1px solid var(--m-linie); }
+.tm-anhaenge li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 600 15px var(--m-sans); color: var(--m-hell); }
+.tm-anhaenge small { font: 12px var(--m-mono); color: var(--m-leise); }
+.tm-anhaenge li.gross small { color: var(--m-akzent); }
+.tm-b-trenn { margin: 18px 32px 0; border-top: 1px solid var(--m-linie); }
+.tm-b-sig { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 4px 32px 18px; }
+.tm-b-sig .tm-zeichen { height: 30px; gap: 3px; } .tm-b-sig .tm-zeichen i { width: 6px; }
+.tm-b-sigdaten { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.tm-b-sigdaten input { all: unset; box-sizing: border-box; width: 100%; max-width: 380px; min-height: 26px; font: 500 12px/1.75 var(--m-mono); letter-spacing: .6px; color: var(--m-text); border-bottom: 1px dashed transparent; }
+.tm-b-sigdaten input:hover { border-bottom-color: var(--m-linie); }
+.tm-b-sigdaten input:focus { border-bottom-color: var(--m-akzent); }
+.tm-b-sigdaten input::placeholder { color: #565c66; }
+.tm-b-sigdaten .tm-sig-name { min-height: 44px; margin-bottom: 6px; font: 300 28px/1.1 var(--m-sans); letter-spacing: -.6px; color: var(--m-hell); }
+.tm-sig-ort { display: flex; gap: 8px; } .tm-sig-ort input:first-child { width: 6ch; flex: none; }
+.tm-sig-mobil { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.tm-sig-mobil span { font: 600 10px/1 var(--m-mono); letter-spacing: .2em; text-transform: uppercase; color: var(--m-akzent); }
+.tm-sig-mobil input { font: 600 15px/1.6 var(--m-mono) !important; color: var(--m-hell) !important; }
+.tm-b-sigdaten small { padding-top: 16px; font: 500 10px/1.4 var(--m-mono); letter-spacing: .2em; text-transform: uppercase; color: var(--m-leise); }
+.tm-sig-hinweis { margin: 0 32px 22px; padding: 10px 14px; border-left: 2px solid var(--m-akzent); font: 500 13px/1.45 var(--m-sans); color: var(--m-text); background: #10141a; }
+.tm-schreiben:not(.sig-leer) .tm-sig-hinweis { color: var(--m-leise); background: none; padding: 0 0 0 12px; border-left-color: var(--m-linie); }
+.tm-b-spektrum { display: grid; grid-template-columns: repeat(5, 1fr); height: 3px; }
+.tm-b-spektrum i:nth-child(1) { background: #5fd38a; } .tm-b-spektrum i:nth-child(2) { background: #4fc3b8; } .tm-b-spektrum i:nth-child(3) { background: #f6c945; }
+.tm-b-spektrum i:nth-child(4) { background: #f59a3c; } .tm-b-spektrum i:nth-child(5) { background: #ec5a3f; }
+/* Schlicht: als einfache Text-Mail – Bilder und Gestaltung weg */
+.tm-schreiben.schlicht .tm-design { display: none; }
+.tm-schreiben.schlicht .tm-brief { background: transparent; }
+.tm-schreiben.schlicht .tm-b-titel { font-size: 22px; letter-spacing: 0; padding-top: 24px; }
+
+.tm-aktionen { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 12px clamp(16px, 3vw, 40px); border-top: 1px solid var(--m-linie); background: var(--m-nacht); }
+.tm-aktionen svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tm-gestaltet { display: flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 650; color: var(--text-2); }
+.tm-status { flex: 1; min-width: 160px; font-size: 14px; color: var(--text-2); }
+@media (max-width: 620px) {
+  .tm-flaeche { padding: 0 0 30px; }
+  .tm-brief { box-shadow: none; }
+  .tm-b-kopf, .tm-b-marke, .tm-b-sig { padding-left: 22px; padding-right: 22px; }
+  .tm-b-titel { padding: 16px 22px 22px; font-size: 31px; line-height: 1.08; }
+  .tm-b-text { padding: 0 22px 18px; }
+  .tm-anhaenge, .tm-b-trenn, .tm-sig-hinweis { margin-left: 22px; margin-right: 22px; }
+}
+@media (prefers-reduced-motion: reduce) { .tm-schreiben { animation: none; } }
 
 /* Aufräumer-Karte in der Ordner-Spalte */
 .pf-aufr { margin: 22px 4px 8px; padding: 16px; border-radius: 18px; background: linear-gradient(140deg, color-mix(in oklch, var(--c-newsletter) 22%, var(--flaeche)), var(--flaeche) 70%); }

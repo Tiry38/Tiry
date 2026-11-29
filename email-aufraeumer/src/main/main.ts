@@ -139,6 +139,13 @@ function linkOeffnen(url: string) {
 }
 
 /** Baut das sichere Anzeige-Dokument einer Mail. */
+/** Die bewegten Bilder der Mail-Vorlage (werden eingebettet, damit jeder Empfänger das Design sofort sieht). */
+let bilderCache: { kopf: Uint8Array; logo: Uint8Array } | null = null;
+function mailBilder() {
+  if (!bilderCache) { const d = path.join(__dirname, '..', 'renderer', 'post'); bilderCache = { kopf: new Uint8Array(fs.readFileSync(path.join(d, 'nachtsee.gif'))), logo: new Uint8Array(fs.readFileSync(path.join(d, 'tiry.gif'))) }; }
+  return bilderCache;
+}
+
 function mailDokument(id: string, bilder: boolean, sperre: boolean): string {
   const a = anzeige.get(id);
   let html = a?.html ?? '<p>Mail nicht geladen.</p>';
@@ -237,7 +244,7 @@ const API: Record<string, Fn> = {
     const mb = (n: number) => `${(n / 1_048_576).toFixed(1).replace('.', ',')} MB`;
     const text = links.length ? `${e.text}\n\n— Große Dateien zum Herunterladen —\n${links.map((l) => `${l.name} (${mb(l.groesse)}): ${l.link}`).join('\n')}` : e.text;
     sende('senden', 'Wird gesendet …');
-    await postfach!.senden({ ...e, text, links, anhaenge: anhang.map((d) => ({ name: d.name, mime: d.mime, daten: new Uint8Array(fs.readFileSync(d.pfad)) })) });
+    await postfach!.senden({ ...e, signatur: db.einstellungen().signatur, bilder: mailBilder(), text, links, anhaenge: anhang.map((d) => ({ name: d.name, mime: d.mime, daten: new Uint8Array(fs.readFileSync(d.pfad)) })) });
     for (const d of dateien) erlaubtePfade.delete(d.pfad);
     return { anhaenge: anhang.length, links: links.length };
   },
@@ -246,7 +253,7 @@ const API: Record<string, Fn> = {
     const ich = DEMO ? 'tiry@example.de' : dienst?.email;
     if (!ich) throw new Error('Deine Adresse ist noch nicht bekannt – kurz warten, bis das Postfach geladen ist.');
     const dateien: Array<{ name: string; mime: string; groesse: number; pfad: string }> = (e.anhaenge ?? []).filter((a: any) => erlaubtePfade.has(a.pfad) && a.groesse <= ANHANG_GRENZE);
-    await postfach!.senden({ an: [ich], betreff: `Test: ${e.betreff || 'Neue Nachricht'}`, text: e.text || 'Das ist eine Testmail aus Tiry\'s Mails.', gestaltet: e.gestaltet !== false,
+    await postfach!.senden({ signatur: db.einstellungen().signatur, bilder: mailBilder(), an: [ich], betreff: `Test: ${e.betreff || 'Neue Nachricht'}`, text: e.text || 'Das ist eine Testmail aus Tiry\'s Mails.', gestaltet: e.gestaltet !== false,
       anhaenge: dateien.map((d) => ({ name: d.name, mime: d.mime, daten: new Uint8Array(fs.readFileSync(d.pfad)) })) });
     return ich;
   },
@@ -320,7 +327,7 @@ const API: Record<string, Fn> = {
     }
   },
   pfVorschau(e) {
-    vorschauHtml = vorlageHtml({ betreff: e.betreff ?? '', text: e.text ?? '', vonName: e.vonName ?? 'Tiry',
+    vorschauHtml = vorlageHtml({ betreff: e.betreff ?? '', text: e.text ?? '', vonName: e.vonName ?? 'Tiry', signatur: db.einstellungen().signatur,
       anhaenge: (e.anhaenge ?? []).map((a: any) => ({ name: a.name, groesse: a.groesse })),
       links: (e.anhaenge ?? []).filter((a: any) => a.gross).map((a: any) => ({ name: a.name, groesse: a.groesse, link: '#' })) });
     return `tmail://vorschau/${Date.now()}`;

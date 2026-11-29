@@ -89,6 +89,8 @@ export interface Entwurf {
   anhaenge?: Array<{ name: string; mime: string; daten: Uint8Array }>;
   /** Gestaltete HTML-Fassung (Vorlage); der Text bleibt als Rückfall für einfache Mailprogramme dabei. */
   html?: string;
+  /** Eingebettete Bilder (cid:) – werden ohne „Bilder laden?“-Nachfrage angezeigt. */
+  bilder?: Array<{ cid: string; mime: string; name: string; daten: Uint8Array }>;
 }
 
 /** Baut eine RFC-822-Nachricht (UTF-8, base64), optional mit Anhängen. */
@@ -108,9 +110,18 @@ export function baueMail(e: Entwurf): string {
   // Inhalt: nur Text – oder Text + HTML als multipart/alternative (Mailprogramme nehmen die beste Fassung)
   const alt = `tma-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
   const inhaltKopf = e.html ? [`Content-Type: multipart/alternative; boundary="${alt}"`] : ['Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64'];
+  // HTML mit eingebetteten Bildern: multipart/related (HTML + Bilder gehören zusammen)
+  const rel = `tmr-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+  const htmlTeil = e.html && e.bilder?.length
+    ? [`Content-Type: multipart/related; type="text/html"; boundary="${rel}"`, '',
+       `--${rel}`, 'Content-Type: text/html; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', b64(e.html),
+       ...e.bilder.flatMap((b) => [`--${rel}`, `Content-Type: ${b.mime}; name="${b.name}"`, 'Content-Transfer-Encoding: base64',
+         `Content-ID: <${b.cid}>`, `Content-Disposition: inline; filename="${b.name}"`, '', bytesZuBase64(b.daten).replace(/.{76}/g, '$&\r\n')]),
+       `--${rel}--`]
+    : ['Content-Type: text/html; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', b64(e.html ?? '')];
   const inhaltKoerper = e.html
     ? [`--${alt}`, 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', text64,
-       `--${alt}`, 'Content-Type: text/html; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', b64(e.html), `--${alt}--`]
+       `--${alt}`, ...htmlTeil, `--${alt}--`]
     : [text64];
   if (!e.anhaenge?.length) return [...zeilen, ...inhaltKopf, '', ...inhaltKoerper].join('\r\n');
   const grenze = `tm-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;

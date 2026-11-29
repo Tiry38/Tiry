@@ -583,83 +583,86 @@ export class PostfachUI {
     el.className = 'tm-schreiben'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Mail schreiben');
     type Datei = { name: string; mime: string; groesse: number; pfad: string; gross?: boolean };
     let anhaenge: Datei[] = [];
-    const titel = v.inReplyTo ? 'Antworten' : v.betreff?.startsWith('Fwd') ? 'Weiterleiten' : 'Neue Mail';
+    const titel = v.inReplyTo ? 'Antwort' : v.betreff?.startsWith('Fwd') ? 'Weiterleitung' : 'Nachricht';
+    const d = new Date(), zw = (n: number) => String(n).padStart(2, '0');
+    const SPEK = '<span class="tm-zeichen" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>';
+    // Geschrieben wird direkt in der gestalteten Mail – genau so, wie sie beim Empfänger ankommt
     el.innerHTML = `
-      <canvas class="tm-tinte" aria-hidden="true"></canvas>
-      <div class="tm-rahmen">
-        <div class="tm-editor">
-          <header><h2>${titel}</h2><button class="einklappen" data-x aria-label="Schließen" title="Schließen (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></header>
-          <label class="tm-feld"><span>An</span><input name="an" value="${h((v.an ?? []).join(', '))}" placeholder="name@beispiel.de" autocomplete="off"></label>
-          <label class="tm-feld"><span>Cc</span><input name="cc" value="${h((v.cc ?? []).join(', '))}" autocomplete="off"></label>
-          <label class="tm-feld"><span>Betreff</span><input name="betreff" value="${h(v.betreff ?? '')}" placeholder="Worum geht's?"></label>
-          <label class="tm-text"><span class="unsichtbar">Text</span><textarea name="text" placeholder="Schreib einfach los …">${h(v.text ?? '')}</textarea></label>
+      <header class="tm-leiste">
+        <label class="tm-an"><span>An</span><input name="an" value="${h((v.an ?? []).join(', '))}" placeholder="name@beispiel.de" autocomplete="off"></label>
+        <label class="tm-an tm-cc"><span>Cc</span><input name="cc" value="${h((v.cc ?? []).join(', '))}" autocomplete="off"></label>
+        <button class="einklappen" data-x aria-label="Schließen" title="Schließen (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </header>
+      <div class="tm-flaeche">
+        <article class="tm-brief" aria-label="Deine Mail – so kommt sie an">
+          <div class="tm-b-kopf">${SPEK}<b>Tiry</b><time>${zw(d.getDate())}.${zw(d.getMonth() + 1)}.${d.getFullYear()}</time></div>
+          <img class="tm-b-held tm-design" src="post/nachtsee.gif" alt="" width="600" height="300">
+          <div class="tm-b-marke tm-design"><i></i>${titel}</div>
+          <label class="tm-b-titelfeld"><span class="unsichtbar">Betreff</span><textarea name="betreff" class="tm-b-titel" rows="1" placeholder="Betreff">${h(v.betreff ?? '')}</textarea></label>
+          <label class="tm-b-textfeld"><span class="unsichtbar">Text</span><textarea name="text" class="tm-b-text" placeholder="Schreib einfach los …">${h(v.text ?? '')}</textarea></label>
           <ul class="tm-anhaenge" id="tm-anh"></ul>
-          <footer>
-            <button class="knopf voll gross" data-senden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"/></svg>Senden</button>
-            <button class="knopf" data-test title="Schickt dir genau diese Mail, damit du siehst, wie sie ankommt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v10H4zM4 8l8 6 8-6"/><path d="M17 3l2 2-2 2"/></svg>Test an mich</button>
-            <button class="knopf" data-anhang><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12l6-6a3 3 0 014 4l-8 8a5 5 0 01-7-7l7-7"/></svg>Dateien</button>
-            <label class="tm-gestaltet"><button class="schalter" role="switch" aria-checked="true" data-gestaltet aria-label="Gestaltete Mail"></button><span>Gestaltet</span></label>
-            <span class="tm-status" id="tm-status" role="status"></span>
-            <button class="knopf leise" data-x>Verwerfen</button>
-          </footer>
-        </div>
-        <div class="tm-vorschau">
-          <div class="tm-vorschau-kopf"><b>So sieht es beim Empfänger aus</b>
-            <div class="tm-geraet" role="group" aria-label="Gerät"><button class="knopf klein" aria-pressed="true" data-geraet="pc">PC</button><button class="knopf klein" aria-pressed="false" data-geraet="handy">Handy</button></div>
-            <button class="knopf klein tm-nur-handy" data-vorschau-zu>Zurück zum Text</button></div>
-          <div class="tm-buehne"><iframe class="tm-frame" title="Vorschau der Mail" sandbox></iframe></div>
-        </div>
+          <div class="tm-b-trenn"></div>
+          <img class="tm-b-logo tm-design" src="post/tiry.gif" alt="TIRY" width="600" height="190">
+          <div class="tm-b-sig">
+            <div class="tm-b-sigdaten">
+              <input data-sig="name" class="tm-sig-name" placeholder="Vor- und Nachname" aria-label="Name">
+              <input data-sig="strasse" placeholder="Straße und Hausnummer" aria-label="Straße">
+              <span class="tm-sig-ort"><input data-sig="plz" placeholder="PLZ" aria-label="Postleitzahl" inputmode="numeric"><input data-sig="ort" placeholder="Wohnort" aria-label="Wohnort"></span>
+              <label class="tm-sig-mobil"><span>Mobil</span><input data-sig="mobil" placeholder="Handynummer" aria-label="Handynummer" inputmode="tel"></label>
+              <small>Gesendet mit Tiry&#8217;s Mails</small>
+            </div>
+            ${SPEK}
+          </div>
+          <p class="tm-sig-hinweis" id="tm-sig-hinweis">Deine Signatur hängt an jeder Mail. Hier direkt ändern – wird sofort gespeichert.</p>
+          <div class="tm-b-spektrum tm-design"><i></i><i></i><i></i><i></i><i></i></div>
+        </article>
       </div>
-      <button class="knopf tm-vorschau-knopf" data-vorschau-auf>Vorschau</button>`;
+      <footer class="tm-aktionen">
+        <button class="knopf voll gross" data-senden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12l16-8-6 16-3-7z"/></svg>Senden</button>
+        <button class="knopf" data-test title="Schickt dir genau diese Mail, damit du siehst, wie sie ankommt"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16v10H4zM4 8l8 6 8-6"/><path d="M17 3l2 2-2 2"/></svg>Test an mich</button>
+        <button class="knopf" data-anhang><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 12l6-6a3 3 0 014 4l-8 8a5 5 0 01-7-7l7-7"/></svg>Dateien</button>
+        <label class="tm-gestaltet"><button class="schalter" role="switch" aria-checked="true" data-gestaltet aria-label="Gestaltete Mail"></button><span>Gestaltet</span></label>
+        <span class="tm-status" id="tm-status" role="status"></span>
+        <button class="knopf leise" data-x>Verwerfen</button>
+      </footer>`;
     document.body.append(el);
     const feld = (n: string) => el.querySelector<HTMLInputElement | HTMLTextAreaElement>(`[name="${n}"]`)!;
     const text = feld('text') as HTMLTextAreaElement;
-    // Beim Schreiben ruhig und normal (Tirys Wunsch) – die Show passiert in der verschickten Mail
-    el.querySelector('canvas')?.remove();
-    const tinte = { impuls: (_x: number, _y: number) => {}, stopp: () => {} };
+    const betreff = feld('betreff') as HTMLTextAreaElement;
     let gestaltet = true;
+    const vorschau = () => {};
 
-    // Live-Vorschau (gedrosselt)
-    const frame = el.querySelector<HTMLIFrameElement>('.tm-frame')!;
-    let vt: any;
-    const vorschau = () => { clearTimeout(vt); vt = setTimeout(async () => {
-      if (!gestaltet) { frame.removeAttribute('src'); return; }
-      frame.src = await this.api.rufe('pfVorschau', { betreff: feld('betreff').value, text: text.value, anhaenge });
-    }, 220); };
-    vorschau();
+    // Felder wachsen mit dem Text (kein Kasten mit Scrollbalken – es soll aussehen wie die fertige Mail)
+    const wachsen = (t: HTMLTextAreaElement) => { t.style.height = 'auto'; t.style.height = `${t.scrollHeight}px`; };
+    for (const t of [betreff, text]) { wachsen(t); t.addEventListener('input', () => wachsen(t)); }
+    betreff.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); text.focus(); } });
 
-    // Tippen → Welle an der Schreibstelle
-    const stelle = () => {
-      const r = text.getBoundingClientRect(); const cs = getComputedStyle(text);
-      const vor = text.value.slice(0, text.selectionStart ?? 0).split('\n');
-      const zeile = vor.length - 1, spalte = vor[vor.length - 1].length;
-      const lh = parseFloat(cs.lineHeight) || 24, cw = (parseFloat(cs.fontSize) || 16) * 0.52;
-      return { x: r.left + parseFloat(cs.paddingLeft) + Math.min(r.width - 30, (spalte % 80) * cw), y: r.top + parseFloat(cs.paddingTop) + Math.min(r.height - 20, zeile * lh - text.scrollTop + lh / 2) };
-    };
-    el.addEventListener('input', (e) => {
-      const t = e.target as HTMLElement;
-      if (t === text) { const p = stelle(); tinte.impuls(p.x, p.y); }
-      else { const r = t.getBoundingClientRect(); tinte.impuls(r.left + 40 + Math.random() * (r.width - 80), r.top + r.height / 2); }
-      vorschau();
+    // Signatur: steht in der Mail, direkt änderbar, wird gespeichert
+    const sigFelder = [...el.querySelectorAll<HTMLInputElement>('[data-sig]')];
+    void this.api.rufe('zustand').then((z: any) => {
+      const s = z?.einstellungen?.signatur ?? {};
+      for (const f of sigFelder) f.value = s[f.dataset.sig!] ?? '';
+      el.classList.toggle('sig-leer', !sigFelder.some((f) => f.value.trim()));
+    }).catch(() => {});
+    let st: any;
+    for (const f of sigFelder) f.addEventListener('input', () => {
+      clearTimeout(st);
+      st = setTimeout(async () => {
+        const signatur = Object.fromEntries(sigFelder.map((x) => [x.dataset.sig!, x.value.trim()]));
+        try { await this.api.rufe('speichereEinstellungen', { signatur }); el.querySelector('#tm-sig-hinweis')!.textContent = '✓ Signatur gespeichert – hängt ab jetzt an jeder Mail.'; } catch (e) { this.melde((e as Error).message); }
+        el.classList.toggle('sig-leer', !sigFelder.some((x) => x.value.trim()));
+      }, 500);
     });
 
-    const schliessen = () => { tinte.stopp(); el.remove(); document.removeEventListener('keydown', esc); };
+    const schliessen = () => { el.remove(); document.removeEventListener('keydown', esc); };
     const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) schliessen(); };
     document.addEventListener('keydown', esc);
     el.querySelectorAll('[data-x]').forEach((b) => b.addEventListener('click', schliessen));
     (v.an?.length ? text : feld('an')).focus();
     if (v.an?.length) text.setSelectionRange(0, 0);
-
-    // Gerät für die Vorschau, Vorschau auf dem Handy ein-/ausblenden
-    el.querySelectorAll<HTMLButtonElement>('[data-geraet]').forEach((b) => b.addEventListener('click', () => {
-      el.querySelectorAll('[data-geraet]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-      el.dataset.geraet = b.dataset.geraet;
-    }));
-    el.querySelector('[data-vorschau-auf]')!.addEventListener('click', () => { el.dataset.ansicht = 'vorschau'; });
-    el.querySelector('[data-vorschau-zu]')!.addEventListener('click', () => { el.dataset.ansicht = ''; });
     el.querySelector<HTMLButtonElement>('[data-gestaltet]')!.addEventListener('click', (ev) => {
       gestaltet = !gestaltet; (ev.currentTarget as HTMLElement).setAttribute('aria-checked', String(gestaltet));
-      el.classList.toggle('schlicht', !gestaltet); vorschau();
+      el.classList.toggle('schlicht', !gestaltet);
     });
 
     // Anhänge: Größe zeigen, große Dateien gehen als Download-Link über Google Drive

@@ -537,6 +537,17 @@ async function zumAufraeumer() {
   location.assign(`aufraeumer.html?ansicht=cockpit${DEMO ? '&demo' : ''}`);
 }
 let kernLaeuft: Promise<import('./aufrKern').HandyKern> | null = null;
+/** Signatur (kommt mit den Einstellungen vom PC) und die eingebetteten Bilder der gestalteten Mail. */
+let bilderWeb: { kopf: Uint8Array; logo: Uint8Array } | null = null;
+async function mailZusatz() {
+  if (!bilderWeb) {
+    const lade = async (n: string) => new Uint8Array(await (await fetch(`post/${n}`)).arrayBuffer());
+    try { bilderWeb = { kopf: await lade('nachtsee.gif'), logo: await lade('tiry.gif') }; } catch { /* ohne Bilder: Mail lädt sie aus dem Netz */ }
+  }
+  let signatur;
+  try { signatur = kernLaeuft ? (await kernLaeuft).db.einstellungen().signatur : undefined; } catch { /* egal */ }
+  return { bilder: bilderWeb ?? undefined, signatur };
+}
 
 async function aufraeumerAnsicht() {
   history.pushState({ aufr: 1 }, '');
@@ -801,7 +812,7 @@ function schreiben(v: SchreibStart) {
       if (DEMO) { await new Promise((r) => setTimeout(r, 700)); }
       await post.senden({ an: liste($<HTMLInputElement>('#s-an', e.el).value), cc: liste($<HTMLInputElement>('#s-cc', e.el).value),
         betreff: $<HTMLInputElement>('#s-betreff', e.el).value, text: t.value, threadId: v.threadId, inReplyTo: v.inReplyTo, references: v.references,
-        anhaenge: dateien, gestaltet: $<HTMLInputElement>('#s-gestaltet', e.el).checked, vonName: 'Tiry' });
+        anhaenge: dateien, gestaltet: $<HTMLInputElement>('#s-gestaltet', e.el).checked, vonName: 'Tiry', ...(await mailZusatz()) });
       return true;
     });
     b.disabled = false;

@@ -4,7 +4,8 @@ import type { GmailPort } from './gmail';
 import type { Kategorie, Mail } from './types';
 import { parseAdresse, parseAdressListe, dekodiereMimeWort } from './headers';
 import { zerlegeVoll, baueMail, betreffMit, type VolleMail, type Anhang } from './mime';
-import { vorlageHtml } from './vorlage';
+import { vorlageHtml, signaturText, BILD_CID } from './vorlage';
+import type { Signatur } from './types';
 
 export interface Ordner { id: string; name: string; art: 'system' | 'firma' | 'sorte' | 'eigen'; ungelesen?: number }
 export interface Zeile {
@@ -147,13 +148,15 @@ export class Postfach {
   }
 
   async senden(e: { an: string[]; cc?: string[]; bcc?: string[]; betreff: string; text: string; threadId?: string; inReplyTo?: string; references?: string;
-    anhaenge?: Array<{ name: string; mime: string; daten: Uint8Array }>; links?: Array<{ name: string; groesse: number; link: string }>; gestaltet?: boolean; vonName?: string }) {
+    anhaenge?: Array<{ name: string; mime: string; daten: Uint8Array }>; links?: Array<{ name: string; groesse: number; link: string }>; gestaltet?: boolean; vonName?: string; signatur?: Partial<Signatur>; bilder?: { kopf: Uint8Array; logo: Uint8Array } }) {
     const an = e.an.flatMap((x) => x.split(/[,;]/)).map((x) => x.trim()).filter(Boolean);
     if (!an.length) throw new Error('Bitte mindestens einen Empfänger eintragen.');
     for (const x of [...an, ...(e.cc ?? []), ...(e.bcc ?? [])]) if (!/@[^@\s>]+\.[^@\s>]+/.test(x)) throw new Error(`„${x}“ ist keine gültige Adresse.`);
-    const html = e.gestaltet === false ? undefined : vorlageHtml({ betreff: e.betreff, text: e.text, vonName: e.vonName ?? 'Tiry', links: e.links,
+    const ein = e.bilder ? { kopf: `cid:${BILD_CID.kopf}`, logo: `cid:${BILD_CID.logo}` } : undefined;
+    const html = e.gestaltet === false ? undefined : vorlageHtml({ betreff: e.betreff, text: e.text, vonName: e.vonName ?? 'Tiry', links: e.links, signatur: e.signatur, bilder: ein,
       anhaenge: e.anhaenge?.map((a) => ({ name: a.name, groesse: a.daten.length })) });
-    const raw = baueMail({ von: this.eigeneAdresse(), an, cc: e.cc, bcc: e.bcc, betreff: e.betreff, text: e.text, inReplyTo: e.inReplyTo, references: e.references, anhaenge: e.anhaenge, html });
+    const raw = baueMail({ von: this.eigeneAdresse(), an, cc: e.cc, bcc: e.bcc, betreff: e.betreff, text: e.text + signaturText(e.signatur), inReplyTo: e.inReplyTo, references: e.references, anhaenge: e.anhaenge, html,
+      bilder: html && e.bilder ? [{ cid: BILD_CID.kopf, mime: 'image/gif', name: 'nachtsee.gif', daten: e.bilder.kopf }, { cid: BILD_CID.logo, mime: 'image/gif', name: 'tiry.gif', daten: e.bilder.logo }] : undefined });
     await this.gmail.sendeMail(raw, e.threadId);
   }
 

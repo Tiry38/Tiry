@@ -10,6 +10,8 @@
 //  - Apple Mail/iOS bekommen zusätzlich eine CSS-Lichtbewegung; alle anderen ignorieren sie einfach
 //  - kleiner als 102 KB, damit Gmail die Mail nicht abschneidet
 
+import type { Signatur } from './types';
+
 export interface VorlageDaten {
   betreff: string;
   text: string;
@@ -18,11 +20,33 @@ export interface VorlageDaten {
   anhaenge?: Array<{ name: string; groesse: number }>;
   /** Datum für die Kopfzeile (Standard: jetzt) */
   datum?: Date;
+  /** Signatur (Name, Adresse, Handy) – hängt an jeder Mail */
+  signatur?: Partial<Signatur>;
+  /** Bildquellen (Standard: im Netz). Beim Senden: cid: – eingebettet, damit jeder das Design sofort sieht. */
+  bilder?: { kopf: string; logo: string };
+}
+
+/** Eingebettete Bilder: Content-IDs für die Mail. */
+export const BILD_CID = { kopf: 'nachtsee@tirys-mails', logo: 'tiry@tirys-mails' };
+
+
+/** Handynummer für tel:-Links (0161… → +49161…). */
+export function telLink(nr: string): string {
+  const z = nr.replace(/[^\d+]/g, '');
+  return z.startsWith('+') ? z : z.startsWith('00') ? `+${z.slice(2)}` : z.startsWith('0') ? `+49${z.slice(1)}` : z;
+}
+
+/** Signatur als Text (für die Text-Fassung der Mail und schlichte Mails). */
+export function signaturText(s?: Partial<Signatur>): string {
+  if (!s) return '';
+  const z = [s.name, s.strasse, [s.plz, s.ort].filter(Boolean).join(' '), s.mobil ? `Mobil: ${s.mobil.replace(/\s+/g, '')}` : ''].map((x) => (x ?? '').trim()).filter(Boolean);
+  return z.length ? `\n\n-- \n${z.join('\n')}` : '';
 }
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
 export const KOPFBILD = 'https://tiry38.github.io/Tiry/mails/post/nachtsee.gif';
+export const LOGOBILD = 'https://tiry38.github.io/Tiry/mails/post/tiry.gif';
 const SPEKTRUM = ['#5fd38a', '#4fc3b8', '#f6c945', '#f59a3c', '#ec5a3f'];
 const NACHT = '#07090c';
 const GRUND = '#0b0e12';
@@ -54,6 +78,27 @@ function zeichen(hoehe: number, breite: number) {
   const h = [46, 30, 40, 20, 34];
   return `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${SPEKTRUM.map((f, i) =>
     `<td width="${breite}" valign="bottom" style="padding-left:${Math.max(2, breite / 2)}px"><div style="width:${breite}px;height:${Math.round(h[i] / 46 * hoehe)}px;background:${f};border-radius:${breite}px;font-size:1px;line-height:1px">&nbsp;</div></td>`).join('')}</tr></table>`;
+}
+
+/** Daten unter dem Logo: Name groß, Adresse in Maschinenschrift, Handy als Link. */
+function signaturBlock(d: VorlageDaten): string {
+  const s = d.signatur ?? {};
+  const name = (s.name ?? '').trim() || d.vonName;
+  const ort = [s.plz, s.ort].map((x) => (x ?? '').trim()).filter(Boolean).join(' ');
+  const mobil = (s.mobil ?? '').replace(/\s+/g, '');
+  const zeile = (t: string) => `<div style="font:500 12px/1.75 ${MONO};letter-spacing:0.6px;color:${TEXT}">${esc(t)}</div>`;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+    <td valign="top">
+      <div class="tm-gross" style="font:300 28px/1.1 ${SANS};letter-spacing:-0.6px;color:${HELL};padding-bottom:12px">${esc(name)}</div>
+      ${(s.strasse ?? '').trim() ? zeile(s.strasse!.trim()) : ''}${ort ? zeile(ort) : ''}
+      ${mobil ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:12px"><tr>
+        <td style="font:600 10px/1 ${MONO};letter-spacing:2px;text-transform:uppercase;color:${AKZENT};padding-right:12px">Mobil</td>
+        <td style="font:600 15px/1 ${MONO};letter-spacing:0.4px"><a href="tel:${esc(telLink(mobil))}" style="color:${HELL};text-decoration:none">${esc(mobil)}</a></td>
+      </tr></table>` : ''}
+      <div style="padding-top:18px;font:500 10px/1.4 ${MONO};letter-spacing:2px;text-transform:uppercase;color:${LEISE}">Gesendet mit Tiry&#8217;s Mails</div>
+    </td>
+    <td valign="bottom" align="right" width="60">${zeichen(30, 6)}</td>
+  </tr></table>`;
 }
 
 export function vorlageHtml(d: VorlageDaten): string {
@@ -138,7 +183,7 @@ export function vorlageHtml(d: VorlageDaten): string {
 
   <!-- Signatur-Moment: nächtlicher See mit Lichtsäulen (bewegt) -->
   <tr><td bgcolor="#090b0f" style="background:#090b0f;font-size:0;line-height:0">
-    <img src="${KOPFBILD}" width="600" height="300" alt="" style="display:block;width:100%;max-width:600px;height:auto;border:0">
+    <img src="${d.bilder?.kopf ?? KOPFBILD}" width="600" height="300" alt="" style="display:block;width:100%;max-width:600px;height:auto;border:0">
   </td></tr>
 
   <!-- Überschrift wie in einem Magazin: Bernstein-Linie, Kennung, riesiger Titel -->
@@ -160,16 +205,12 @@ export function vorlageHtml(d: VorlageDaten): string {
     </table>
   </td></tr>
 
-  <!-- Unterschrift -->
-  <tr><td class="tm-rand" style="padding:10px 32px 36px">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-      <td style="border-top:1px solid ${LINIE};padding-top:22px">
-        <div class="tm-gross" style="font:300 30px/1.1 ${SANS};letter-spacing:-0.8px;color:${HELL}">${esc(d.vonName)}</div>
-        <div style="padding-top:10px;font:500 10px/1.4 ${MONO};letter-spacing:2px;text-transform:uppercase;color:${LEISE}">Gesendet mit Tiry&#8217;s Mails</div>
-      </td>
-      <td valign="bottom" align="right" style="border-top:1px solid ${LINIE};padding-top:22px">${zeichen(30, 6)}</td>
-    </tr></table>
+  <!-- Signatur: Tiry-Logo als Lichtschrift am Wasser, darunter die Daten -->
+  <tr><td style="padding:18px 0 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:1px solid ${LINIE};font-size:1px;line-height:1px">&nbsp;</td></tr></table></td></tr>
+  <tr><td bgcolor="#090b0f" style="background:#090b0f;font-size:0;line-height:0">
+    <img src="${d.bilder?.logo ?? LOGOBILD}" width="600" height="190" alt="TIRY" style="display:block;width:100%;max-width:600px;height:auto;border:0;color:${HELL};font:300 40px/190px ${SANS}">
   </td></tr>
+  <tr><td class="tm-rand" style="padding:4px 32px 34px">${signaturBlock(d)}</td></tr>
 
   <!-- Spektrum als Abschluss -->
   <tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse"><tr>${SPEKTRUM.map((f) =>

@@ -33,6 +33,7 @@ export function standardEinstellungen(jetzt = Date.now()): Einstellungen {
     ordnerAb: 5,
     bilderAuto: true,
     gelesenEinordnen: false,
+    signatur: { name: '', strasse: '', plz: '', ort: '', mobil: '' },
   };
 }
 

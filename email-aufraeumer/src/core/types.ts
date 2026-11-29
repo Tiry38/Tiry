@@ -102,7 +102,11 @@ export interface Einstellungen {
   bilderAuto: boolean;
   /** Gelesene Mails automatisch aus dem Posteingang in ihren Ordner (Firma / Privat / Zum Einordnen). */
   gelesenEinordnen: boolean;
+  /** Signatur unter jeder Mail (nur lokal gespeichert – nie im Code). */
+  signatur: Signatur;
 }
+
+export interface Signatur { name: string; strasse: string; plz: string; ort: string; mobil: string }
 
 export interface ProtokollEintrag {
   id: number;
