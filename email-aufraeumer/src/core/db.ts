@@ -269,6 +269,7 @@ export class Speicher {
       // Annahme: 20 Sekunden Lesezeit je weggeräumter Mail (Betreff erfassen, entscheiden, wegklicken)
       lesezeitMinutenWoche: Math.round((woche * 20) / 60),
       zuPruefen: (this.db.prepare('SELECT COUNT(*) AS n FROM pruefen WHERE erledigt IS NULL').get() as any).n as number,
+      zuPruefenAbsender: (this.db.prepare('SELECT COUNT(DISTINCT absender) AS n FROM pruefen WHERE erledigt IS NULL').get() as any).n as number,
       platzGesamt: this.platz(jetzt).gesamt, platzWoche: this.platz(jetzt).woche, platzHeute: this.platz(jetzt).heute,
     };
   }

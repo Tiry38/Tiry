@@ -354,33 +354,61 @@ export class Aufraeumer extends Ereignisse {
   }
 
   // ---------------- Zu prüfen: Entscheidungen trainieren Regeln ----------------
-  async entscheide(mailId: string, wahl: 'behalten' | 'weg'): Promise<{ regel: Regel; eintrag: number | null }> {
-    const offen = this.db.zuPruefen().find((p) => p.mailId === mailId);
+  /**
+   * Tiry entscheidet für einen Absender: Regel lernen und ALLE offenen Mails dieses Absenders gleich mit erledigen
+   * (behalten: bleiben; weg: wie Werbung/Newsletter behandeln – nie endgültig gelöscht).
+   */
+  async entscheide(mailId: string, wahl: 'behalten' | 'weg', opt: { ohneFilter?: boolean } = {}): Promise<{ regel: Regel; eintrag: number | null; anzahl: number }> {
+    const alleOffen = this.db.zuPruefen();
+    const offen = alleOffen.find((p) => p.mailId === mailId);
     if (!offen) throw new Error('Mail ist nicht (mehr) in „Zu prüfen“.');
+    const gruppe = alleOffen.filter((p) => p.absender === offen.absender);
     const einst = this.db.einstellungen();
+    const lauf = `entscheidung-${this.jetzt()}`;
     let regel: Regel; let eintrag: number | null = null;
     if (wahl === 'behalten') {
       this.db.regelEntfernen('gelernt', 'adresse', offen.absender);
       regel = this.db.regelMerken('gelernt', 'adresse', offen.absender, 'persoenlich', this.jetzt());
-      eintrag = this.db.protokolliere({ zeit: this.jetzt(), durchlauf: `entscheidung-${this.jetzt()}`, mailId, absender: offen.absender,
-        betreff: offen.betreff, kategorie: 'persoenlich', sicherheit: 100, stufe: 'regeln', begruendung: `Tiry: behalten – gelernt für ${offen.absender}.`,
+      eintrag = this.db.protokolliere({ zeit: this.jetzt(), durchlauf: lauf, mailId, absender: offen.absender,
+        betreff: offen.betreff, kategorie: 'persoenlich', sicherheit: 100, stufe: 'regeln', begruendung: `Tiry: behalten – gelernt für ${offen.absender}${gruppe.length > 1 ? ` (${gruppe.length} Mails)` : ''}.`,
         aktionen: ['behalten'], trocken: einst.trockenlauf, vorherLabels: [], nachherLabels: [], status: 'ok', hinweis: null });
     } else {
       const ziel: Kategorie = MUELL.includes(offen.kategorie) ? offen.kategorie : 'werbung';
       regel = this.db.regelMerken('gelernt', 'adresse', offen.absender, ziel, this.jetzt());
-      const [mail] = await this.gmail.holeMetadaten([mailId]);
-      if (mail) {
-        const { signale } = await ordneEin(mail, { einstellungen: { ...einst, kiAn: false }, regeln: [], istKontakt: () => false, historie: () => null });
-        const e: Entscheidung = { kategorie: ziel, sicherheit: 100, stufe: 'regeln', begruendung: `Tiry: weg damit → ${KATEGORIE_NAME[ziel]}. Regel gelernt.`, regelId: regel.id };
-        const plan = planeAktionen(ziel, einst.aktionen[ziel], mail, signale, { abmeldenErlaubt: false });
-        if (plan.aktionen.length === 1 && plan.aktionen[0] === 'behalten') { plan.aktionen = ['archivieren']; plan.remove = mail.labelIds.includes('INBOX') ? ['INBOX'] : []; }
-        eintrag = await this.aus.ausfuehren(mail, signale, e, plan, { durchlauf: `entscheidung-${this.jetzt()}`, trocken: einst.trockenlauf });
+      const ids = gruppe.map((p) => p.mailId);
+      for (let i = 0; i < ids.length; i += 50) {
+        for (const mail of await this.gmail.holeMetadaten(ids.slice(i, i + 50))) {
+          const { signale } = await ordneEin(mail, { einstellungen: { ...einst, kiAn: false }, regeln: [], istKontakt: () => false, historie: () => null });
+          const e: Entscheidung = { kategorie: ziel, sicherheit: 100, stufe: 'regeln', begruendung: `Tiry: weg damit → ${KATEGORIE_NAME[ziel]}. Regel gelernt.`, regelId: regel.id };
+          const plan = planeAktionen(ziel, einst.aktionen[ziel], mail, signale, { abmeldenErlaubt: false });
+          if (plan.aktionen.length === 1 && plan.aktionen[0] === 'behalten') { plan.aktionen = ['archivieren']; plan.remove = mail.labelIds.includes('INBOX') ? ['INBOX'] : []; }
+          const id = await this.aus.ausfuehren(mail, signale, e, plan, { durchlauf: lauf, trocken: einst.trockenlauf });
+          if (mail.id === mailId) eintrag = id;
+        }
       }
     }
-    this.db.pruefenErledigt(mailId, this.jetzt());
-    if (eintrag) this.emit('aktion', this.db.eintrag(eintrag));
-    await this.filterExport();
-    return { regel, eintrag };
+    for (const p of gruppe) this.db.pruefenErledigt(p.mailId, this.jetzt());
+    if (eintrag && !this.massenlauf) this.emit('aktion', this.db.eintrag(eintrag));
+    if (!opt.ohneFilter) await this.filterExport();
+    return { regel, eintrag, anzahl: gruppe.length };
+  }
+
+  /** „Alle wie vorgeschlagen“: für jeden Absender den Vorschlag übernehmen (Werbung/Newsletter/… → weg, sonst behalten). */
+  async alleWieVorgeschlagen(): Promise<{ absender: number; weg: number; behalten: number; mails: number }> {
+    const gruppen = new Map<string, ReturnType<Speicher['zuPruefen']>>();
+    for (const p of this.db.zuPruefen()) { if (!gruppen.has(p.absender)) gruppen.set(p.absender, []); gruppen.get(p.absender)!.push(p); }
+    let weg = 0, behalten = 0, mails = 0;
+    this.massenlauf = true;
+    try {
+      for (const [, g] of gruppen) {
+        const wahl = MUELL.includes(g[0].kategorie) ? 'weg' : 'behalten';
+        try { const r = await this.entscheide(g[0].mailId, wahl, { ohneFilter: true }); mails += r.anzahl; if (wahl === 'weg') weg++; else behalten++; }
+        catch (e) { this.log(`Vorschlag für ${g[0].absender}: ${(e as Error).message}`); }
+      }
+    } finally { this.massenlauf = false; }
+    await this.filterExport().catch(() => {});
+    this.emit('postfach', { neu: 0 });
+    return { absender: gruppen.size, weg, behalten, mails };
   }
 
   // ---------------- Absender-Aktionen ----------------

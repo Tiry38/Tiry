@@ -91,7 +91,7 @@ async function bestaetigen(titel: string, text: string, ja: string, rot = false)
   });
 }
 
-async function laden() { z = await api.rufe('zustand'); setzeStatus(z.status); $('#nav-pruefen').textContent = z.statistik.zuPruefen ? String(z.statistik.zuPruefen) : ''; }
+async function laden() { z = await api.rufe('zustand'); setzeStatus(z.status); $('#nav-pruefen').textContent = z.statistik.zuPruefenAbsender ? String(z.statistik.zuPruefenAbsender) : ''; }
 
 // ---------------- Status ----------------
 function setzeStatus(s: any) {
@@ -263,20 +263,35 @@ function anmeldung(el: HTMLElement) {
 async function pruefen() {
   const el = $('#ansicht-pruefen');
   const liste = await api.rufe('zuPruefen');
-  el.innerHTML = `<div class="kopf"><h1 id="h-pruefen">Du entscheidest</h1><p>Bei diesen Mails war ich mir nicht sicher. Sag mir einmal, was du willst – <b>ich merke es mir</b> für alle Mails von diesem Absender.</p></div>
-    ${liste.length ? `<ul class="pruef-liste">${liste.map((p: any) => `
+  // eine Zeile je Absender – die Entscheidung gilt ohnehin für alle seine Mails
+  const gruppen = new Map<string, any[]>();
+  for (const p of liste) { if (!gruppen.has(p.absender)) gruppen.set(p.absender, []); gruppen.get(p.absender)!.push(p); }
+  const muell = new Set(['werbung', 'newsletter', 'spam', 'phishing', 'benachrichtigung']);
+  const g = [...gruppen.values()].sort((a, b) => b.length - a.length);
+  const nWeg = g.filter((x) => muell.has(x[0].kategorie)).length, nBleibt = g.length - nWeg;
+  el.innerHTML = `<div class="kopf"><h1 id="h-pruefen">Du entscheidest</h1><p>Bei diesen Absendern war ich mir nicht sicher. Eine Entscheidung gilt für <b>alle</b> Mails des Absenders – und ich merke sie mir.</p></div>
+    ${g.length ? `<div class="pruef-alle"><p><b>${zahl(g.length)} Absender</b> mit ${zahl(liste.length)} Mails. Mein Vorschlag: <b>${zahl(nWeg)}</b> weg, <b>${zahl(nBleibt)}</b> behalten.</p>
+      <button class="knopf voll gross" data-alle>Alle wie vorgeschlagen</button></div>
+    <ul class="pruef-liste">${g.map((ms) => { const p = ms[0]; const vorschlag = muell.has(p.kategorie) ? 'weg' : 'behalten'; return `
       <li class="pruef" data-id="${h(p.mailId)}" data-k="${p.kategorie}"><i class="strich"></i>
-        <div><span class="von">${h(p.name || p.absender)} · ${h(p.absender)}</span><h3>${h(p.betreff || '(ohne Betreff)')}</h3>
-          ${p.snippet ? `<p class="vorschau">${h(p.snippet)}</p>` : ''}
-          <p class="warum">Ich glaube: <b>${KAT[p.kategorie as Kategorie]}</b>, bin mir aber nur zu ${p.sicherheit} % sicher. <span>${h(p.begruendung)}</span></p></div>
-        <div class="pruef-knoepfe"><button class="knopf gross" data-wahl="behalten">Behalten</button><button class="knopf voll gross" data-wahl="weg">Weg damit</button></div>
-      </li>`).join('')}</ul>` : '<p class="leer">Gerade nichts zu entscheiden. Alles, was reinkam, war eindeutig.</p>'}`;
-  for (const b of $$('[data-wahl]', el)) b.addEventListener('click', async () => {
-    const li = b.closest('.pruef') as HTMLElement; const wahl = b.dataset.wahl as 'behalten' | 'weg';
+        <div><span class="von">${h(p.name || p.absender)} · ${h(p.absender)}${ms.length > 1 ? ` · <b>${zahl(ms.length)} Mails</b>` : ''}</span><h3>${h(p.betreff || '(ohne Betreff)')}</h3>
+          <p class="warum">Ich glaube: <b>${KAT[p.kategorie as Kategorie]}</b> (${p.sicherheit} % sicher) – Vorschlag: <b>${vorschlag === 'weg' ? 'weg damit' : 'behalten'}</b>.</p></div>
+        <div class="pruef-knoepfe"><button class="knopf gross${vorschlag === 'behalten' ? ' voll' : ''}" data-wahl="behalten">Behalten</button><button class="knopf gross${vorschlag === 'weg' ? ' voll' : ''}" data-wahl="weg">Weg damit</button></div>
+      </li>`; }).join('')}</ul>` : '<p class="leer">Gerade nichts zu entscheiden. Alles, was reinkam, war eindeutig.</p>'}`;
+  el.querySelector('[data-alle]')?.addEventListener('click', async (ev) => {
+    if (!(await bestaetigen('Alle wie vorgeschlagen?', `<b>${zahl(nWeg)} Absender</b> kommen weg (Werbung, Newsletter … – nichts wird endgültig gelöscht), <b>${zahl(nBleibt)}</b> bleiben. Ich merke mir alles für künftige Mails. Jede Entscheidung kannst du im Verlauf rückgängig machen.`, 'Ja, alle übernehmen'))) return;
+    const knopf = ev.currentTarget as HTMLButtonElement; knopf.disabled = true; knopf.textContent = 'Wird erledigt …';
+    try { const r = await api.rufe('alleWieVorgeschlagen'); melde(`Erledigt: ${zahl(r.mails)} Mails von ${zahl(r.absender)} Absendern – ${zahl(r.weg)} weg, ${zahl(r.behalten)} behalten.`); }
+    catch (e) { melde((e as Error).message); }
+    await laden(); void pruefen();
+  });
+  for (const knopf of $$('[data-wahl]', el)) knopf.addEventListener('click', async () => {
+    const li = knopf.closest('.pruef') as HTMLElement; const wahl = knopf.dataset.wahl as 'behalten' | 'weg';
     $$('button', li).forEach((x) => ((x as HTMLButtonElement).disabled = true));
     try {
       const r = await api.rufe('entscheide', li.dataset.id, wahl);
-      melde(wahl === 'weg' ? `Gemerkt: Mails von ${r.regel.wert} räume ich weg.` : `Gemerkt: Mails von ${r.regel.wert} bleiben.`);
+      const n = r.anzahl > 1 ? ` (${r.anzahl} Mails)` : '';
+      melde(wahl === 'weg' ? `Gemerkt: Mails von ${r.regel.wert} räume ich weg${n}.` : `Gemerkt: Mails von ${r.regel.wert} bleiben${n}.`);
       // Feder-Wurf: weg = nach rechts in die Rinne, behalten = sinkt ab
       feder(0, 1, (v) => {
         li.style.transform = wahl === 'weg' ? `translateX(${v * 110}%) rotate(${v * 4}deg)` : `translateY(${v * 18}px)`;

@@ -170,6 +170,8 @@ body:not([data-ansicht='cockpit']) .maschine { display: none; }
 [data-k] .kat, .faecher [data-k] span { color: var(--k); }
 
 /* ---------- Du entscheidest ---------- */
+.pruef-alle { display: flex; align-items: center; justify-content: space-between; gap: 14px 20px; flex-wrap: wrap; margin: 0 0 18px; padding: 16px 20px; border-left: 3px solid var(--c-wichtig); background: var(--flaeche); border-radius: 0 var(--rund-gross) var(--rund-gross) 0; }
+.pruef-alle p { margin: 0; }
 .pruef-liste { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
 .pruef { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto; gap: 8px 20px; padding: 20px 22px; border-radius: var(--rund-gross); background: var(--flaeche); align-items: center; will-change: transform; }
 .pruef .strich { align-self: stretch; height: auto; }

@@ -155,14 +155,16 @@ async function knopfbild(_basis: string, art: 'anruf' | 'whatsapp', mobil = ''):
     r.save(); r.translate(7.0, 6.4); r.scale(0.47, 0.47); r.lineWidth = 2.4; r.stroke(hoerer); r.restore();
   }
   r.restore();
-  // Wort: leichte Schrift, die Farbe der Röhre leuchtet leise mit
-  r.font = `400 88px ${SCHRIFT}`; (r as any).letterSpacing = '1px'; r.textBaseline = 'alphabetic';
+  await pause();
+  // nur das Symbol leuchtet – eng und in seiner Farbe (kein grauer Schleier)
+  const licht = leuchten(roehre.c, null, W, H, 0.55, 0.22);
+  // Wort/Nummer gestochen scharf ohne Lichthof darüber (spiegelt sich trotzdem im Wasser)
+  const lx = licht.getContext('2d')!;
+  lx.globalCompositeOperation = 'source-over';
   // Anrufen-Knopf zeigt die Nummer selbst (Nummer und Knopf sind eins), WhatsApp-Knopf das Wort
   const wort = art === 'anruf' ? (mobil.replace(/\s+/g, '') || 'Anrufen') : 'WhatsApp';
-  r.font = `400 ${wort.length > 9 ? 80 : 88}px ${SCHRIFT}`;
-  r.fillStyle = HELL; r.fillText(wort, 280, grund - 44);
-  await pause();
-  const licht = leuchten(roehre.c, null, W, H, 0.8, 0.45);
+  lx.font = `400 ${wort.length > 9 ? 80 : 88}px ${SCHRIFT}`; (lx as any).letterSpacing = '1px'; lx.textBaseline = 'alphabetic';
+  lx.fillStyle = HELL; lx.fillText(wort, 280, grund - 44);
   await pause();
   // Durchsichtiges PNG: nur das Licht selbst, keine Bildfläche → nirgends ein Kasten oder Rahmen
   const { c, x } = leinwand(W, H);
@@ -198,9 +200,7 @@ async function visitenkarte(d: MailBildDaten): Promise<string> {
   x.font = `400 76px ${SCHRIFT}`;
   const nameB = x.measureText(name).width;
   const v = x.createLinearGradient(L, 0, L + Math.max(nameB, 360), 0); SPEKTRUM.forEach((f, i) => v.addColorStop(i / (SPEKTRUM.length - 1), f));
-  x.shadowColor = 'rgba(236,201,143,.4)'; x.shadowBlur = 22;
   x.fillStyle = v; x.fillText(name, L, 96);
-  x.shadowBlur = 0;
   const anschrift = [d.strasse?.trim(), [d.plz?.trim(), d.ort?.trim()].filter(Boolean).join(' ')].filter(Boolean).join('  ·  ');
   if (anschrift) { x.font = `400 34px ${SCHRIFT}`; x.letterSpacing = '0.5px'; x.fillStyle = CHAMPAGNER; x.fillText(anschrift, L + 2, 156); }
   return alsUrl(c, 'image/png');
