@@ -226,10 +226,10 @@ class MainActivity : ComponentActivity() {
 
         AnimatedContent(seite, transitionSpec = { (slideInHorizontally(spring(0.8f, 380f)) { it / 5 } + fadeIn()) togetherWith fadeOut() }, label = "seite") { s ->
             when (s) {
-                Seite.STEUERN -> profil?.let { p -> Steuern(p, zustand?.fernstartErlaubt == true, { seite = Seite.START }, ::starte) { a ->
+                Seite.STEUERN -> profil?.let { p -> Steuern(p, zustand?.fernstartErlaubt == true, { seite = Seite.START }, ::starte, verfuegbar = { u -> z.maschine?.verfuegbar(u) ?: true }, merken = { a ->
                     favoriten = (listOf(Favorit(a.name, a.programm, a.optionen)) + favoriten.filter { it.name != a.name }).take(6)
                     z.ablage.favoriten = favoriten; Toast.makeText(ctx, "Als Favorit gemerkt.", Toast.LENGTH_SHORT).show()
-                } }
+                }) }
                 Seite.VERLAUF -> Verlauf(z.ablage.verlauf) { seite = Seite.START }
                 Seite.EINSTELLUNGEN -> Einstellungen(popups, { popups = it; z.ablage.popups = it }, { seite = Seite.START }, tunnelDa,
                     unterwegsEinrichten = { stand = EinrichtungsStand(schritt = 2); unterwegsFertig = false; seite = Seite.START },

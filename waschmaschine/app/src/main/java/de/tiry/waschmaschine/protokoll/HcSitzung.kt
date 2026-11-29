@@ -35,7 +35,7 @@ class HcSitzung(
     private val geraeteName: String = "Waschmaschine-App",
     private val geraeteId: String = "7a5c0b1e",
     private val beiWerten: (Map<Int, JsonElement>) -> Unit,
-    private val beiZugriff: (uid: Int, zugriff: String?, verfuegbar: Boolean?) -> Unit = { _, _, _ -> },
+    private val beiZugriff: (uid: Int, zugriff: String?, verfuegbar: Boolean?, min: Long?, max: Long?) -> Unit = { _, _, _, _, _ -> },
     private val beiFehlerCode: (resource: String, code: Int) -> Unit = { _, _ -> },
 ) {
     private var sid: Long? = null
@@ -87,7 +87,8 @@ class HcSitzung(
                     val werte = LinkedHashMap<Int, JsonElement>()
                     daten.forEach { d ->
                         val o = d.jsonObject; val u = o["uid"]?.jsonPrimitive?.intOrNull ?: return@forEach
-                        beiZugriff(u, o["access"]?.jsonPrimitive?.content, o["available"]?.jsonPrimitive?.content?.toBooleanStrictOrNull())
+                        beiZugriff(u, o["access"]?.jsonPrimitive?.content, o["available"]?.jsonPrimitive?.content?.toBooleanStrictOrNull(),
+                            o["min"]?.jsonPrimitive?.content?.toLongOrNull(), o["max"]?.jsonPrimitive?.content?.toLongOrNull())
                         o["value"]?.let { werte[u] = it }
                     }
                     if (werte.isNotEmpty()) beiWerten(werte)

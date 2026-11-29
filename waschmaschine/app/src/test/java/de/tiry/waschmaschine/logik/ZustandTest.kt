@@ -33,4 +33,9 @@ class ZustandTest {
         assertEquals("Power Speed 59'", Texte.programm("LaundryCare.Washer.Program.PowerSpeed59"))
         assertEquals("Dunkle Wäsche", Texte.programm("LaundryCare.Washer.Program.DarkWash"))
     }
+
+    @Test fun nurDrehzahlenDieserMaschine() {
+        assertEquals(1400, de.tiry.waschmaschine.ui.maxSchleudern(T.profil))
+        assertEquals(1600, de.tiry.waschmaschine.ui.maxSchleudern(T.profil.copy(haId = "BOSCH-WGB25600-1", vib = "WM16XE91")))
+    }
 }

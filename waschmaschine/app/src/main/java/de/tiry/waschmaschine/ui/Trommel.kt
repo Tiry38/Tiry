@@ -85,7 +85,7 @@ fun Trommel(
     ruhig: Boolean = wenigBewegung(),
 ) {
     val zielTempo = when {
-        ruhig -> 0f
+        ruhig && status == Status.LAEUFT -> 0.5f   // Animationen am Handy aus: langsam statt eingefroren
         status == Status.LAEUFT && restSek != null && restSek in 1..420 -> 11f   // Schleudern am Ende
         status == Status.LAEUFT -> 2.3f
         else -> 0f
@@ -99,8 +99,7 @@ fun Trommel(
 
     LaunchedEffect(zielTempo) { tempo.animateTo(zielTempo, spring(dampingRatio = 0.32f, stiffness = 6f)) }
     LaunchedEffect(pegelZiel) { pegel.animateTo(pegelZiel, spring(dampingRatio = 0.5f, stiffness = 3f)) }
-    LaunchedEffect(ruhig) {
-        if (ruhig) return@LaunchedEffect
+    LaunchedEffect(Unit) {
         var vorher = 0L
         while (true) withFrameNanos { t ->
             if (vorher != 0L) { val dt = ((t - vorher) / 1e9f).coerceAtMost(0.05f); winkel += tempo.value * dt; zeit += dt }
@@ -146,7 +145,7 @@ fun Trommel(
         val innen = Path().apply { addOval(androidx.compose.ui.geometry.Rect(m, innenR)) }
         clipPath(innen) {
             val gpu = shader != null && Build.VERSION.SDK_INT >= 33 && Darstellung.gpuWasser && runCatching {
-                zeichneShader(shader!!, m, innenR, zeit, pegel.value, winkel, if (ruhig) 0f else (0.4f + (tempo.value / 11f)).coerceAtMost(1.4f))
+                zeichneShader(shader!!, m, innenR, zeit, pegel.value, winkel, if (ruhig) 0.25f else (0.4f + (tempo.value / 11f)).coerceAtMost(1.4f))
             }.onFailure { Darstellung.gpuWasser = false }.isSuccess
             if (!gpu) zeichneRueckfall(m, innenR, zeit, pegel.value, winkel)
             zeichneWaesche(m, innenR, winkel, tempo.value)

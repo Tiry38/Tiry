@@ -1,6 +1,10 @@
 package de.tiry.waschmaschine.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.ui.text.withStyle
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,7 +38,7 @@ data class Auftrag(val name: String, val programm: Int, val optionen: Map<Int, L
 
 /** Programm + Temperatur + Schleudern + Endzeit. Was die Maschine nicht erlaubt, lehnt sie ab – die App sagt dann klar warum. */
 @Composable
-fun Steuern(profil: GeraeteProfil, fernstartErlaubt: Boolean, zurueck: () -> Unit, starten: (Auftrag) -> Unit, merken: (Auftrag) -> Unit) {
+fun Steuern(profil: GeraeteProfil, fernstartErlaubt: Boolean, zurueck: () -> Unit, starten: (Auftrag) -> Unit, merken: (Auftrag) -> Unit, verfuegbar: (Int) -> Boolean = { true }) {
     val programme = profil.programme.mapNotNull { p -> profil.merkmale[p.uid]?.let { p to Texte.programm(it.name) } }.ifEmpty {
         profil.merkmale.filter { it.value.name.contains(".Program.") }.map { de.tiry.waschmaschine.protokoll.ProgrammInfo(it.key) to Texte.programm(it.value.name) }
     }
@@ -42,8 +46,14 @@ fun Steuern(profil: GeraeteProfil, fernstartErlaubt: Boolean, zurueck: () -> Uni
     val tempUid = profil.merkmale.entries.firstOrNull { it.value.name.endsWith("Washer.Option.Temperature") }?.key
     val schlUid = profil.merkmale.entries.firstOrNull { it.value.name.endsWith("Washer.Option.SpinSpeed") }?.key
     val endUid = profil.uidVon("BSH.Common.Option.FinishInRelative")
-    val temps = tempUid?.let { profil.merkmale[it]?.werte }?.entries?.map { it.key to Texte.temperatur(it.value) }.orEmpty()
-    val schl = schlUid?.let { profil.merkmale[it]?.werte }?.entries?.map { it.key to Texte.schleudern(it.value) }.orEmpty()
+    val tempAn = tempUid != null && verfuegbar(tempUid)
+    val temps = tempUid?.takeIf { tempAn }?.let { profil.merkmale[it]?.werte }?.entries?.map { it.key to Texte.temperatur(it.value) }.orEmpty()
+    // Nur Drehzahlen, die DIESE Maschine kann: WM14… = max. 1400 U/min (BSH-Enum enthält alle Modelle bis 1600)
+    val maxU = maxSchleudern(profil)
+    val schl = schlUid?.let { profil.merkmale[it]?.werte }?.entries
+        ?.filter { e -> val u = Regex("(\\d{3,4})").find(e.value.substringAfterLast('.'))?.value?.toIntOrNull(); u == null || maxU == null || u <= maxU }
+        ?.sortedByDescending { e -> Regex("(\\d{3,4})").find(e.value.substringAfterLast('.'))?.value?.toIntOrNull() ?: -1 }
+        ?.map { it.key to Texte.schleudern(it.value) }.orEmpty()
     val enden = listOf(0L to "sofort", 2L to "in 2 h", 3L to "in 3 h", 4L to "in 4 h", 6L to "in 6 h", 8L to "in 8 h", 10L to "in 10 h")
     var t by remember { mutableStateOf(-1) }; var s by remember { mutableStateOf(-1) }; var e by remember { mutableStateOf(0) }
 
@@ -84,14 +94,70 @@ fun Steuern(profil: GeraeteProfil, fernstartErlaubt: Boolean, zurueck: () -> Uni
                 Auswahlzeile(enden.mapIndexed { i, x -> x.second to (i == e) }) { e = it }
             }
             Spacer(Modifier.height(28.dp))
-            if (!fernstartErlaubt) {
-                Text("Fernstart ist an der Maschine aus. Wäsche rein, Tür zu, Programm am Drehwähler wählen und die Fernstart-Taste KURZ drücken (Symbol leuchtet). Öffnen der Tür, Ausschalten oder Stromausfall schalten ihn wieder aus.", style = Schrift.Text.copy(color = Farbe.Akzent))
-                Spacer(Modifier.height(14.dp))
-            }
+            Fernstartfeld(fernstartErlaubt)
+            Spacer(Modifier.height(16.dp))
             Haupttaste("Starten", aktiv = fernstartErlaubt) { auftrag()?.let(starten) }
             Spacer(Modifier.height(8.dp))
             Textaktion("ALS FAVORIT MERKEN", farbe = Farbe.Nebel) { auftrag()?.let(merken) }
             Spacer(Modifier.height(30.dp))
         }
     }
+}
+
+
+/** Höchste Schleuderdrehzahl aus der Modellnummer: WM14… → 1400, WM16… → 1600. */
+fun maxSchleudern(p: GeraeteProfil): Int? =
+    Regex("WM(\\d{2})").find(p.vib.ifEmpty { p.haId })?.groupValues?.get(1)?.toIntOrNull()?.times(100)
+
+/** Live-Anzeige: Darf die App starten? Wenn nein: genau zeigen, welche Taste kurz zu drücken ist. */
+@Composable
+fun Fernstartfeld(erlaubt: Boolean) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Punkt(if (erlaubt) Farbe.Akzent else Farbe.Nebel)
+        Spacer(Modifier.width(10.dp))
+        Text(if (erlaubt) "LIVE: FERNSTART FREIGEGEBEN – DU KANNST STARTEN" else "LIVE: FERNSTART AN DER MASCHINE NOCH AUS", style = Schrift.Etikett.copy(color = if (erlaubt) Farbe.Akzent else Farbe.Tinte))
+    }
+    if (erlaubt) return
+    Spacer(Modifier.height(14.dp))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Tastenfeld(Modifier.size(104.dp))
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text("1  Wäsche rein, Tür zu.", style = Schrift.Text.copy(fontSize = 14.sp))
+            Text("2  Drehwähler auf ein Programm (Maschine an).", style = Schrift.Text.copy(fontSize = 14.sp))
+            Text(fettText("3  Handy-Taste **KURZ** antippen – nicht 3 s, nicht Start/Pause. Das Symbol leuchtet."), style = Schrift.Text.copy(fontSize = 14.sp))
+        }
+    }
+    Text("Dann springt die Anzeige oben auf „freigegeben“ und hier wird „Starten“ aktiv. Tür öffnen, Ausschalten oder Stromausfall schalten den Fernstart wieder aus.",
+        style = Schrift.Text.copy(color = Farbe.Nebel, fontSize = 12.sp, lineHeight = 17.sp), modifier = Modifier.padding(top = 10.dp))
+}
+
+/** Die vier Touch-Felder der WM14UR5EM2 nachgezeichnet – die Handy-Taste (oben links) blinkt im Akzent. */
+@Composable
+private fun Tastenfeld(modifier: Modifier) {
+    val puls = androidx.compose.animation.core.rememberInfiniteTransition(label = "puls")
+    val a by puls.animateFloat(0.35f, 1f, androidx.compose.animation.core.infiniteRepeatable(androidx.compose.animation.core.tween(700), androidx.compose.animation.core.RepeatMode.Reverse), label = "a")
+    androidx.compose.foundation.Canvas(modifier.background(Farbe.Tiefe).border(1.dp, Farbe.Linie).padding(10.dp)) {
+        val g = size.width / 2f; val k = g * 0.84f
+        for (i in 0..3) {
+            val x = (i % 2) * g + (g - k) / 2; val y = (i / 2) * g + (g - k) / 2
+            val an = i == 0
+            drawRect(if (an) Farbe.Akzent.copy(alpha = a) else androidx.compose.ui.graphics.Color(0x55EAF0F3), androidx.compose.ui.geometry.Offset(x, y), androidx.compose.ui.geometry.Size(k, k), style = androidx.compose.ui.graphics.drawscope.Stroke(k * 0.06f))
+            val c = androidx.compose.ui.geometry.Offset(x + k / 2, y + k / 2)
+            val farbe = if (an) Farbe.Akzent.copy(alpha = a) else androidx.compose.ui.graphics.Color(0x77EAF0F3)
+            when (i) {
+                0 -> { // Handy mit Wellen
+                    drawRect(farbe, c + androidx.compose.ui.geometry.Offset(-k * 0.2f, -k * 0.25f), androidx.compose.ui.geometry.Size(k * 0.26f, k * 0.5f), style = androidx.compose.ui.graphics.drawscope.Stroke(k * 0.06f))
+                    drawArc(farbe, -60f, 120f, false, c + androidx.compose.ui.geometry.Offset(-k * 0.05f, -k * 0.22f), androidx.compose.ui.geometry.Size(k * 0.36f, k * 0.36f), style = androidx.compose.ui.graphics.drawscope.Stroke(k * 0.05f))
+                }
+                1 -> drawCircle(farbe, k * 0.16f, c, style = androidx.compose.ui.graphics.drawscope.Stroke(k * 0.06f))
+                2 -> drawRect(farbe, c + androidx.compose.ui.geometry.Offset(-k * 0.22f, -k * 0.08f), androidx.compose.ui.geometry.Size(k * 0.44f, k * 0.2f), style = androidx.compose.ui.graphics.drawscope.Stroke(k * 0.06f))
+                else -> drawCircle(farbe, k * 0.05f, c)
+            }
+        }
+    }
+}
+
+private fun fettText(t: String) = androidx.compose.ui.text.buildAnnotatedString {
+    t.split("**").forEachIndexed { i, teil -> if (i % 2 == 1) withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight(700), color = Farbe.Akzent)) { append(teil) } else append(teil) }
 }

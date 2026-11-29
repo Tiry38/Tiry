@@ -20,7 +20,7 @@ object Testgeraet {
     val ereignis = mapOf(0 to "BSH.Common.EnumType.EventPresentState.Off", 1 to "BSH.Common.EnumType.EventPresentState.Present", 2 to "BSH.Common.EnumType.EventPresentState.Confirmed")
     val power = mapOf(1 to "BSH.Common.EnumType.PowerState.Off", 2 to "BSH.Common.EnumType.PowerState.On")
     val temp = mapOf(0 to "LaundryCare.Washer.EnumType.Temperature.Cold", 40 to "LaundryCare.Washer.EnumType.Temperature.GC40", 60 to "LaundryCare.Washer.EnumType.Temperature.GC60")
-    val schleuder = mapOf(0 to "LaundryCare.Washer.EnumType.SpinSpeed.Off", 1400 to "LaundryCare.Washer.EnumType.SpinSpeed.RPM1400", 1000 to "LaundryCare.Washer.EnumType.SpinSpeed.RPM1000")
+    val schleuder = mapOf(0 to "LaundryCare.Washer.EnumType.SpinSpeed.Off", 1400 to "LaundryCare.Washer.EnumType.SpinSpeed.RPM1400", 1000 to "LaundryCare.Washer.EnumType.SpinSpeed.RPM1000", 1600 to "LaundryCare.Washer.EnumType.SpinSpeed.RPM1600")
 
     val profil: GeraeteProfil by lazy {
         val m = GeraeteBeschreibung.lies(mappingXml().toByteArray(), beschreibungXml().toByteArray())

@@ -62,7 +62,6 @@ class BildschirmTest {
             WegEntscheidung(Weg.ZUHAUSE), false, "WM14UR5EM2", favs, jetzt)
     }
 
-    @Test fun steuern() = foto("06-steuern") { Steuern(Testgeraet.profil, false, {}, {}, {}) }
 
     @Test fun einrichtung1() = foto("07-einrichtung-1") { Einrichtung(EinrichtungsStand(1), {}, {}, {}, {}) }
 
@@ -86,6 +85,20 @@ class BildschirmTest {
     @Test fun unterwegsE() = foto("18-unterwegs-e-erreichbar") { UnterwegsAssistent(EinrichtungsStand(2, meldung = "Verbunden: SIEMENS WM14UR5EM2 unter 192.168.178.47."), 0, UnterwegsAktionen()) }
     @Test fun unterwegsG() = foto("19-unterwegs-g-wireguard") { UnterwegsAssistent(EinrichtungsStand(2), 2, UnterwegsAktionen()) }
     @Test fun unterwegsH() = foto("20-unterwegs-h-qr") { UnterwegsAssistent(EinrichtungsStand(2), 3, UnterwegsAktionen()) }
+
+    /** Beweis: Trommel dreht sich im Waschgang – drei Bilder im Abstand von 0,4 s. */
+    @Test fun trommelDreht() {
+        Darstellung.gpuWasser = false
+        regel.mainClock.autoAdvance = false
+        regel.setContent {
+            Startseite(Zustand(Status.LAEUFT, "Run", Tuer.VERRIEGELT, "Baumwolle", 1, 47 * 60, 58, temperatur = "40 °C", schleudern = "1400 U/min", eingeschaltet = true),
+                WegEntscheidung(Weg.ZUHAUSE), false, "WM14UR5EM2", emptyList(), jetzt)
+        }
+        regel.mainClock.advanceTimeBy(3000)
+        for (i in 1..3) { regel.mainClock.advanceTimeBy(400); regel.onRoot().captureRoboImage("../bildschirme/dreht-$i.png") }
+    }
+
+    @Test fun steuernMitFernstartHilfe() = foto("06-steuern", 1500) { Steuern(Testgeraet.profil, false, {}, {}, {}) }
 
     @Test fun verlauf() = foto("10-verlauf") {
         Verlauf(listOf(

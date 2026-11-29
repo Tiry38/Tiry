@@ -22,12 +22,23 @@ class Maschine private constructor(private val profil: GeraeteProfil, private va
     @Volatile var beendetMit: Throwable? = null; private set
     @Volatile var offen = true; private set
     private val schreibbar = HashMap<Int, Boolean>()
+    private val verfuegbarMap = HashMap<Int, Boolean>()
+    private val grenzenMap = HashMap<Int, Pair<Long?, Long?>>()
+    /** Was die Maschine gerade erlaubt (live): verfügbar? Grenzen? */
+    fun verfuegbar(uid: Int): Boolean = synchronized(schreibbar) { verfuegbarMap[uid] ?: true }
+    fun grenzen(uid: Int): Pair<Long?, Long?>? = synchronized(schreibbar) { grenzenMap[uid] }
     @Volatile var letzterFehlerCode: Int? = null; private set
 
     private val sitzung = HcSitzung(
         kanal,
         beiWerten = { w -> _zustand.value = bauer.uebernimm(w); bereit.countDown() },
-        beiZugriff = { uid, zugriff, verfuegbar -> synchronized(schreibbar) { if (zugriff != null) schreibbar[uid] = zugriff.lowercase().contains("write") && verfuegbar != false } },
+        beiZugriff = { uid, zugriff, verfuegbar, min, max ->
+            synchronized(schreibbar) {
+                if (zugriff != null) schreibbar[uid] = zugriff.lowercase().contains("write") && verfuegbar != false
+                if (verfuegbar != null) verfuegbarMap[uid] = verfuegbar
+                if (min != null || max != null) grenzenMap[uid] = (min ?: grenzenMap[uid]?.first) to (max ?: grenzenMap[uid]?.second)
+            }
+        },
         beiFehlerCode = { _, code -> letzterFehlerCode = code },
     )
 
