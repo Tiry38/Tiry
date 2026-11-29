@@ -36,13 +36,17 @@ export function planeAktionen(kategorie: Kategorie, aktionen: Aktion[], mail: Ma
   return plan;
 }
 
+/** Gmail-System-Labels (feste IDs, werden nie angelegt). */
+export const SYSTEM_LABELS = new Set(['INBOX', 'SPAM', 'TRASH', 'UNREAD', 'STARRED', 'IMPORTANT', 'SENT', 'DRAFT', 'CHAT']);
+
 export class Ausfuehrer {
   private labelCache = new Map<string, string>();
 
   constructor(private gmail: GmailPort, private db: Speicher, private opt: { eigeneAdresse: () => string; post?: HttpPost; log?: (s: string) => void } ) {}
 
   async labelId(name: string): Promise<string> {
-    if (/^[A-Z_]+$/.test(name)) return name; // System-Label wie INBOX/UNREAD
+    // nur echte Gmail-System-Labels durchreichen – Firmen-Ordner wie „SKY“, „DHL“ oder „IKEA“ sind eigene Labels
+    if (SYSTEM_LABELS.has(name) || name.startsWith('CATEGORY_')) return name;
     if (this.labelCache.has(name)) return this.labelCache.get(name)!;
     const alle = await this.gmail.labels();
     for (const l of alle) this.labelCache.set(l.name, l.id);

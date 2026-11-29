@@ -2,6 +2,9 @@
 // Pflege: Bei jeder Änderung, die Tiry merkt, oben einen Eintrag mit der nächsthöheren Nummer ergänzen (einfaches Deutsch).
 
 export const NEU: Array<{ nr: number; datum: string; texte: string[] }> = [
+  { nr: 9, datum: '29.11.2026', texte: [
+    'Ordner mit kurzen Namen in Großbuchstaben (z. B. SKY, DHL, DPD, UPS, IKEA) funktionieren jetzt – vorher brach das Einordnen mit „Invalid label“ ab.',
+  ] },
   { nr: 8, datum: '29.11.2026', texte: [
     'Großer Prüf-Durchgang: über 40 Fehler behoben.',
     'Google wird nicht mehr überlastet: weniger und nicht mehr so viele gleichzeitige Anfragen, PC und Handy laden sich nicht mehr gegenseitig neu.',
