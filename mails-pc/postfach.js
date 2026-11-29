@@ -566,8 +566,9 @@ export class PostfachUI {
         const balken = $('#pf-einordnen', this.wurzel);
         balken.hidden = false;
         balken.innerHTML = '<p>Ich lese den Posteingang …</p><div class="fortschritt"><i></i></div>';
-        // Zählwerk: die Zahl läuft Mail für Mail hoch (nicht in Sprüngen) – Tempo passt sich an, wie schnell Google gerade liefert
-        let ziel = 0, gezeigt = 0, gesamt = 0, letzteListe = 0, raf = 0, zuletzt = performance.now(), tempo = 60;
+        // Zählwerk: die Zahl läuft Mail für Mail hoch (nicht in Sprüngen). Drei ehrliche Schritte:
+        // Liste lesen („… Mails gefunden“) → Mails ansehen („X von Y angesehen“) → verschieben („Ich ordne ein … X von Y“).
+        let ziel = 0, gezeigt = 0, gesamt = 0, modus = 'liste', letzteListe = 0, raf = 0, zuletzt = performance.now(), tempo = 60, bremse = 0;
         const zeichne = (t) => {
             const dt = Math.min(0.1, (t - zuletzt) / 1000);
             zuletzt = t;
@@ -576,33 +577,47 @@ export class PostfachUI {
             const p = balken.querySelector('p');
             if (!p)
                 return;
-            p.innerHTML = `Ich ordne ein … <b class="zaehlwerk">${gezeigt.toLocaleString('de-DE')}</b> von ${gesamt.toLocaleString('de-DE')}${warten ? '<br><small>Google bremst gerade kurz – ich warte und mache gleich von selbst weiter.</small>' : ''}`;
-            balken.querySelector('i').style.width = `${Math.max(1, (gezeigt / Math.max(1, gesamt)) * 100)}%`;
+            const z = `<b class="zaehlwerk">${gezeigt.toLocaleString('de-DE')}</b>`, g = gesamt.toLocaleString('de-DE');
+            const text = modus === 'liste' ? (gesamt ? `Ich lese den Posteingang … ${z} Mails gefunden` : 'Ich lese den Posteingang …')
+                : modus === 'lesen' ? `Ich sehe mir die Mails an … ${z} von ${g}` : `Ich ordne ein … ${z} von ${g}`;
+            // nur wenn Google WIRKLICH bremst (das Programm weiß es), mit Restzeit – sonst kein Hinweis
+            p.innerHTML = `${text}${bremse > 0 ? `<br><small>Google bremst gerade – es geht in ${Math.ceil(bremse / 1000)} s von selbst weiter.</small>` : ''}`;
+            balken.querySelector('i').style.width = modus === 'liste' ? '2%' : `${Math.max(1, (gezeigt / Math.max(1, gesamt)) * (modus === 'lesen' ? 30 : 100))}%`;
             raf = gezeigt < ziel ? requestAnimationFrame(zeichne) : 0;
         };
+        const neuZeichnen = () => { if (!raf) {
+            zuletzt = performance.now();
+            raf = requestAnimationFrame(zeichne);
+        } };
         let letzteMeldung = performance.now();
-        // kommt 8 s lang nichts von Google: ansagen, dass gewartet wird (statt stumm stehen zu bleiben)
-        let warten = false;
-        const wache = setInterval(() => { const w = performance.now() - letzteMeldung > 8000; if (w !== warten) {
-            warten = w;
-            if (!raf)
-                raf = requestAnimationFrame(zeichne);
-        } }, 1000);
+        const wache = setInterval(async () => {
+            try {
+                const b = await this.api.rufe('googleBremse');
+                if (b !== bremse) {
+                    bremse = b;
+                    neuZeichnen();
+                }
+            }
+            catch { /* älteres Programm */ }
+        }, 1500);
         window.__einordnen = (st) => {
             if (st.phase !== 'laeuft')
                 return;
-            const jetzt = performance.now(), neu = st.erledigt - ziel;
+            const m = !st.gesamt || (!st.erledigt && st.gelesen === undefined) ? 'liste' : !st.erledigt && (st.gelesen ?? 0) < st.gesamt ? 'lesen' : 'ordnen';
+            const wert = m === 'liste' ? st.gesamt : m === 'lesen' ? (st.gelesen ?? 0) : st.erledigt;
+            if (m !== modus) {
+                modus = m;
+                gezeigt = 0;
+                ziel = 0;
+            }
+            const jetzt = performance.now(), neu = wert - ziel;
             // so schnell zählen, dass die Zahl ungefähr bis zur nächsten Meldung ankommt
             if (neu > 0)
                 tempo = Math.max(30, Math.min(4000, neu / Math.max(0.25, (jetzt - letzteMeldung) / 1000)));
             letzteMeldung = jetzt;
-            warten = false;
-            ziel = st.erledigt;
+            ziel = wert;
             gesamt = st.gesamt;
-            if (!raf) {
-                zuletzt = performance.now();
-                raf = requestAnimationFrame(zeichne);
-            }
+            neuZeichnen();
             if (st.erledigt - letzteListe >= 1500) {
                 letzteListe = st.erledigt;
                 this.listen.clear();
