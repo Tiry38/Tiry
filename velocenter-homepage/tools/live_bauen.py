@@ -288,6 +288,9 @@ def main():
     if firebase_config():
         os.makedirs(os.path.join(ZIEL, 'admin'), exist_ok=True)
         open(os.path.join(ZIEL, 'admin', 'index.html'), 'w', encoding='utf-8').write(weiterleitung('#admin'))
+    # Google Search Console: Bestätigungsdatei (Tiry 29.11.2026) – muss dauerhaft bleiben, sonst verliert Tiry den Zugang
+    open(os.path.join(ZIEL, 'googleaea9e45080c44bc9.html'), 'w', encoding='utf-8').write(
+        'google-site-verification: googleaea9e45080c44bc9.html')
     open(os.path.join(ZIEL, '404.html'), 'w', encoding='utf-8').write(
         '<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Velocenter Hessert</title><meta name="robots" content="noindex">'
         f'<meta http-equiv="refresh" content="0;url={BASIS}"></head><body><a href="{BASIS}">Weiter zu Velocenter Hessert</a></body></html>\n')
