@@ -1,4 +1,4 @@
-// Fassung 3, Aufnahme B: i:SY Skyfly (bestellt, Lieferwoche) → Suche „Macina Team 893“ (Cape Town) → Details → „Probefahrt per WhatsApp“ (kein Anfrage-Formular, kein „Kaufen“)
+// Fassung 3, Aufnahme B: i:SY Skyfly (bestellt, Lieferwoche) → Suche „Aera 872“ (Sage Green) → Details → „Probefahrt per WhatsApp“ (kein Anfrage-Formular, kein „Kaufen“)
 const {open,rec,easeIO}=require('./cap');const fs=require('fs');const F=30;
 (async()=>{const c=await open({dpr:1.5,url:'https://www.velo-center.de/#lager'});const p=c.p;
 await p.evaluate(()=>{const i=document.querySelector('#lgQ');i.value='Skyfly E5 ZR RT';i.dispatchEvent(new Event('input',{bubbles:true}))});
@@ -16,7 +16,7 @@ const done={},ev=[],log=[];const once=async(k,s,t,fn)=>{if(s>=t&&!done[k]){done[
 let k2,wa;
 await rec(c,'v3-b',15.5*F,async t=>{const s=t/F;
   await once('klickSuche',s,4.0,async()=>{await p.mouse.click(sq[0],sq[1],{clickCount:3});});
-  await once('textTeam',s,4.3,async()=>{await p.keyboard.insertText('Macina Team 893');});
+  await once('textTeam',s,4.3,async()=>{await p.keyboard.insertText('Aera 872');});
   await once('plan2',s,4.9,async()=>{k2=await card();go(5.0,6.2,k2[0],k2[1]);});
   await once('klickKarte',s,6.6,async()=>{await p.mouse.click(k2[0],k2[1]);});
   await once('plan3',s,7.4,async()=>{const r=await pos(()=>{const b=[...document.querySelectorAll('button')].filter(e=>e.offsetParent&&/verfügbar/.test(e.textContent)).map(e=>{const q=e.getBoundingClientRect();return [q.x+q.width/2,q.y+q.height/2]});return b[0]||null});if(r)go(7.5,8.6,r[0],r[1]);});

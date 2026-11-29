@@ -208,8 +208,8 @@ export const ReelV3: React.FC<V3Props> = ({feed, bgm, ton}) => {
       <Type lines={[{t: 'Neue Homepage.', size: 104 * k}, {t: 'Viele Vorteile für dich.', it: true, size: 72 * k, color: T.wein}]} x={60} y={top + (feed ? 0 : 20)} size={104} inF={S3.homepage[0] + 6} outF={B(3) - 6} seed={5} lead={1.05} />
       <Info titel="www.velo-center.de" info="Was im Laden steht, was es kostet, was bald kommt: Du siehst es live, bevor du losfährst." from={S3.homepage[0] + 30} to={B(3) - 8} y={infoY} k={k} seed={6} />
 
-      {/* Bääm 2: Laub setzt sich zum Rad zusammen (KTM Macina Team 893, Cape Town Matt – aktuell, im Laden) */}
-      <Assemble src="marke/rad-team893.png" imgW={940 * k} imgH={940 * k * (radTiles.h / radTiles.w)} cx={540} cy={feed ? 640 : top + 700}
+      {/* Bääm 2: Laub setzt sich zum Rad zusammen (KTM Macina Aera 872 LFC, Sage Green – aktuell, im Laden) */}
+      <Assemble src="marke/rad-aera872.png" imgW={940 * k} imgH={940 * k * (radTiles.h / radTiles.w)} cx={540} cy={feed ? 640 : top + 700}
         cols={radTiles.cols} rows={radTiles.rows} tiles={radTiles.tiles as [number, number][]} from={{x: 540, y: H * 0.55, r: 700}} start={radStart} dur={62} seed={33} spreadToCamera={0.8} finalFade={10} hideAt={S3.lager[0] - 10} />
       <Type lines={[{t: 'Und was steht', size: 104 * k}, {t: 'gerade im Laden?', it: true, size: 104 * k, color: T.rot}]} x={60} y={top + (feed ? 0 : 20)} size={104} inF={B(3) + 8} outF={S3.lager[0] - 4} seed={7} lead={1.0} />
 
