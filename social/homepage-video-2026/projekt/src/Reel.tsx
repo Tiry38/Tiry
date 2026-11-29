@@ -221,7 +221,7 @@ export const Reel: React.FC<ReelProps> = ({feed, bgm, ton}) => {
       <Type lines={[{t: 'Warst du', size: 140 * k}, {t: 'dabei?', size: 140 * k}, {t: 'Such dich.', it: true, size: 120 * k, color: T.rot}]} x={60} y={feed ? 70 : L.top + 14} size={140} inF={SC.treffen[0] + 2} outF={SC.treffen[1] - 4} seed={15} lead={0.93} />
 
       {/* 8 · Explosionszeichnung → Termin mit Probefahrt */}
-      <FullPage L={L} src="clips/explo.mp4" from={SC.explo[0]} to={SC.explo[1]} segs={[{at: SC.explo[0], start: 0.8, rate: 1}]} scale={exploScale} radius={34} cropH={feed ? 940 : 1020} top={feed ? 30 : L.top + 10} />
+      <FullPage L={L} src="clips/explo.mp4" from={SC.explo[0]} to={SC.explo[1]} segs={[{at: SC.explo[0], start: 0.8, rate: 1}, {at: SC.explo[0] + 6, start: 31 / 30, rate: 1}]} scale={exploScale} radius={34} cropH={feed ? 940 : 1020} top={feed ? 30 : L.top + 10} />
       <Type lines={[{t: 'Probefahrt?', size: 112 * k}, {t: 'Schon ausgewählt.', it: true, size: 84 * k, color: '#FFF1DC'}]} x={64} y={feed ? 1010 : L.top + 1000} size={112} inF={SC.explo[0] + 18} outF={SC.explo[1] - 2} seed={17} light />
 
       {/* 9 · Abschluss: Laub → Logo (heller Grund für Lesbarkeit) */}
