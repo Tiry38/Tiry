@@ -151,7 +151,9 @@ export function erzeugeGoogleGmail(auth: any, zaehle: (methode: string, einheite
   const gmail = google.gmail({ version: 'v1', auth });
   const me = 'me';
   // 150 Einheiten/s: zügig fürs ganze Postfach, aber unter Googles Nutzer-Grenze; 429 fängt zusätzlich der Backoff ab
-  const drossel = new Drossel(200, 1000); // Google erlaubt 250/s je Nutzer – Rest fürs Handy; Spitzen bis 1000 sofort
+  // Google zählt je Minute (15.000 Einheiten für PC + Handy zusammen). 120/s = 7.200 je Minute: bleibt sicher darunter,
+  // auch wenn das Handy gleichzeitig arbeitet. Höher drehen hat am 29.11. das Limit gerissen – dann ging auch am Handy nichts mehr.
+  const drossel = new Drossel(120, 240);
   const ruf = async <T>(methode: string, fn: () => Promise<T>): Promise<T> =>
     mitBackoff(async () => {
       const e = QUOTE[methode] ?? 5;
@@ -180,8 +182,8 @@ export function erzeugeGoogleGmail(auth: any, zaehle: (methode: string, einheite
       return { ids: (r.data.messages ?? []).map((m) => m.id!), nextPageToken: r.data.nextPageToken ?? undefined };
     },
     async holeMetadaten(ids) {
-      // höchstens 24 gleichzeitig – schont die Nutzer-Quote, 429 wird zusätzlich per Backoff abgefangen.
-      const mails = await parallel(ids, 24, async (id) => {
+      // höchstens 12 gleichzeitig – schont die Nutzer-Quote, 429 wird zusätzlich per Backoff abgefangen.
+      const mails = await parallel(ids, 12, async (id) => {
         try {
           const r = await ruf('messages.get', () => gmail.users.messages.get({ userId: me, id, format: 'metadata', metadataHeaders: METADATEN_HEADER }));
           return zuMail(r.data);
