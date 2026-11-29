@@ -74,9 +74,13 @@ describe('Live-Betrieb', () => {
     await t.dienst.tick();
   });
 
-  it('keine Rechnung und keine private Mail im Papierkorb oder archiviert', () => {
+  it('keine Rechnung und keine private Mail im Papierkorb – Belege liegen im Ordner „Belege“, Privates bleibt unberührt', () => {
+    const belege = t.gmail.labelListe.find((l) => l.name === 'Aufräumer/Belege');
     for (const f of FAELLE.filter((x) => x.niePapierkorb)) {
-      expect(t.gmail.get(f.mail.id).labelIds, f.name).toEqual(f.mail.labelIds);
+      const jetzt = t.gmail.get(f.mail.id).labelIds;
+      expect(jetzt, f.name).not.toContain('TRASH');
+      if (belege && jetzt.includes(belege.id)) expect(jetzt.filter((l) => l !== belege.id), f.name).toEqual(f.mail.labelIds.filter((l) => l !== 'INBOX'));
+      else expect(jetzt, f.name).toEqual(f.mail.labelIds);
     }
   });
 
@@ -353,12 +357,26 @@ describe('Ordner für Vielschreiber', () => {
     expect(ordner).toBeDefined();
     const jetzt = t.gmail.get(bestellung.id).labelIds;
     expect(jetzt).toContain(ordner.id);
-    expect(jetzt).toContain('INBOX');                    // neue Mail bleibt sichtbar im Posteingang – nur mit Firmen-Etikett
+    expect(jetzt).not.toContain('INBOX');                // Beleg → raus aus dem Posteingang (Apple-/HEY-Muster)
+    expect(jetzt).toContain(t.gmail.labelListe.find((l) => l.name === 'Aufräumer/Belege')!.id);
     expect(jetzt).not.toContain('TRASH');
     const e = t.db.protokoll().find((x) => x.mailId === bestellung.id)!;
-    expect(e.begruendung).toMatch(/Ordner „Amazon“/);
+    expect(e.begruendung).toMatch(/„Amazon“/);
     expect((await t.dienst.rueckgaengig(e.id)).ok).toBe(true);
     expect(new Set(t.gmail.get(bestellung.id).labelIds)).toEqual(new Set(bestellung.labelIds));
+  });
+
+  it('Zeitkritisches bleibt im Posteingang (Mahnung, Paket heute), normaler Beleg geht nach „Belege“', async () => {
+    const t = aufbau(); gesendet(t.gmail); await t.dienst.starten(); t.dienst.stoppen(); await scharf(t);
+    const mahnung = amazon(20, 'Zahlungserinnerung: Ihre Rechnung ist fällig');
+    const heute = amazon(21, 'Ihr Paket wird heute zugestellt');
+    const beleg = amazon(22, 'Ihre Rechnung zur Bestellung 302-7');
+    for (const m of [mahnung, heute, beleg]) t.gmail.hinzufuegen(m);
+    await t.dienst.tick();
+    expect(t.gmail.get(mahnung.id).labelIds).toContain('INBOX');
+    expect(t.gmail.get(heute.id).labelIds).toContain('INBOX');
+    expect(t.gmail.get(beleg.id).labelIds).not.toContain('INBOX');
+    for (const m of [mahnung, heute, beleg]) expect(t.gmail.get(m.id).labelIds).not.toContain('TRASH');
   });
 
   it('nie für Privatadressen, Kontakte, Stern oder Spam', async () => {

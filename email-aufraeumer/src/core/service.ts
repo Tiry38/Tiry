@@ -12,6 +12,7 @@ import { abmelden, type HttpPost } from './unsubscribe';
 import { kiBudget } from './ai';
 import { standardEinstellungen, trockenlaufRestTage } from './settings';
 import { ordnerBasis, ordnerName } from './ordner';
+import { zeitkritisch, beleg, maschinenAbsender } from './bereich';
 import { standNachricht, standLesen, zielVon, fachVon, aktiv, STAND_BETREFF, HANDY_STAND_BETREFF, type Stand } from './stand';
 import { pcExport, pcFingerabdruck, handyImport, datenNachricht, PC_DATEN, HANDY_DATEN, type HandyDaten } from './abgleich';
 import type { Schutz } from './types';
@@ -76,6 +77,12 @@ export class Aufraeumer extends Ereignisse {
       this.db.set('schutzVelocenter', true);
     }
     // Tirys Wunsch: alles bleibt im Posteingang (außer Werbung/Newsletter/Spam) – verschieben macht er selbst
+    // Apple-/HEY-Muster: Benachrichtigungen gehören zu „Updates“ (raus aus dem Posteingang; Zeitkritisches bleibt)
+    if (!this.db.get('apfelMuster1', false)) {
+      const a = this.db.einstellungen().aktionen;
+      if (!a.benachrichtigung.includes('archivieren')) this.db.speichereEinstellungen({ aktionen: { ...a, benachrichtigung: [...new Set([...a.benachrichtigung, 'label', 'archivieren'])] as any } });
+      this.db.set('apfelMuster1', true);
+    }
     if (!this.db.get('kein AutoEinordnen', false)) { this.db.speichereEinstellungen({ gelesenEinordnen: false }); this.db.set('kein AutoEinordnen', true); }
     if (!this.db.get('migrationLive', false)) {
       if (this.db.einstellungen().intervallSek === 60) this.db.speichereEinstellungen({ intervallSek: 5 });
@@ -225,6 +232,23 @@ export class Aufraeumer extends Ereignisse {
 
     let id: number;
     const ordner = this.ordnerFuer(mail, s, schutz, entscheidung);
+    // Belege (Bestellung, Versand, Rechnung …) → Ordner „Belege“, raus aus dem Posteingang – nie gelöscht.
+    // Nicht bei Kontakten, Stern, Weißer Liste, Freemail-Absendern (Menschen) und nicht bei Zeitkritischem.
+    const text = `${s.betreff} ${mail.snippet}`;
+    const nurSchutzwort = !schutz.geschuetzt || /^Schutzwort/.test(schutz.grund ?? '');
+    // bei „persönlich/wichtig“ nur, wenn eindeutig ein Automat schreibt (no-reply, versand@ …) – nie ein Mensch mit Firmenadresse
+    const automat = s.bulk || !!s.listUnsubscribe || !!s.massenversand || maschinenAbsender(s.absender);
+    const belegWort = !s.freemail && nurSchutzwort && !zeitkritisch(text)
+      && (entscheidung.kategorie === 'benachrichtigung' || (['wichtig', 'persoenlich'].includes(entscheidung.kategorie) && automat)) ? beleg(text) : null;
+    if (belegWort) {
+      const plan: Plan = { aktionen: ['label'], add: [`${LABEL_PREFIX}/Belege`, ...(ordner ? [ordner.name] : [])], remove: [], papierkorb: false, abmelden: false };
+      if (mail.labelIds.includes('INBOX')) { plan.remove.push('INBOX'); plan.aktionen.push('archivieren'); }
+      const grund = `Beleg („${belegWort}“) → Ordner „Belege“${ordner ? ` und „${ordner.name}“` : ''} – wie bei Apple Mail und HEY. Bleibt erhalten, nur raus aus dem Posteingang.`;
+      id = await this.aus.ausfuehren(mail, s, { ...entscheidung, kategorie: 'benachrichtigung', begruendung: grund }, plan, { durchlauf, trocken: e.trockenlauf, zeit });
+      this.db.markiereVerarbeitet(mail.id, zeit);
+      if (!this.massenlauf) this.emit('aktion', this.db.eintrag(id));
+      return true;
+    }
     if (ordner && (schutz.geschuetzt || !this.plan(mail, s, entscheidung).papierkorb)) {
       // Firmen-Ordner: auch Bestellungen/Rechnungen (Tirys Wunsch) – nur verschieben, nie löschen
       const plan = this.mitOrdner(schutz.geschuetzt ? null : this.plan(mail, s, entscheidung), mail, ordner.name, true);
@@ -323,6 +347,10 @@ export class Aufraeumer extends Ereignisse {
     // Automatisch abmelden nur, wenn Tiry die Mails dieses Absenders nie öffnet (mind. 3 Stück) oder er ihn auf die Schwarze Liste gesetzt hat.
     const schwarz = this.db.regeln().some((r) => r.art === 'schwarz' && r.aktiv && r.feld === 'adresse' && r.wert === s.absender);
     const abmeldenErlaubt = !this.db.istAbgemeldet(s.absender) && (schwarz || (!!h && h.anzahl >= 3 && h.gelesen === 0));
+    // Zeitkritisches (Mahnung, Paket heute, Code, Termin …) bleibt im Posteingang – auch wenn es Update oder Beleg ist
+    if ((e.kategorie === 'benachrichtigung' || e.kategorie === 'newsletter') && zeitkritisch(`${s.betreff} ${mail.snippet}`)) {
+      return { aktionen: ['label'], add: [`${LABEL_PREFIX}/${KATEGORIE_NAME[e.kategorie]}`], remove: [], papierkorb: false, abmelden: false };
+    }
     return planeAktionen(e.kategorie, einst.aktionen[e.kategorie] ?? ['behalten'], mail, s, { abmeldenErlaubt });
   }
 
@@ -581,10 +609,11 @@ export class Aufraeumer extends Ereignisse {
    * Werbung (Umfragen, Punkte-Programme, Massenversand) noch einmal prüfen. Was jetzt Werbung ist, wird wie Werbung behandelt.
    */
   async werbungNachpruefen(): Promise<number> {
-    if (this.db.get<boolean>('werbungNachpruefung2', false)) return 0;
+    if (this.db.get<boolean>('werbungNachpruefung3', false)) return 0;
     const ids = await this.alleIds('in:inbox -is:starred', 20000);
     const katVon = (id: string) => (this.db.db.prepare('SELECT kategorie FROM protokoll WHERE mail_id = ? ORDER BY id DESC LIMIT 1').get(id) as any)?.kategorie;
-    const kandidaten = ids.filter((id) => katVon(id) === 'persoenlich' || !this.db.istVerarbeitet(id));
+    // ganzer Posteingang (ohne Stern) nach dem Primär/Belege/Updates/Werbung-Muster neu sortieren
+    const kandidaten = ids;
     let neu = 0;
     this.massenlauf = true;
     try {
@@ -598,7 +627,7 @@ export class Aufraeumer extends Ereignisse {
         await new Promise((r) => setTimeout(r, 400)); // Luft für Oberfläche und Gmail
       }
     } finally { this.massenlauf = false; }
-    this.db.set('werbungNachpruefung2', true);
+    this.db.set('werbungNachpruefung3', true);
     if (neu) { this.log(`Nachprüfung: ${neu} getarnte Werbe-Mails im Posteingang erkannt und weggeräumt.`); this.emit('postfach', { neu: 0 }); }
     return neu;
   }
