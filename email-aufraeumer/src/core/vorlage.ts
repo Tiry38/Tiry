@@ -43,6 +43,20 @@ export function telLink(nr: string): string {
   return z.startsWith('+') ? z : z.startsWith('00') ? `+${z.slice(2)}` : z.startsWith('0') ? `+49${z.slice(1)}` : z;
 }
 
+/** Hat der Text am Ende schon einen Gruß? Dann nicht doppelt grüßen. */
+export function schonGegruesst(text: string): boolean {
+  // nur die letzten drei Zeilen zählen – „Servus Leute,“ am Anfang ist eine Anrede, kein Abschied
+  const zeilen = text.trim().split('\n').map((z) => z.trim()).filter(Boolean).slice(-3);
+  return zeilen.some((z) => /^((viele|liebe|beste|herzliche|schöne|sonnige|mit (den )?(besten|freundlichen|herzlichen|lieben))\s+)?(gr[üu](ß|ss)e?n?|gruß|gruss)\b/i.test(z)
+    || /^(lg|vg|mfg|bg|hg)\b/i.test(z) || /^bis (dann|bald|später|morgen|nachher|montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)\b/i.test(z)
+    || /^(ciao|cheers|tschüss|tschau|servus|gruß und kuss)\s*[!.,]?$/i.test(z));
+}
+/** Abschluss-Gruß mit Name (steht in jeder Mail über „KONTAKT“). */
+export function grussText(name?: string): string {
+  const n = (name ?? '').trim();
+  return n ? `Mit freundlichen Grüßen\n${n}` : 'Mit freundlichen Grüßen';
+}
+
 /** Signatur als Text (für die Text-Fassung der Mail und schlichte Mails). */
 export function signaturText(s?: Partial<Signatur>): string {
   if (!s) return '';
@@ -62,6 +76,8 @@ const HELL = '#f3efe8';
 const TEXT = '#c3c8d0';
 const LEISE = '#7d838d';
 const AKZENT = '#f6c945';
+/** Betreff: warmes Champagner-Gold – hebt sich vom weißen Text ab, weicher als das Bernstein der Links */
+const TITEL = '#ecc98f';
 const SANS = "-apple-system, 'SF Pro Display', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 const MONO = "'SF Mono', ui-monospace, Menlo, Consolas, 'Courier New', monospace";
 
@@ -79,6 +95,15 @@ export function absaetze(text: string): string[] {
 
 function groesse(n: number) { return n > 1_048_576 ? `${(n / 1_048_576).toFixed(1).replace('.', ',')} MB` : `${Math.max(1, Math.round(n / 1024))} KB`; }
 const zwei = (n: number) => String(n).padStart(2, '0');
+
+/** Fließender Verlauf durch das Spektrum als n schmale Zellen – geht in jedem Mailprogramm (auch Outlook ohne CSS-Verläufe). */
+function verlaufZellen(n: number): string[] {
+  const rgb = SPEKTRUM.map((h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)));
+  return Array.from({ length: n }, (_, k) => {
+    const p = (k / (n - 1)) * (rgb.length - 1), i = Math.min(rgb.length - 2, Math.floor(p)), f = p - i;
+    return '#' + rgb[i].map((v, j) => Math.round(v + (rgb[i + 1][j] - v) * f).toString(16).padStart(2, '0')).join('');
+  });
+}
 
 /** Tirys Zeichen: fünf Lichtbalken (echte Zellen – geht überall). */
 function zeichen(hoehe: number, breite: number) {
@@ -197,7 +222,7 @@ export function vorlageHtml(d: VorlageDaten): string {
 
   <!-- Überschrift: groß, ohne Beiwerk -->
   <tr><td class="tm-rand" style="padding:36px 64px 30px 32px">
-    <div class="tm-titel" style="font:800 42px/1.04 ${SANS};letter-spacing:-1.4px;color:${HELL}">${esc(d.betreff || 'Neue Nachricht')}</div>
+    <div class="tm-titel" style="font:800 42px/1.04 ${SANS};letter-spacing:-1.4px;color:${TITEL}">${esc(d.betreff || 'Neue Nachricht')}</div>
   </td></tr>
 
   <!-- Text: asymmetrische Spalte (rechts mehr Luft) -->
@@ -205,18 +230,19 @@ export function vorlageHtml(d: VorlageDaten): string {
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
       ${koerper}
       ${dateiBlock}
+      ${schonGegruesst(d.text) ? '' : `<tr><td style="padding:6px 0 0;font:400 16px/1.65 ${SANS};color:${TEXT}">Mit freundlichen Grüßen<br><span style="color:${HELL}">${esc((d.signatur?.name ?? '').trim() || d.vonName)}</span></td></tr>`}
     </table>
   </td></tr>
 
   <!-- Signatur: Name als Leuchtschrift über dem Wasser, darunter Anschrift, Nummer und Knöpfe -->
-  <tr><td bgcolor="${GRUND}" style="background:${GRUND};font-size:0;line-height:0;padding-top:12px">
-    <img src="${d.bilder?.logo ?? LOGOBILD}" width="600" height="190" alt="Kontakt" style="display:block;width:100%;max-width:600px;height:auto;border:0;color:${HELL};font:300 40px/190px ${SANS}">
+  <tr><td bgcolor="${GRUND}" style="background:${GRUND};font-size:0;line-height:0">
+    <img src="${d.bilder?.logo ?? LOGOBILD}" width="600" height="150" alt="Kontakt" style="display:block;width:100%;max-width:600px;height:auto;border:0;color:${HELL};font:300 40px/150px ${SANS}">
   </td></tr>
   <tr><td class="tm-rand" style="padding:4px 32px 34px">${signaturBlock(d)}</td></tr>
 
   <!-- Spektrum als Abschluss -->
-  <tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse"><tr>${SPEKTRUM.map((f) =>
-    `<td width="20%" height="3" bgcolor="${f}" style="background:${f};height:3px;line-height:3px;font-size:1px;mso-line-height-rule:exactly">&nbsp;</td>`).join('')}</tr></table></td></tr>
+  <tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;table-layout:fixed"><tr>${verlaufZellen(100).map((f) =>
+    `<td width="1%" height="3" bgcolor="${f}" style="background:${f};height:3px;line-height:3px;font-size:0;mso-line-height-rule:exactly"></td>`).join('')}</tr></table></td></tr>
 </table>
 <!--[if mso]></td></tr></table><![endif]-->
 </td></tr>

@@ -4,7 +4,7 @@ import type { GmailPort } from './gmail';
 import type { Kategorie, Mail } from './types';
 import { parseAdresse, parseAdressListe, dekodiereMimeWort } from './headers';
 import { zerlegeVoll, baueMail, betreffMit, type VolleMail, type Anhang } from './mime';
-import { vorlageHtml, signaturText, BILD_CID } from './vorlage';
+import { vorlageHtml, signaturText, BILD_CID, grussText, schonGegruesst } from './vorlage';
 import type { Signatur } from './types';
 
 export interface Ordner { id: string; name: string; art: 'system' | 'firma' | 'sorte' | 'eigen'; ungelesen?: number }
@@ -159,7 +159,7 @@ export class Postfach {
     const ein = b ? { kopf: `cid:${BILD_CID.kopf}`, logo: `cid:${BILD_CID.logo}`, anruf: b.anruf ? `cid:${BILD_CID.anruf}` : undefined, whatsapp: b.whatsapp ? `cid:${BILD_CID.whatsapp}` : undefined } : undefined;
     const html = e.gestaltet === false ? undefined : vorlageHtml({ betreff: e.betreff, text: e.text, vonName: e.vonName ?? 'Tiry', links: e.links, signatur: e.signatur, bilder: ein, kopfMitText: !!b?.persoenlich, nameImBild: false,
       anhaenge: e.anhaenge?.map((a) => ({ name: a.name, groesse: a.daten.length })) });
-    const raw = baueMail({ von: this.eigeneAdresse(), an, cc: e.cc, bcc: e.bcc, betreff: e.betreff, text: e.text + signaturText(e.signatur), inReplyTo: e.inReplyTo, references: e.references, anhaenge: e.anhaenge, html,
+    const raw = baueMail({ von: this.eigeneAdresse(), an, cc: e.cc, bcc: e.bcc, betreff: e.betreff, text: e.text + (schonGegruesst(e.text) ? '' : `\n\n${grussText(e.signatur?.name)}`) + signaturText(e.signatur), inReplyTo: e.inReplyTo, references: e.references, anhaenge: e.anhaenge, html,
       bilder: html && b ? [{ cid: BILD_CID.kopf, mime: 'image/jpeg', name: 'kopf.jpg', daten: b.kopf }, { cid: BILD_CID.logo, mime: 'image/jpeg', name: 'signatur.jpg', daten: b.logo },
         ...(b.anruf ? [{ cid: BILD_CID.anruf, mime: 'image/png', name: 'anrufen.png', daten: b.anruf }] : []), ...(b.whatsapp ? [{ cid: BILD_CID.whatsapp, mime: 'image/png', name: 'whatsapp.png', daten: b.whatsapp }] : [])] : undefined });
     await this.gmail.sendeMail(raw, e.threadId);

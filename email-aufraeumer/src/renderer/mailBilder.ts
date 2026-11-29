@@ -8,7 +8,7 @@
 // Läuft im PC-Programm und in der Handy-App (beide Chromium).
 
 const SPEKTRUM = ['#5fd38a', '#4fc3b8', '#f6c945', '#f59a3c', '#ec5a3f'];
-const HELL = '#f3efe8', LEISE = '#8a909a', AKZENT = '#f6c945';
+const HELL = '#f3efe8', LEISE = '#8a909a', AKZENT = '#f6c945', CHAMPAGNER = '#ecc98f';
 const SCHRIFT = 'TMQuicksand';
 const TAGE = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
 const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
@@ -51,24 +51,35 @@ async function kopfbild(basis: string, d: MailBildDaten): Promise<string> {
   // Wie ein Filmtitel im Nachthimmel: Name in ruhiger Schrift (kein Versalien-Etikett), darunter der Ort leise;
   // rechts das Datum als große, leichte Zahl mit Wochentag und Monat in normaler Schreibweise.
   const L = 128, R = 2400 - 128, T = 196;
+  const spektrumVerlauf = (ctx: CanvasRenderingContext2D, x0: number, x1: number) => {
+    const v = ctx.createLinearGradient(x0, 0, x1, 0); SPEKTRUM.forEach((f, i) => v.addColorStop(i / (SPEKTRUM.length - 1), f)); return v;
+  };
+  // Name: zarter Farbverlauf durch Tirys Spektrum, leicht leuchtend
   x.textBaseline = 'alphabetic'; x.textAlign = 'left';
-  x.font = `500 84px ${SCHRIFT}`; x.letterSpacing = '0px';
-  x.shadowColor = 'rgba(243,239,232,.30)'; x.shadowBlur = 30;
-  x.fillStyle = HELL; x.fillText(d.name || 'Tiry', L, T);
+  x.font = `500 88px ${SCHRIFT}`; x.letterSpacing = '0px';
+  const name = d.name || 'Tiry';
+  const nameB = x.measureText(name).width;
+  x.shadowColor = 'rgba(236,201,143,.35)'; x.shadowBlur = 34;
+  x.fillStyle = spektrumVerlauf(x, L, L + Math.max(nameB, 400)); x.fillText(name, L, T);
   x.shadowBlur = 0;
-  if (d.ort) { x.font = `400 52px ${SCHRIFT}`; x.fillStyle = LEISE; x.fillText(d.ort, L, T + 78); }
+  // Ort in Champagner-Gold (gleiche Farbe wie der Betreff)
+  if (d.ort) { x.font = `400 52px ${SCHRIFT}`; x.fillStyle = CHAMPAGNER; x.globalAlpha = 0.85; x.fillText(d.ort, L, T + 80); x.globalAlpha = 1; }
+  // Tageszahl als Leuchtröhre im Spektrum
   const tag = String(d.datum.getDate());
-  x.textAlign = 'right';
-  x.font = `300 250px ${SCHRIFT}`; x.letterSpacing = '-4px';
-  x.shadowColor = 'rgba(243,239,232,.25)'; x.shadowBlur = 40;
-  x.fillStyle = HELL; x.fillText(tag, R, T + 96);
-  x.shadowBlur = 0;
-  const zahlB = x.measureText(tag).width;
-  x.letterSpacing = '0px';
-  x.font = `500 52px ${SCHRIFT}`; x.fillStyle = HELL;
-  x.fillText(TAGE[d.datum.getDay()], R - zahlB - 36, T - 4);
+  const roehre = leinwand(2400, 1200);
+  roehre.x.textBaseline = 'alphabetic'; roehre.x.textAlign = 'right';
+  roehre.x.font = `300 250px ${SCHRIFT}`; roehre.x.letterSpacing = '-4px';
+  const zahlB = roehre.x.measureText(tag).width;
+  roehre.x.fillStyle = spektrumVerlauf(roehre.x, R - zahlB, R); roehre.x.fillText(tag, R, T + 96);
+  await pause();
+  const licht = leuchten(roehre.c, null, 2400, 1200, 0.85, 0.5);
+  x.globalCompositeOperation = 'lighter'; x.drawImage(licht, 0, 0); x.globalCompositeOperation = 'source-over';
+  // Wochentag in Champagner-Gold, Monat und Jahr leise
+  x.textAlign = 'right'; x.letterSpacing = '0px';
+  x.font = `500 52px ${SCHRIFT}`; x.fillStyle = CHAMPAGNER;
+  x.fillText(TAGE[d.datum.getDay()], R - zahlB - 40, T - 4);
   x.font = `400 52px ${SCHRIFT}`; x.fillStyle = LEISE;
-  x.fillText(`${MONATE[d.datum.getMonth()]} ${d.datum.getFullYear()}`, R - zahlB - 36, T + 74);
+  x.fillText(`${MONATE[d.datum.getMonth()]} ${d.datum.getFullYear()}`, R - zahlB - 40, T + 74);
   return alsUrl(c, 'image/jpeg');
 }
 

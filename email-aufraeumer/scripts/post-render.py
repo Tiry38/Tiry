@@ -329,13 +329,13 @@ if __name__ == '__main__':
     if nur in ('alle', 'logo'):
         print('TIRY-Logo (2400 × 760) …', file=sys.stderr)
         D = 60.0
-        W, H, ss = 2400, 760, 2
+        W, H, ss = 2400, 600, 2   # wenig Himmel: KONTAKT steht nah am Gruß darüber
         f = W * ss / (2 * math.tan(math.radians(46) / 2))
         hoehe_px = 210 * ss
         hoehe_m = hoehe_px * D / f
         X0 = (128 * ss - W * ss / 2) / f * D
-        bild = render(W, H, 0.66, schrift_quelle(D, X0, hoehe_m), kam_h=1.2, fov_grad=46, D=D)
-        speichern(bloom(bild, 0.45), 'web/public/post/kontakt.jpg', 0.9, (0.12, 0.16, 0.02, 0.22))
+        bild = render(W, H, 0.58, schrift_quelle(D, X0, hoehe_m), kam_h=1.2, fov_grad=46, D=D)
+        speichern(bloom(bild, 0.45), 'web/public/post/kontakt.jpg', 0.9, (0.08, 0.18, 0.02, 0.22))
     if nur in ('alle', 'wasser'):
         # Leeres Nachtwasser für die Signatur – die Leuchtschrift (dein Name) setzt das Programm erst beim Schreiben ein,
         # damit persönliche Daten nie im öffentlichen Code landen. Horizont bei 66 % der Höhe.

@@ -1,4 +1,5 @@
 import { mailBilder, type MailBilder } from './mailBilder.js';
+import { schonGegruesst } from './gruss.js';
 // Tiry's Mails – das Postfach: Ordner | Liste | Lesen, dazu Schreiben.
 type Kat = 'wichtig' | 'persoenlich' | 'werbung' | 'newsletter' | 'benachrichtigung' | 'spam' | 'phishing';
 interface Zeile { id: string; threadId: string; von: string; vonAdresse: string; betreff: string; vorschau: string; datum: number; ungelesen: boolean; stern: boolean; anhang: boolean; kategorie: Kat | null; labelIds: string[] }
@@ -611,8 +612,9 @@ export class PostfachUI {
           <img class="tm-b-held tm-design" id="tm-kopfbild" src="post/nachtsee.jpg" alt="" width="600" height="300">
           <label class="tm-b-titelfeld"><span class="unsichtbar">Betreff</span><textarea name="betreff" class="tm-b-titel" rows="1" placeholder="Betreff">${h(v.betreff ?? '')}</textarea></label>
           <label class="tm-b-textfeld"><span class="unsichtbar">Text</span><textarea name="text" class="tm-b-text" placeholder="Schreib einfach los …">${h(v.text ?? '')}</textarea></label>
+          <p class="tm-b-gruss" id="tm-gruss">Mit freundlichen Grüßen<br><span id="tm-gruss-name"></span></p>
           <ul class="tm-anhaenge" id="tm-anh"></ul>
-          <img class="tm-b-logo tm-design" id="tm-sigbild" src="post/kontakt.jpg" alt="Kontakt" width="600" height="190">
+          <img class="tm-b-logo tm-design" id="tm-sigbild" src="post/kontakt.jpg" alt="Kontakt" width="600" height="150">
           <div class="tm-b-sig">
             <input data-sig="name" class="tm-sig-name" placeholder="Vor- und Nachname" aria-label="Name">
             <p class="tm-sig-adresse"><input data-sig="strasse" placeholder="Straße und Hausnummer" aria-label="Straße"><span>,</span><input data-sig="plz" placeholder="PLZ" aria-label="Postleitzahl" inputmode="numeric"><input data-sig="ort" placeholder="Wohnort" aria-label="Wohnort"></p>
@@ -642,6 +644,9 @@ export class PostfachUI {
     // Felder wachsen mit dem Text (kein Kasten mit Scrollbalken – es soll aussehen wie die fertige Mail)
     const wachsen = (t: HTMLTextAreaElement) => { t.style.height = 'auto'; t.style.height = `${t.scrollHeight}px`; };
     for (const t of [betreff, text]) { wachsen(t); t.addEventListener('input', () => wachsen(t)); }
+    // Gruß wie in der Mail: fällt weg, wenn am Ende schon selbst gegrüßt wird
+    const grussPruefen = () => { (el.querySelector('#tm-gruss') as HTMLElement).hidden = schonGegruesst(text.value); };
+    text.addEventListener('input', grussPruefen); grussPruefen();
     betreff.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); text.focus(); } });
 
     // Signatur: steht in der Mail, direkt änderbar, wird gespeichert
@@ -658,6 +663,7 @@ export class PostfachUI {
     let bt: any;
     const kopfNachziehen = () => {
       const wert = (k: string) => sigFelder.find((f) => f.dataset.sig === k)?.value.trim() ?? '';
+      el.querySelector('#tm-gruss-name')!.textContent = wert('name') || 'Tiry';
       const mass = document.createElement('canvas').getContext('2d')!;
       for (const f of sigFelder) if (f.dataset.sig !== 'name') { mass.font = getComputedStyle(f).font; f.style.width = `${Math.ceil(mass.measureText(f.value || f.placeholder).width) + 6}px`; }
       // nur Name und Ort ändern die Bilder – Adresse/Nummer nicht; erst rechnen, wenn das Fenster ruht

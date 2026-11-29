@@ -573,8 +573,11 @@ body::after { content: ''; position: fixed; left: 0; right: 0; top: 0; height: 3
 .tm-b-held, .tm-b-logo { display: block; width: 100%; height: auto; background: var(--m-grund); }
 .tm-b-titelfeld, .tm-b-textfeld { display: block; }
 .tm-b-titel, .tm-b-text { all: unset; display: block; box-sizing: border-box; width: 100%; white-space: pre-wrap; overflow-wrap: anywhere; resize: none; overflow: hidden; caret-color: var(--m-akzent); }
-.tm-b-titel { padding: 36px 64px 26px 32px; font: 800 42px/1.04 var(--m-sans); letter-spacing: -1.4px; color: var(--m-hell); }
-.tm-b-text { min-height: 180px; padding: 0 72px 18px 32px; font: 400 16px/1.75 var(--m-sans); color: var(--m-text); }
+.tm-b-titel { padding: 36px 64px 26px 32px; font: 800 42px/1.04 var(--m-sans); letter-spacing: -1.4px; color: #ecc98f; }
+.tm-b-gruss { margin: 0; padding: 4px 72px 0 32px; font: 400 16px/1.65 var(--m-sans); color: var(--m-text); }
+.tm-b-gruss span { color: var(--m-hell); }
+.tm-b-gruss[hidden] { display: none; }
+.tm-b-text { min-height: 70px; padding: 0 72px 18px 32px; font: 400 16px/1.75 var(--m-sans); color: var(--m-text); }
 .tm-b-titel::placeholder, .tm-b-text::placeholder { color: #4a505a; }
 .tm-anhaenge { list-style: none; margin: 0 72px 10px 32px; padding: 0; }
 .tm-anhaenge li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 12px; align-items: center; min-height: 48px; border-top: 1px solid var(--m-linie); }
@@ -603,9 +606,8 @@ body::after { content: ''; position: fixed; left: 0; right: 0; top: 0; height: 3
 .tm-sig-hinweis input { all: unset; flex: 1; min-width: 0; min-height: 36px; font: 500 16px var(--m-sans); color: var(--m-hell); border-bottom: 1px solid var(--m-linie); }
 .tm-sig-hinweis input:focus { border-bottom-color: var(--m-akzent); }
 .tm-schreiben.sig-leer .tm-sig-hinweis { border-left-color: var(--m-akzent); }
-.tm-b-spektrum { display: grid; grid-template-columns: repeat(5, 1fr); height: 3px; }
-.tm-b-spektrum i:nth-child(1) { background: #5fd38a; } .tm-b-spektrum i:nth-child(2) { background: #4fc3b8; } .tm-b-spektrum i:nth-child(3) { background: #f6c945; }
-.tm-b-spektrum i:nth-child(4) { background: #f59a3c; } .tm-b-spektrum i:nth-child(5) { background: #ec5a3f; }
+.tm-b-spektrum { height: 3px; background: linear-gradient(90deg, #5fd38a, #4fc3b8 25%, #f6c945 50%, #f59a3c 75%, #ec5a3f); }
+.tm-b-spektrum i { display: none; }
 /* Schlicht: als einfache Text-Mail – Bilder und Gestaltung weg */
 .tm-schreiben.schlicht .tm-design { display: none; }
 .tm-schreiben.schlicht .tm-brief { background: transparent; }
@@ -621,6 +623,7 @@ body::after { content: ''; position: fixed; left: 0; right: 0; top: 0; height: 3
   .tm-b-kopf, .tm-b-sig { padding-left: 22px; padding-right: 22px; }
   .tm-b-titel { padding: 16px 22px 22px; font-size: 31px; line-height: 1.08; }
   .tm-b-text { padding: 0 22px 18px; }
+  .tm-b-gruss { padding-left: 22px; padding-right: 22px; }
   .tm-anhaenge, .tm-b-trenn, .tm-sig-hinweis { margin-left: 22px; margin-right: 22px; }
 }
 @media (prefers-reduced-motion: reduce) { .tm-schreiben { animation: none; } }
