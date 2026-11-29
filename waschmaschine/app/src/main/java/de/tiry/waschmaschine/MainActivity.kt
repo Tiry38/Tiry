@@ -208,8 +208,21 @@ class MainActivity : ComponentActivity() {
         }
 
         fun ausfuehren(a: Auftrag) {
-            if (!z.befehl { it.starte(a.programm, a.optionen) }) Toast.makeText(ctx, "Keine Verbindung zur Maschine.", Toast.LENGTH_LONG).show()
-            else { Toast.makeText(ctx, "Startbefehl gesendet: ${a.name}", Toast.LENGTH_SHORT).show(); seite = Seite.START }
+            val gesendet = System.currentTimeMillis()
+            if (!z.befehl { it.starte(a.programm, a.optionen) }) { Toast.makeText(ctx, "Keine Verbindung zur Maschine.", Toast.LENGTH_LONG).show(); return }
+            Toast.makeText(ctx, "Startbefehl gesendet: ${a.name}", Toast.LENGTH_SHORT).show(); seite = Seite.START
+            // Ehrliche Rückmeldung: hat die Maschine angenommen oder abgelehnt?
+            scope.launch {
+                repeat(16) {
+                    delay(500)
+                    val ab = z.maschine?.letzteAblehnung
+                    if (ab != null && ab.third >= gesendet && ab.first.startsWith("/ro/")) {
+                        Toast.makeText(ctx, "Die Maschine hat den Start abgelehnt (Code ${ab.second}). Fernstart an der Maschine aktiv (Handy-Taste kurz, Symbol leuchtet)? Tür zu?", Toast.LENGTH_LONG).show(); return@launch
+                    }
+                    if (z.zustand.value?.laeuftGerade == true) { Toast.makeText(ctx, "Läuft: ${a.name}", Toast.LENGTH_SHORT).show(); return@launch }
+                }
+                Toast.makeText(ctx, "Keine Bestätigung der Maschine. Bitte an der Maschine nachsehen.", Toast.LENGTH_LONG).show()
+            }
         }
         fun starte(a: Auftrag) { if (!z.ablage.fernstartBestaetigt) fernstartFrage = a else ausfuehren(a) }
 
@@ -234,7 +247,11 @@ class MainActivity : ComponentActivity() {
                 Seite.EINSTELLUNGEN -> Einstellungen(popups, { popups = it; z.ablage.popups = it }, { seite = Seite.START }, tunnelDa,
                     unterwegsEinrichten = { stand = EinrichtungsStand(schritt = 2); unterwegsFertig = false; seite = Seite.START },
                     geraetNeu = { z.ablage.profil = null; profil = null; z.abgemeldetLeeren(); stand = EinrichtungsStand(schritt = 1); seite = Seite.START },
-                    adresse = profil?.adresse)
+                    adresse = profil?.adresse,
+                    diagnose = { profil?.let { p ->
+                        val text = diagnoseText(p, z)
+                        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Gerätedaten senden"))
+                    } })
                 else -> {
                     var jetzt by remember { mutableStateOf(System.currentTimeMillis()) }
                     LaunchedEffect(Unit) { while (true) { delay(20_000); jetzt = System.currentTimeMillis() } }
@@ -248,4 +265,20 @@ class MainActivity : ComponentActivity() {
             }
         }
     }
+}
+
+
+/** Gerätedaten für die Fehlersuche – OHNE Schlüssel, ohne Passwörter, ohne Tunnel-Daten. */
+fun diagnoseText(p: de.tiry.waschmaschine.protokoll.GeraeteProfil, z: Zentrale): String = buildString {
+    val m = z.maschine
+    appendLine("Waschmaschine-App Diagnose")
+    appendLine("Modell: ${p.marke} ${p.vib} (${p.typ}), Protokoll: ${if (p.nutztTls) "TLS-PSK 443" else "AES 80"}, Merkmale: ${p.merkmale.size}")
+    appendLine("Zustand: ${z.zustand.value}")
+    appendLine("Letzte Ablehnung: ${m?.letzteAblehnung}")
+    appendLine("-- Programme laut Beschreibung (${p.programme.size}):")
+    p.programme.forEach { appendLine("${it.uid} ${p.merkmale[it.uid]?.name} opt=${it.optionen}") }
+    appendLine("-- Alle Programm-Namen der Maschine:")
+    p.merkmale.filter { it.value.name.contains(".Program.") }.forEach { (u, mk) -> appendLine("$u ${mk.name} live-verfuegbar=${m?.verfuegbar(u)}") }
+    appendLine("-- Optionen:")
+    p.merkmale.filter { it.value.name.contains(".Option.") }.forEach { (u, mk) -> appendLine("$u ${mk.name} zugriff=${mk.zugriff} min=${mk.min} max=${mk.max} werte=${mk.werte?.values?.map { it.substringAfterLast('.') }} live=${m?.grenzen(u)}") }
 }

@@ -8,7 +8,7 @@ object Testgeraet {
     const val OPERATION = 552; const val TUER = 527; const val REST = 544; const val FORTSCHRITT = 542
     const val AKTIV = 256; const val GEWAEHLT = 257; const val POWER = 539; const val FERNSTART = 517
     const val TEMP = 0x7d1; const val SCHLEUDER = 0x7d2; const val WASSERDRUCK = 0x4c3; const val AQUASTOP = 0x4c4
-    const val BAUMWOLLE = 28718; const val PFLEGELEICHT = 28719
+    const val BAUMWOLLE = 28718; const val PFLEGELEICHT = 28719; const val MIX = 28720
     const val PAUSE = 0x0221; const val FORTSETZEN = 0x0222; const val ABBRUCH = 0x0223
 
     val betrieb = mapOf(0 to "BSH.Common.EnumType.OperationState.Inactive", 1 to "BSH.Common.EnumType.OperationState.Ready",
@@ -38,7 +38,7 @@ object Testgeraet {
             POWER to "BSH.Common.Setting.PowerState", FERNSTART to "BSH.Common.Status.RemoteControlStartAllowed",
             TEMP to "LaundryCare.Washer.Option.Temperature", SCHLEUDER to "LaundryCare.Washer.Option.SpinSpeed",
             WASSERDRUCK to "BSH.Common.Event.LowWaterPressure", AQUASTOP to "BSH.Common.Event.AquaStopOccured",
-            BAUMWOLLE to "LaundryCare.Washer.Program.Cotton", PFLEGELEICHT to "LaundryCare.Washer.Program.EasyCare",
+            BAUMWOLLE to "LaundryCare.Washer.Program.Cotton", PFLEGELEICHT to "LaundryCare.Washer.Program.EasyCare", MIX to "LaundryCare.Washer.Program.Mix",
             PAUSE to "BSH.Common.Command.PauseProgram", FORTSETZEN to "BSH.Common.Command.ResumeProgram", ABBRUCH to "BSH.Common.Command.AbortProgram")
         fun en(id: Int, key: String, w: Map<Int, String>) =
             """<enumDescription refENID="${h(id)}" enumKey="$key">""" + w.entries.joinToString("") { """<enumMember refValue="${it.key}">${it.value}</enumMember>""" } + "</enumDescription>"

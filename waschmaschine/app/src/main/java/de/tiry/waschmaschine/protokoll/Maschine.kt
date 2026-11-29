@@ -28,6 +28,8 @@ class Maschine private constructor(private val profil: GeraeteProfil, private va
     fun verfuegbar(uid: Int): Boolean = synchronized(schreibbar) { verfuegbarMap[uid] ?: true }
     fun grenzen(uid: Int): Pair<Long?, Long?>? = synchronized(schreibbar) { grenzenMap[uid] }
     @Volatile var letzterFehlerCode: Int? = null; private set
+    /** Letzte Ablehnung durch die Maschine: Resource, Code, Zeitpunkt. */
+    @Volatile var letzteAblehnung: Triple<String, Int, Long>? = null; private set
 
     private val sitzung = HcSitzung(
         kanal,
@@ -39,7 +41,7 @@ class Maschine private constructor(private val profil: GeraeteProfil, private va
                 if (min != null || max != null) grenzenMap[uid] = (min ?: grenzenMap[uid]?.first) to (max ?: grenzenMap[uid]?.second)
             }
         },
-        beiFehlerCode = { _, code -> letzterFehlerCode = code },
+        beiFehlerCode = { res, code -> letzterFehlerCode = code; letzteAblehnung = Triple(res, code, System.currentTimeMillis()) },
     )
 
     private fun starte() {

@@ -38,4 +38,11 @@ class ZustandTest {
         assertEquals(1400, de.tiry.waschmaschine.ui.maxSchleudern(T.profil))
         assertEquals(1600, de.tiry.waschmaschine.ui.maxSchleudern(T.profil.copy(haId = "BOSCH-WGB25600-1", vib = "WM16XE91")))
     }
+
+    @Test fun alleProgrammeDerMaschineMitDrehschalterNamen() {
+        val namen = de.tiry.waschmaschine.ui.programmListe(T.profil).map { it.second }
+        assertEquals(listOf("Baumwolle", "Pflegeleicht", "Schnell/Mix"), namen)
+        // Was die Maschine live als nicht verfügbar meldet, fällt weg
+        assertEquals(listOf("Baumwolle", "Schnell/Mix"), de.tiry.waschmaschine.ui.programmListe(T.profil) { it != T.PFLEGELEICHT }.map { it.second })
+    }
 }

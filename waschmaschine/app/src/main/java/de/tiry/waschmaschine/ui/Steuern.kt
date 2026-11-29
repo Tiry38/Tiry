@@ -39,13 +39,10 @@ data class Auftrag(val name: String, val programm: Int, val optionen: Map<Int, L
 /** Programm + Temperatur + Schleudern + Endzeit. Was die Maschine nicht erlaubt, lehnt sie ab – die App sagt dann klar warum. */
 @Composable
 fun Steuern(profil: GeraeteProfil, fernstartErlaubt: Boolean, zurueck: () -> Unit, starten: (Auftrag) -> Unit, merken: (Auftrag) -> Unit, verfuegbar: (Int) -> Boolean = { true }) {
-    val programme = profil.programme.mapNotNull { p -> profil.merkmale[p.uid]?.let { p to Texte.programm(it.name) } }.ifEmpty {
-        profil.merkmale.filter { it.value.name.contains(".Program.") }.map { de.tiry.waschmaschine.protokoll.ProgrammInfo(it.key) to Texte.programm(it.value.name) }
-    }
+    val programme = programmListe(profil, verfuegbar)
     var wahl by remember { mutableStateOf(0) }
     val tempUid = profil.merkmale.entries.firstOrNull { it.value.name.endsWith("Washer.Option.Temperature") }?.key
     val schlUid = profil.merkmale.entries.firstOrNull { it.value.name.endsWith("Washer.Option.SpinSpeed") }?.key
-    val endUid = profil.uidVon("BSH.Common.Option.FinishInRelative")
     val tempAn = tempUid != null && verfuegbar(tempUid)
     val temps = tempUid?.takeIf { tempAn }?.let { profil.merkmale[it]?.werte }?.entries?.map { it.key to Texte.temperatur(it.value) }.orEmpty()
     // Nur Drehzahlen, die DIESE Maschine kann: WM14… = max. 1400 U/min (BSH-Enum enthält alle Modelle bis 1600)
@@ -54,15 +51,13 @@ fun Steuern(profil: GeraeteProfil, fernstartErlaubt: Boolean, zurueck: () -> Uni
         ?.filter { e -> val u = Regex("(\\d{3,4})").find(e.value.substringAfterLast('.'))?.value?.toIntOrNull(); u == null || maxU == null || u <= maxU }
         ?.sortedByDescending { e -> Regex("(\\d{3,4})").find(e.value.substringAfterLast('.'))?.value?.toIntOrNull() ?: -1 }
         ?.map { it.key to Texte.schleudern(it.value) }.orEmpty()
-    val enden = listOf(0L to "sofort", 2L to "in 2 h", 3L to "in 3 h", 4L to "in 4 h", 6L to "in 6 h", 8L to "in 8 h", 10L to "in 10 h")
-    var t by remember { mutableStateOf(-1) }; var s by remember { mutableStateOf(-1) }; var e by remember { mutableStateOf(0) }
+    var t by remember { mutableStateOf(-1) }; var s by remember { mutableStateOf(-1) }
 
     fun auftrag(): Auftrag? {
         val (p, name) = programme.getOrNull(wahl) ?: return null
         val o = LinkedHashMap<Int, Long>()
         if (tempUid != null && t >= 0 && (p.optionen.isEmpty() || tempUid in p.optionen)) o[tempUid] = temps[t].first.toLong()
         if (schlUid != null && s >= 0 && (p.optionen.isEmpty() || schlUid in p.optionen)) o[schlUid] = schl[s].first.toLong()
-        if (endUid != null && e > 0) o[endUid] = enden[e].first * 3600
         val titel = listOfNotNull(name, temps.getOrNull(t)?.second, schl.getOrNull(s)?.second).joinToString(" · ")
         return Auftrag(titel, p.uid, o)
     }
@@ -89,10 +84,7 @@ fun Steuern(profil: GeraeteProfil, fernstartErlaubt: Boolean, zurueck: () -> Uni
                 Spacer(Modifier.height(14.dp)); Etikett("03", "Schleudern")
                 Auswahlzeile(listOf("Standard" to (s < 0)) + schl.mapIndexed { i, x -> x.second to (i == s) }) { s = it - 1 }
             }
-            if (endUid != null) {
-                Spacer(Modifier.height(14.dp)); Etikett("04", "Fertig")
-                Auswahlzeile(enden.mapIndexed { i, x -> x.second to (i == e) }) { e = it }
-            }
+            Text("Die Laufzeit bestimmt das Programm.", style = Schrift.Text.copy(color = Farbe.Nebel, fontSize = 12.sp), modifier = Modifier.padding(top = 10.dp))
             Spacer(Modifier.height(28.dp))
             Fernstartfeld(fernstartErlaubt)
             Spacer(Modifier.height(16.dp))
@@ -160,4 +152,20 @@ private fun Tastenfeld(modifier: Modifier) {
 
 private fun fettText(t: String) = androidx.compose.ui.text.buildAnnotatedString {
     t.split("**").forEachIndexed { i, teil -> if (i % 2 == 1) withStyle(androidx.compose.ui.text.SpanStyle(fontWeight = androidx.compose.ui.text.font.FontWeight(700), color = Farbe.Akzent)) { append(teil) } else append(teil) }
+}
+
+
+/**
+ * Programme DIESER Maschine: aus der Gerätebeschreibung; fehlen dort welche, aus ihrer eigenen
+ * FeatureMapping (die BSH pro Gerät liefert). Was die Maschine live als nicht verfügbar meldet, fällt weg.
+ */
+fun programmListe(profil: GeraeteProfil, verfuegbar: (Int) -> Boolean = { true }): List<Pair<de.tiry.waschmaschine.protokoll.ProgrammInfo, String>> {
+    val ausBeschreibung = profil.programme.associateBy { it.uid }
+    val alle = profil.merkmale.entries
+        .filter { (_, m) -> m.name.contains(".Program.") && !m.name.contains("Favorite") && !m.name.contains(".Program.Root") }
+        .map { (u, _) -> ausBeschreibung[u] ?: de.tiry.waschmaschine.protokoll.ProgrammInfo(u) }
+    return (profil.programme + alle).distinctBy { it.uid }
+        .filter { verfuegbar(it.uid) }
+        .mapNotNull { p -> profil.merkmale[p.uid]?.let { p to Texte.programm(it.name) } }
+        .distinctBy { it.second }
 }

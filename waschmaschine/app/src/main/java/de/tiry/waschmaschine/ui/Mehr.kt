@@ -63,6 +63,7 @@ fun Verlauf(eintraege: List<VerlaufEintrag>, zurueck: () -> Unit) {
 fun Einstellungen(
     e: PopupEinstellungen, aendern: (PopupEinstellungen) -> Unit, zurueck: () -> Unit,
     unterwegsEingerichtet: Boolean, unterwegsEinrichten: () -> Unit, geraetNeu: () -> Unit, adresse: String?,
+    diagnose: () -> Unit = {},
 ) {
     Flaeche(Modifier.background(Farbe.Grund)) {
         Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
@@ -80,6 +81,7 @@ fun Einstellungen(
             Spacer(Modifier.height(8.dp))
             Textaktion(if (unterwegsEingerichtet) "FRITZ!BOX-QR NEU SCANNEN" else "UNTERWEGS EINRICHTEN", onClick = unterwegsEinrichten)
             Textaktion("MASCHINE NEU KOPPELN", farbe = Farbe.Nebel, onClick = geraetNeu)
+            Textaktion("GERÄTEDATEN AN CLAUDE SCHICKEN (OHNE SCHLÜSSEL)", farbe = Farbe.Nebel, onClick = diagnose)
             Spacer(Modifier.height(30.dp))
         }
     }

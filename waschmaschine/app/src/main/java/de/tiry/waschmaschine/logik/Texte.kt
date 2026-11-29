@@ -4,22 +4,23 @@ package de.tiry.waschmaschine.logik
 object Texte {
     private val programme = mapOf(
         "Cotton" to "Baumwolle", "CottonEco" to "Baumwolle Eco", "Eco4060" to "Eco 40-60", "EasyCare" to "Pflegeleicht",
-        "Mix" to "Mix", "NightWash" to "Nachtwäsche", "DelicatesSilk" to "Fein / Seide", "Wool" to "Wolle",
+        "Mix" to "Schnell/Mix", "NightWash" to "Nachtwäsche", "DelicatesSilk" to "Fein/Seide", "Wool" to "Wolle",
         "Super153045" to "Super 15'/30'", "Super15" to "Super 15'", "Super1530" to "Super 15'/30'", "PowerSpeed59" to "Power Speed 59'",
-        "Rinse" to "Spülen", "RinseSpinDrain" to "Spülen", "Spin" to "Schleudern", "SpinDrain" to "Schleudern / Abpumpen", "Drain" to "Abpumpen",
-        "Sensitive" to "Sensitive", "Shirts" to "Hemden", "ShirtsBlouses" to "Hemden / Blusen", "Sportswear" to "Sport / Fitness",
-        "Towels" to "Handtücher", "DownDuvet" to "Daunen", "Duvet" to "Daunen", "DrumClean" to "Trommelreinigung",
-        "Hygiene" to "Hygiene", "HygienePlus" to "Hygiene Plus", "Allergy" to "Allergie+", "Outdoor" to "Outdoor",
+        "Rinse" to "Spülen", "RinseSpinDrain" to "Spülen", "Spin" to "Schleudern/Abpumpen", "SpinDrain" to "Schleudern/Abpumpen", "Drain" to "Abpumpen",
+        "Sensitive" to "Sensitive", "Shirts" to "Blusen/Hemden", "ShirtsBlouses" to "Blusen/Hemden", "Sportswear" to "Sport / Fitness",
+        "Towels" to "Handtücher", "DownDuvet" to "Daunen", "Duvet" to "Daunen", "DrumClean" to "Trommel Reinigen",
+        "Hygiene" to "Hygiene", "HygienePlus" to "Hygiene Plus", "Allergy" to "Allergie+", "Outdoor" to "Outdoor/Imprägnieren",
         "DarkWash" to "Dunkle Wäsche", "Jeans" to "Jeans", "Curtains" to "Gardinen", "Auto30" to "Auto 30 °C",
         "Auto40" to "Auto 40 °C", "Auto60" to "Auto 60 °C", "Chiffon" to "Chiffon", "Synthetic" to "Synthetik",
-        "Steam" to "Dampf", "SteamRefresh" to "Auffrischen", "Babycare" to "Baby", "Quick" to "Schnell",
+        "Steam" to "Dampf", "SteamRefresh" to "Auffrischen", "Babycare" to "Baby", "Quick" to "Schnell", "EasyCarePlus" to "Pflegeleicht Plus", "Plus" to "Plus",
     )
 
     fun programm(name: String): String {
         val teile = name.split('.')
         val i = teile.indexOf("Program")
         val rest = if (i >= 0) teile.drop(i + 1) else listOf(teile.last())
-        return programme[rest.last()] ?: programme[rest.first()] ?: rest.last().worte()
+        if (rest.size > 1) programme[rest.joinToString("")]?.let { return it }
+        return programme[rest.last()]?.takeIf { rest.size == 1 || rest.last() !in setOf("Plus") } ?: programme[rest.first()]?.let { b -> if (rest.size > 1 && rest.last() == "Plus") "$b Plus" else b } ?: rest.last().worte()
     }
 
     fun temperatur(w: String): String {
