@@ -1,6 +1,14 @@
 // „Was ist neu“ – wie bei SparRadar: nach jeder Aktualisierung einmal kurz zeigen, was sich geändert hat.
 // Pflege: Bei jeder Änderung, die Tiry merkt, oben einen Eintrag mit der nächsthöheren Nummer ergänzen (einfaches Deutsch).
 export const NEU = [
+    { nr: 8, datum: '29.11.2026', texte: [
+            'Großer Prüf-Durchgang: über 40 Fehler behoben.',
+            'Google wird nicht mehr überlastet: weniger und nicht mehr so viele gleichzeitige Anfragen, PC und Handy laden sich nicht mehr gegenseitig neu.',
+            'Bricht etwas ab, hängt nichts mehr auf „läuft“ – Knöpfe sind sofort wieder bereit.',
+            'Rückgängig holt immer die richtige Aktion zurück und sagt ehrlich, wenn es nichts gibt.',
+            'Meldungen sagen die Wahrheit: was nicht geklappt hat, steht dabei – mit Grund.',
+            'Am Handy werden Eingaben in Einstellungen und Regeln nicht mehr gelöscht.',
+        ] },
     { nr: 7, datum: '29.11.2026', texte: [
             'Neues Aussehen „Nachtsee“: Die ganze Oberfläche hat jetzt den Stil deiner Mails – Nacht, Wasser am Horizont, Titel in Champagner.',
             'Fährst du mit der Maus über eine Mail, spiegelt sich ihre Farbe als Licht auf dem Wasser.',

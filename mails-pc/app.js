@@ -14,6 +14,47 @@ let ansicht = 'cockpit';
 let maschine;
 let post;
 let postTimer;
+let postLaeuft = false, postNochmal = false;
+/** Liste + Ordner nach Ereignissen neu laden – gebündelt (2,5 s) und nie doppelt gleichzeitig. */
+function postNachladen() {
+    clearTimeout(postTimer);
+    postTimer = setTimeout(async () => {
+        if (ansicht !== 'postfach' || !post)
+            return;
+        if (postLaeuft) {
+            postNochmal = true;
+            return;
+        }
+        postLaeuft = true;
+        try {
+            await Promise.all([post.laden(), post.ordnerLaden()]);
+        }
+        catch { /* nächstes Ereignis versucht es wieder */ }
+        finally {
+            postLaeuft = false;
+            if (postNochmal) {
+                postNochmal = false;
+                postNachladen();
+            }
+        }
+    }, 2500);
+}
+let abgleichZuletzt = 0, abgleichTimer;
+/** Neuer Stand vom anderen Gerät: neu zeichnen – aber nicht, während jemand in ein Feld tippt, und höchstens alle 10 s. */
+function abgleichZeichnen() {
+    clearTimeout(abgleichTimer);
+    const tippt = () => { const a = document.activeElement; return !!a?.matches?.('input, select, textarea') && !!a.closest('.ansicht:not([hidden])'); };
+    const warte = 10_000 - (Date.now() - abgleichZuletzt);
+    if (warte > 0 || tippt()) {
+        abgleichTimer = setTimeout(abgleichZeichnen, warte > 0 ? warte : 2000);
+        return;
+    }
+    abgleichZuletzt = Date.now();
+    void laden().then(() => { if (!tippt())
+        void zeichne();
+    else
+        abgleichZeichnen(); }).catch(() => { });
+}
 let protokollFilter = { suche: '', kategorie: '' };
 // ---------------- Hilfen ----------------
 function h(s) {
@@ -154,6 +195,13 @@ async function zeichne() {
 }
 // ---------------- 1 Cockpit ----------------
 let heldWert = 0;
+let cockpitLauf = 0; // Zählmarke: nur der neueste cockpit()-Lauf darf zeichnen und Knöpfe binden
+let scharfLaeuft = false; // „Jetzt wirklich aufräumen“ läuft gerade
+function scharfSperre(an) {
+    scharfLaeuft = an;
+    for (const b of $$('[data-tat="scharf"], [data-ab="start-echt"]'))
+        b.disabled = an;
+}
 /** Was mit einer Sorte passiert, in drei Wörtern. */
 function fachTat(f) {
     const a = z.einstellungen.aktionen[f === 'muell' ? 'spam' : f] ?? [];
@@ -173,6 +221,7 @@ async function cockpit() {
         unten.innerHTML = '';
         return anmeldung(oben);
     }
+    const lauf = ++cockpitLauf;
     const st = z.statistik;
     const s = z.status ?? {};
     const probe = z.einstellungen.trockenlauf;
@@ -196,7 +245,7 @@ async function cockpit() {
         titel = 'Probelauf: Ich zeige nur, was ich tun würde.';
         text = 'Ich sortiere jede neue Mail – aber angefasst wird noch nichts. Gestreifte Fächer = würde ich wegräumen.';
         naechstes = 'Passt das? Dann los – ab dann räume ich echt auf.';
-        knopf = '<button class="knopf gross" data-tat="scharf">Jetzt wirklich aufräumen</button>';
+        knopf = `<button class="knopf gross" data-tat="scharf" ${scharfLaeuft ? 'disabled' : ''}>Jetzt wirklich aufräumen</button>`;
     }
     else {
         art = 'laeuft';
@@ -213,6 +262,8 @@ async function cockpit() {
     const heute = new Date();
     heute.setHours(0, 0, 0, 0);
     const eintraege = (await api.rufe('protokoll', { limit: 3000 })).filter((e) => e.zeit >= heute.getTime());
+    if (lauf !== cockpitLauf)
+        return; // inzwischen neu gezeichnet
     const echt = FAECHER.map(() => 0), probeZ = FAECHER.map(() => 0);
     for (const e of eintraege) {
         const i = FAECHER.indexOf(fachVon(e.kategorie));
@@ -225,6 +276,8 @@ async function cockpit() {
     $('#faecher').innerHTML = FAECHER.map((f, i) => `<li data-k="${f}"><b id="fach-${f}">${zahl(echt[i] + probeZ[i])}</b><span><span class="lang">${FACH_NAME[f]}</span><span class="kurz">${FACH_KURZ[f]}</span></span><small>${fachTat(f)}</small></li>`).join('');
     $('#maschine-summe').innerHTML = `<b>${zahl(eintraege.length)}</b>Mails heute · ${probe ? `${zahl(st.heuteEntfernt)} würde ich wegräumen` : `${zahl(st.heuteEntfernt)} weggeräumt`}`;
     const liste = await api.rufe('protokoll', { limit: 10 });
+    if (lauf !== cockpitLauf)
+        return;
     unten.innerHTML = `<section class="karte alt-karte" data-k="werbung"><div class="alt-kopf"><div><h2>Altes Postfach aufräumen</h2>
       <p>Ich gehe einmal durch <b>alle</b> Mails, die schon da sind – auch Archiviertes. Erst siehst du nur, was passieren würde.</p></div></div>
       <div id="altbestand">${altbestandHtml(z.altbestand)}</div></section>
@@ -252,14 +305,32 @@ async function cockpit() {
         </dl></section>
     </div>`;
     el.querySelector('[data-tat="scharf"]')?.addEventListener('click', async () => {
+        if (scharfLaeuft)
+            return;
         if (!(await bestaetigen('Jetzt wirklich aufräumen?', 'Ab jetzt räume ich Mails wirklich weg – ins Archiv oder in den Papierkorb, auch die aus dem Probelauf. <b>Endgültig gelöscht wird nie etwas.</b> Rechnungen, Verträge und Leute, denen du schreibst, fasse ich nie an. Unter „Verlauf“ holst du 30 Tage lang alles mit einem Klick zurück.', 'Ja, aufräumen')))
             return;
-        const r = await api.rufe('scharfSchalten');
+        if (scharfLaeuft)
+            return;
+        let r;
+        scharfSperre(true);
+        try {
+            r = await api.rufe('scharfSchalten');
+        }
+        catch (e) {
+            melde(`Hat nicht geklappt: ${e.message}`);
+            return;
+        }
+        finally {
+            scharfSperre(false);
+        }
         melde(r.ok ? `Los geht’s – ab jetzt wird aufgeräumt.${r.nachgeholt ? ` ${r.nachgeholt} Mails aus dem Probelauf habe ich gleich mit erledigt.` : ''}` : r.grund);
-        await laden();
+        try {
+            await laden();
+        }
+        catch { /* Anzeige zieht beim nächsten Ereignis nach */ }
         void zeichne();
         if (r.ok && await bestaetigen('Auch den alten Posteingang?', 'Bisher räume ich nur neue Mails auf. Soll ich mir auch alles anschauen, was schon im Posteingang liegt? Du siehst zuerst eine Vorschau – angefasst wird erst, wenn du dort startest.', 'Ja, Vorschau zeigen')) {
-            zeigeAnsicht('einstellungen', true);
+            zeigeAnsicht('cockpit', true);
             try {
                 await api.rufe('altbestandVorschau');
             }
@@ -268,7 +339,21 @@ async function cockpit() {
             }
         }
     });
-    el.querySelector('[data-tat="pruefen"]')?.addEventListener('click', async () => { await api.rufe('jetztPruefen'); await laden(); void zeichne(); });
+    el.querySelector('[data-tat="pruefen"]')?.addEventListener('click', async (ev) => {
+        const b = ev.currentTarget;
+        b.disabled = true;
+        try {
+            await api.rufe('jetztPruefen');
+            await laden();
+        }
+        catch (e) {
+            melde(`Hat nicht geklappt: ${e.message}`);
+        }
+        finally {
+            b.disabled = false;
+        }
+        void zeichne();
+    });
     el.querySelector('[data-tat="zu-pruefen"]')?.addEventListener('click', () => zeigeAnsicht('pruefen', true));
     altbestandKnoepfe();
     entruempelnKnoepfe();
@@ -349,7 +434,7 @@ async function pruefen() {
         knopf.textContent = 'Wird erledigt … (kann eine Minute dauern)';
         try {
             const r = await api.rufe('alleWieVorgeschlagen');
-            melde(`Erledigt: ${zahl(r.mails)} Mails von ${zahl(r.absender)} Absendern – ${zahl(r.weg)} weg, ${zahl(r.behalten)} behalten.`);
+            melde(`Erledigt: ${zahl(r.mails)} Mails von ${zahl(r.absender)} Absendern – ${zahl(r.weg)} weg, ${zahl(r.behalten)} behalten.${r.fehler ? ` ${zahl(r.fehler)} Absender gingen gerade nicht (Google bremst?) – stehen weiter in der Liste, einfach nochmal drücken.` : ''}`);
         }
         catch (e) {
             melde(e.message);
@@ -465,7 +550,14 @@ async function regeln() {
             const an = b.getAttribute('aria-checked') !== 'true';
             b.setAttribute('aria-checked', String(an));
             li.classList.toggle('aus', !an);
-            await api.rufe('ordnerSchalten', li.dataset.basis, an);
+            try {
+                await api.rufe('ordnerSchalten', li.dataset.basis, an);
+            }
+            catch (e) {
+                b.setAttribute('aria-checked', String(!an));
+                li.classList.toggle('aus', an);
+                melde(`Hat nicht geklappt: ${e.message}`);
+            }
         });
     const form = $('#neue-regel');
     const artSel = form.elements.namedItem('art');
@@ -474,7 +566,13 @@ async function regeln() {
     form.addEventListener('submit', async (ev) => {
         ev.preventDefault();
         const f = new FormData(form);
-        await api.rufe('regelAnlegen', f.get('art'), f.get('feld'), String(f.get('wert')), f.get('art') === 'weiss' ? null : f.get('kat'));
+        try {
+            await api.rufe('regelAnlegen', f.get('art'), f.get('feld'), String(f.get('wert')), f.get('art') === 'weiss' ? null : f.get('kat'));
+        }
+        catch (e) {
+            melde(`Regel nicht angelegt: ${e.message}`);
+            return;
+        }
         melde('Regel angelegt.');
         void regeln();
     });
@@ -486,10 +584,22 @@ async function regeln() {
                 const an = b.getAttribute('aria-checked') !== 'true';
                 b.setAttribute('aria-checked', String(an));
                 li.classList.toggle('aus', !an);
-                await api.rufe('regelSchalten', id, an);
+                try {
+                    await api.rufe('regelSchalten', id, an);
+                }
+                catch (e) {
+                    b.setAttribute('aria-checked', String(!an));
+                    li.classList.toggle('aus', an);
+                    melde(`Hat nicht geklappt: ${e.message}`);
+                }
             }
             else if (await bestaetigen('Regel löschen?', 'Ein zugehöriger Gmail-Filter wird ebenfalls entfernt.', 'Löschen')) {
-                await api.rufe('regelLoeschen', id);
+                try {
+                    await api.rufe('regelLoeschen', id);
+                }
+                catch (e) {
+                    melde(`Regel nicht gelöscht: ${e.message}`);
+                }
                 void regeln();
             }
         });
@@ -541,8 +651,13 @@ async function protokollListe() {
     }).join('') : '<p class="leer">Keine Einträge.</p>';
     for (const b of $$('[data-id]', ziel))
         b.addEventListener('click', async () => {
-            const r = await api.rufe('rueckgaengig', Number(b.dataset.id));
-            melde(r.ok ? 'Zurückgeholt – die Mail ist wieder genau wie vorher.' : r.grund);
+            try {
+                const r = await api.rufe('rueckgaengig', Number(b.dataset.id));
+                melde(r.ok ? 'Zurückgeholt – die Mail ist wieder genau wie vorher.' : r.grund);
+            }
+            catch (e) {
+                melde(`Zurückholen hat nicht geklappt: ${e.message}`);
+            }
             void protokollListe();
             void laden();
         });
@@ -550,8 +665,13 @@ async function protokollListe() {
         b.addEventListener('click', async () => {
             if (!(await bestaetigen('Alle zurückholen?', 'Alle Mails dieses Durchgangs kommen wieder genau so zurück, wie sie vorher waren.', 'Ja, zurückholen')))
                 return;
-            const r = await api.rufe('durchlaufRueckgaengig', b.dataset.lauf);
-            melde(`${r.ok} zurückgeholt${r.fehler ? `, ${r.fehler} ging nicht` : ''}.`);
+            try {
+                const r = await api.rufe('durchlaufRueckgaengig', b.dataset.lauf);
+                melde(`${r.ok} zurückgeholt${r.fehler ? `, ${r.fehler} ging nicht` : ''}.`);
+            }
+            catch (e) {
+                melde(`Zurückholen hat nicht geklappt: ${e.message}`);
+            }
             void protokollListe();
             void laden();
         });
@@ -634,9 +754,15 @@ async function einstellungen() {
     const schalter = (id, f) => $(`#${id}`, el).addEventListener('click', async (ev) => {
         const b = ev.currentTarget;
         const an = b.getAttribute('aria-checked') !== 'true';
-        if ((await f(an)) === false)
-            return;
-        b.setAttribute('aria-checked', String(an));
+        try {
+            if ((await f(an)) === false)
+                return;
+            b.setAttribute('aria-checked', String(an));
+        }
+        catch (e) {
+            b.setAttribute('aria-checked', String(!an));
+            melde(`Nicht gespeichert: ${e.message}`);
+        }
     });
     schalter('ki', (an) => speichere({ kiAn: an }));
     schalter('bilder', (an) => speichere({ bilderAuto: an }));
@@ -675,7 +801,6 @@ async function einstellungen() {
         }
     });
     el.querySelector('[data-tat="trocken"]')?.addEventListener('click', async () => { await api.rufe('trockenlaufWieder'); await laden(); void einstellungen(); });
-    altbestandKnoepfe();
 }
 function speicher(b) { return b > 1_073_741_824 ? `${(b / 1_073_741_824).toFixed(1).replace('.', ',')} GB` : `${Math.max(1, Math.round(b / 1_048_576))} MB`; }
 /** Arbeit läuft auf dem anderen Gerät: live mitzeigen (ohne Knöpfe – gesteuert wird dort). */
@@ -710,7 +835,7 @@ function altbestandHtml(ab) {
     if (ab.phase === 'bereit') {
         const probe = z.einstellungen.trockenlauf;
         return `<p class="alt-status">${zahl(ab.gesamt)} Mails angesehen – noch nichts verändert. So würde ich aufräumen:</p>${zahlen}${ordner}${platzSchalter}
-      <div class="zeile"><button class="knopf voll gross" data-ab="${probe ? 'start-echt' : 'start'}">Jetzt aufräumen</button>
+      <div class="zeile"><button class="knopf voll gross" data-ab="${probe ? 'start-echt' : 'start'}" ${probe && scharfLaeuft ? 'disabled' : ''}>Jetzt aufräumen</button>
       ${probe ? '<button class="knopf" data-ab="start">Nur probeweise</button>' : ''}<button class="knopf leise" data-ab="vorschau">Nochmal durchsehen</button></div>`;
     }
     const g = ab.geschafft ?? {};
@@ -722,9 +847,8 @@ function einordnenHtml(ei) {
     if (ei?.fern)
         return fernHtml(ei, 'ordnet ein');
     const rueck = (z?.einordnenRueck || ei?.phase === 'fertig') ? '<button class="knopf leise" data-ei="zurueck">Einordnen rückgängig machen</button>' : '';
-    const auto = z?.einstellungen?.gelesenEinordnen ? '<p class="alt-status">✓ Läuft automatisch: gelesene Mails ordne ich nach einem Tag ein.</p>' : '';
     if (!ei || ei.phase === 'leer')
-        return `${auto}<div class="zeile"><button class="knopf voll gross" data-ei="vorschau">Nachzählen</button>${rueck}</div>`;
+        return `<div class="zeile"><button class="knopf voll gross" data-ei="vorschau">Nachzählen</button>${rueck}</div>`;
     const p = ei.gesamt ? Math.round((ei.erledigt / ei.gesamt) * 100) : 0;
     if (ei.phase === 'zaehlt')
         return `<p class="alt-status">Ich sehe mir den Posteingang an … <b>${zahl(ei.erledigt)}</b> von ${zahl(ei.gesamt)}</p><div class="fortschritt"><i data-stil="width:${p}%"></i></div>`;
@@ -748,7 +872,6 @@ function einordnenKnoepfe() {
                         return;
                     await api.rufe('einordnenStarten');
                     z.einordnenRueck = true;
-                    z.einstellungen.gelesenEinordnen = true;
                     melde('Posteingang eingeordnet.');
                 }
                 else if (was === 'zurueck') {
@@ -830,7 +953,15 @@ function altbestandKnoepfe() {
                 else if (was === 'start-echt') {
                     if (!(await bestaetigen('Jetzt wirklich aufräumen?', 'Ich räume dein ganzes Postfach so auf, wie oben gezeigt, und ab jetzt auch jede neue Mail. <b>Endgültig gelöscht wird nie etwas</b> – der Papierkorb leert sich erst nach 30 Tagen, und unter „Verlauf“ holst du alles mit einem Klick zurück.', 'Ja, aufräumen')))
                         return;
-                    await api.rufe('scharfSchalten');
+                    if (scharfLaeuft)
+                        return;
+                    scharfSperre(true);
+                    try {
+                        await api.rufe('scharfSchalten');
+                    }
+                    finally {
+                        scharfSperre(false);
+                    }
                     await laden();
                     await api.rufe('altbestandStarten');
                 }
@@ -845,13 +976,26 @@ function altbestandKnoepfe() {
             }
         });
 }
+let filterAbgelehnt = false; // „Abbrechen“ bei der Gmail-Filter-Frage: in dieser Sitzung nicht von selbst nochmal fragen
 async function filterFrage(anzahl) {
     const ok = await bestaetigen('Auch bei ausgeschaltetem PC aufräumen?', `Darf ich Regeln direkt in dein Gmail eintragen? Dann räumt Google selbst auf – rund um die Uhr, auch wenn PC und Handy aus sind: Werbung und Newsletter von Absendern, die ich schon oft weggeräumt habe${anzahl ? ` (gerade ${anzahl})` : ''}, und deine Firmen-Ordner (Amazon, DHL …). Rechnungen und Verträge bleiben trotzdem verschont, Kontakte werden nie angefasst. Schaltest du es aus, lösche ich die Regeln wieder.`, 'Ja, erlauben');
-    if (ok) {
+    if (!ok) {
+        filterAbgelehnt = true;
+        return false;
+    }
+    try {
         const r = await api.rufe('filterFreigeben');
-        melde(`${r.angelegt} ${r.angelegt === 1 ? 'Filter' : 'Filter'} in Gmail eingetragen.`);
+        melde(r.angelegt ? `${r.angelegt} Filter in Gmail eingetragen.`
+            : z?.einstellungen?.trockenlauf ? 'Erlaubt. Im Probelauf trage ich noch keine Filter in Gmail ein – das passiert erst, wenn du wirklich aufräumst.'
+                : 'Erlaubt. Gerade gibt es noch nichts, das ich in Gmail eintragen kann – sobald es so weit ist, mache ich es von selbst.');
+    }
+    catch (e) {
+        melde(`Erlaubt – aber die Filter konnten gerade nicht in Gmail eingetragen werden: ${e.message}. Ich versuche es später von selbst wieder.`);
+    }
+    try {
         await laden();
     }
+    catch { /* egal */ }
     return ok;
 }
 // ---------------- Live-Ereignisse ----------------
@@ -917,10 +1061,8 @@ function ereignis(kanal, d) {
         zeigeUpdate(d);
         return;
     }
-    if ((kanal === 'postfach' || kanal === 'aktion') && ansicht === 'postfach' && post) {
-        clearTimeout(postTimer);
-        postTimer = setTimeout(() => { void post.laden(); void post.ordnerLaden(); }, 300);
-    }
+    if ((kanal === 'postfach' || kanal === 'aktion') && ansicht === 'postfach' && post)
+        postNachladen();
     if (kanal === 'mailto' && typeof d === 'string') {
         const u = new URL(d);
         zeigeAnsicht('postfach');
@@ -963,7 +1105,7 @@ function ereignis(kanal, d) {
         }
     }
     else if (kanal === 'abgleich') {
-        void laden().then(() => zeichne());
+        abgleichZeichnen();
     }
     else if (kanal === 'ordnerLoeschen') {
         window.__ordnerLoeschen?.(d);
@@ -998,7 +1140,8 @@ function ereignis(kanal, d) {
         }
     }
     else if (kanal === 'frage' && d?.art === 'filter') {
-        void filterFrage(d.anzahl);
+        if (!filterAbgelehnt && !document.querySelector('dialog[open]'))
+            void filterFrage(d.anzahl);
     }
     else if (kanal === 'senden' && typeof d === 'string') {
         window.__sendeStatus?.(d);
