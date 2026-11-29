@@ -8,6 +8,9 @@ const OUT=path.resolve(__dirname,'../public/clips');
 const FR=path.resolve(__dirname,'frames');
 const SEED=process.env.SEED||'';
 const INIT=`(()=>{
+  // Seite schaltet bei Software-Grafik (SwiftShader) auf stehendes Hintergrundbild. Für die Aufnahme melden wir eine normale Grafikkarte,
+  // damit der Live-Hintergrund so läuft wie bei Kunden (Rechner ist nur langsamer; die Seiten-Uhr gleicht das aus).
+  for(const P of [WebGLRenderingContext,window.WebGL2RenderingContext].filter(Boolean)){const g=P.prototype.getParameter;P.prototype.getParameter=function(x){if(x===0x9246)return 'ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)';if(x===0x9245)return 'Google Inc. (NVIDIA)';return g.call(this,x)}}
   window.__vmSW=1; // eingebauter Schalter der Seite: Laub-Verwandlung auch mit Software-Grafik (Aufnahme-Rechner ohne Grafikkarte)
   if('${SEED}'){let a=${SEED||0}>>>0;Math.random=()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
   // Datum im Schild "Stand TT.MM.JJJJ" -> Aufnahmetag
@@ -26,16 +29,16 @@ const INIT=`(()=>{
 })();`;
 async function open({mobile=false,w=1920,h=1080,dpr=1,url,css=''}){
   const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--hide-scrollbars']});
-  const ctx=await b.newContext(mobile?{...devices['iPhone 15'],deviceScaleFactor:dpr}:{viewport:{width:w,height:h},deviceScaleFactor:dpr});
+  const ctx=await b.newContext({...(mobile?{...devices['iPhone 15'],deviceScaleFactor:dpr}:{viewport:{width:w,height:h},deviceScaleFactor:dpr}),locale:'de-DE',timezoneId:'Europe/Berlin'});
   const p=await ctx.newPage();
   await p.addInitScript(INIT);
   if(css)await p.addInitScript(c=>{document.addEventListener('DOMContentLoaded',()=>{const st=document.createElement('style');st.textContent=c;document.head.appendChild(st)})},css);
   await p.clock.install({time:CLOCK});
+  await p.clock.pauseAt(new Date(CLOCK.getTime()+200)); // Uhr steht ab Beginn: nur runFor bewegt sie (sonst misst die Seite echte, langsame Bildzeiten)
   await p.goto(url,{waitUntil:'load',timeout:120000});
   await p.waitForLoadState('networkidle',{timeout:30000}).catch(()=>{});await p.waitForTimeout(3000);
-  const now=await p.evaluate(()=>Date.now());await p.clock.pauseAt(now+300); // Uhr anhalten: Zeit läuft NUR noch per runFor
   const step=async dt=>{await p.evaluate(d=>window.__vt&&window.__vt(d),dt);await p.clock.runFor(dt);};
-  for(let i=0;i<120;i++)await step(1000/60); // 2 s Seitenzeit einschwingen mit 60 Hz
+  for(let i=0;i<240;i++)await step(1000/60); // 4 s Seitenzeit einschwingen mit 60 Hz
   return {b,p,step};
 }
 // Aufnahme: n Bilder mit 30 fps; je Bild 2 Schritte à 1/60 s (volle Shader-Qualität der Seite)

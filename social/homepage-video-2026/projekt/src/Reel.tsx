@@ -35,9 +35,9 @@ const Plate: React.FC<{L: Layout}> = ({L}) => {
   );
   return (
     <AbsoluteFill style={{filter: phoneBlur ? `blur(${phoneBlur}px) saturate(1.05)` : 'saturate(1.05)', transform: `scale(${1.02 + f * 0.00004})`}}>
-      {v('clips/allee.mp4', 0, SC.reagiert[0] + 12, 0, 0.75)}
-      {v('clips/allee-nass.mp4', SC.reagiert[1] - 12, SC.ende[0] - SC.reagiert[1] + 24, 6.0, 0.3)}
-      {v('clips/allee-nass.mp4', SC.ende[0], DUR - SC.ende[0], 8.0, 0.25)}
+      {v('clips/allee.mp4', 0, SC.reagiert[0] + 12, 0, 0.52)}
+      {v('clips/allee-nass.mp4', SC.reagiert[1] - 12, SC.ende[0] - SC.reagiert[1] + 24, 5.0, 0.3)}
+      {v('clips/allee-nass.mp4', SC.ende[0], DUR - SC.ende[0], 6.4, 0.25)}
     </AbsoluteFill>
   );
 };
@@ -72,7 +72,7 @@ const Grain: React.FC = () => {
 // ---------- Ganzes Bild: Aufnahme der Live-Seite als Raum ----------
 const FullPage: React.FC<{L: Layout; src: string; from: number; to: number; segs: {at: number; start: number; rate: number}[]; scale?: (f: number) => number; dy?: number; radius?: number; cropH?: number; top?: number}> = ({L, src, from, to, segs, scale = () => 1, dy = 0, radius = 0, cropH = 1920, top}) => {
   const f = useCurrentFrame();
-  const o = fadeIO(f, from, to, 14, 10);
+  const o = fadeIO(f, from, to, 6, 10);
   if (o <= 0) return null;
   const sc = scale(f);
   return (
@@ -111,9 +111,9 @@ export const Reel: React.FC<ReelProps> = ({feed, bgm, ton}) => {
   const inPhone2 = f >= SC.drei[0] - 14 && f < SC.explo[0] + 14;
 
   // Zoom auf die Angebotskarte (–800 €) am Ende der Lager-Szene
-  const zoomLager = (fr: number) => {const t = easeIO((fr - 212) / 48); return {s: 1 + 1.25 * t, ox: 0.416, oy: 0.5};};
+  const zoomLager = (fr: number) => {const t = easeIO((fr - 196) / 46); return {s: 1 + 1.25 * t, ox: 0.416, oy: 0.5};};
   // Desktop-Fläche (Hauptbühne)
-  const dkW = feed ? 960 : 1010, dkX = (L.W - dkW) / 2, dkY = feed ? 400 : L.top + 520;
+  const dkW = feed ? 960 : 1010, dkX = (L.W - dkW) / 2, dkY = feed ? 470 : L.top + 560;
 
   // ---- Signatur: Showroom → Laub → Lagerkarte ----
   const showW = 1060 * k, showH = showW * (1120 / 1360);
@@ -143,12 +143,13 @@ export const Reel: React.FC<ReelProps> = ({feed, bgm, ton}) => {
       <LeafField W={L.W} H={L.H} count={feed ? 34 : 44} seed={11} gusts={[morphF + 18, SC.ende[0] + 6]} />
 
       {/* 1 · Hook */}
-      <Type lines={[{t: 'Was steht', size: 158 * k}, {t: 'gerade wirklich', it: true, size: 118 * k}, {t: 'im Laden?', size: 158 * k, color: T.rot}]} x={64} y={L.top + (feed ? 230 : 330)} size={150} inF={6} outF={74} seed={3} lead={0.98} />
+      <Type lines={[{t: 'Was steht', size: 158 * k}, {t: 'gerade wirklich', it: true, size: 118 * k}, {t: 'im Laden?', size: 158 * k, color: T.rot}]} x={64} y={L.top + (feed ? 230 : 330)} size={150} inF={4} outF={82} seed={3} lead={0.98} />
 
       {/* 2 · Live-Bestand */}
-      <Type lines={[{t: 'Live.', size: 220 * k}]} x={60} y={feed ? 70 : L.top + 20} size={220} inF={SC.lager[0] + 8} outF={SC.lager[1] - 14} seed={5} />
+      <Type lines={[{t: 'Live.', size: 220 * k}]} x={60} y={feed ? 70 : L.top + 20} size={220} inF={SC.lager[0] + 6} outF={SC.lager[1] - 14} seed={5} block />
       <LiveDot x={60 + 520 * k} y={(feed ? 70 : L.top + 20) + 98 * k} size={40 * k} from={SC.lager[0] + 26} to={SC.lager[1] - 6} />
-      <Type lines={[{t: 'Mit Preis.', it: true, size: 150 * k, color: T.wein}]} x={64} y={(feed ? 70 : L.top + 20) + 210 * k} size={150} inF={SC.lager[0] + 96} outF={SC.lager[1] - 10} seed={6} />
+      <Type lines={[{t: 'Mit Preis.', it: true, size: 112 * k, color: T.wein}, {t: 'Mit Angebot.', it: true, size: 112 * k, color: T.rot}]} x={64} y={(feed ? 70 : L.top + 20) + 205 * k} size={112} inF={SC.lager[0] + 40} outF={SC.lager[1] - 10} seed={6} lead={0.98} />
+      <Type lines={[{t: 'auf velo-center.de', size: 58 * k}]} x={68} y={(feed ? 70 : L.top + 20) + 430 * k} size={58} inF={SC.lager[0] + 70} outF={SC.lager[1] - 10} seed={7} />
 
       {inPhone1 && (
         <Desk x={dkX + (1 - phoneIn1) * 900 + phoneOut1 * 1100} y={dkY + (1 - phoneIn1) * 200} w={dkW}
@@ -173,7 +174,7 @@ export const Reel: React.FC<ReelProps> = ({feed, bgm, ton}) => {
         const t = (f - (asmStart + asmDur + 26)) / 22;
         return <div style={{position: 'absolute', left: cardCx + cardW * 0.18 - 40, top: cardCy - cardH * 0.12 - 40, width: 80, height: 80, borderRadius: '50%', border: `4px solid ${T.rot}`, transform: `scale(${0.4 + 1.4 * easeOut3(t)})`, opacity: clamp(1 - t)}} />;
       })()}
-      <Type lines={[{t: 'Antippen.', size: 112 * k}, {t: 'Reservieren.', size: 112 * k}, {t: 'Probe fahren.', it: true, size: 112 * k, color: T.rot}]} x={feed ? 60 : 64} y={feed ? 120 : L.top + 6} size={112} inF={asmStart + asmDur - 6} outF={SC.signatur[1] - 8} seed={9} lead={0.92} />
+      <Type lines={[{t: 'Antippen.', size: 112 * k}, {t: 'Reservieren.', size: 112 * k}, {t: 'Probe fahren.', it: true, size: 112 * k, color: T.rot}]} x={feed ? 60 : 64} y={feed ? 120 : L.top + 6} size={112} inF={asmStart + 40} outF={SC.signatur[1] - 6} seed={9} lead={0.92} />
 
       {/* 5 · Die Seite reagiert: erst die Allee allein mit Maus (Wind, Parallaxe, Schärfe), dann die Seite – Scrollen macht die Straße nass */}
       {f >= SC.reagiert[0] - 14 && f < SC.reagiert[0] + 110 && (
@@ -189,17 +190,13 @@ export const Reel: React.FC<ReelProps> = ({feed, bgm, ton}) => {
         return (
           <AbsoluteFill style={{opacity: fadeIO(f, SC.reagiert[0] + 96, SC.reagiert[1], 14, 14)}}>
             <Sequence from={SC.reagiert[0] + 90} durationInFrames={104} layout="none">
-              <OffthreadVideo src={staticFile('clips/allee-nass.mp4')} startFrom={60} playbackRate={1.0} muted style={{position: 'absolute', width: L.W, height: 1920, top: mausOff, objectFit: 'cover'}} />
+              <OffthreadVideo src={staticFile('clips/allee-nass.mp4')} startFrom={15} playbackRate={1.0} muted style={{position: 'absolute', width: L.W, height: 1920, top: mausOff, objectFit: 'cover'}} />
             </Sequence>
-            {/* Scroll-Balken als Hinweis: die Seite wird gescrollt */}
-            <div style={{position: 'absolute', right: 22, top: L.top + 40, width: 8, height: L.H - L.top - L.bottom - 80, borderRadius: 4, background: 'rgba(27,30,37,.18)'}}>
-              <div style={{position: 'absolute', left: 0, width: 8, height: 160, borderRadius: 4, background: T.graphit, top: (L.H - L.top - L.bottom - 240) * easeIO(clamp(st))}} />
-            </div>
           </AbsoluteFill>
         );
       })()}
       <Type lines={[{t: 'Bewegst du', size: 124 * k}, {t: 'die Maus, weht', size: 112 * k, it: true}, {t: 'das Laub.', size: 112 * k, it: true}]} x={64} y={feed ? 70 : L.top + 10} size={120} inF={SC.reagiert[0] + 10} outF={SC.reagiert[0] + 84} seed={12} light={false} lead={0.95} />
-      <Type lines={[{t: 'Scrollst du,', size: 118 * k}, {t: 'wird die Straße nass.', size: 86 * k, it: true, color: '#F6D9A8'}]} x={64} y={L.H - L.bottom - (feed ? 230 : 280)} size={118} inF={SC.reagiert[0] + 106} outF={SC.reagiert[1] - 14} seed={13} light />
+      <Type lines={[{t: 'Scrollst du,', size: 118 * k}, {t: 'wird die Straße nass.', size: 86 * k, it: true, color: '#FFF1DC'}]} x={64} y={L.H - L.bottom - (feed ? 230 : 280)} size={118} inF={SC.reagiert[0] + 96} outF={SC.reagiert[1] - 6} seed={13} light />
 
       {/* 6 + 7 · E-Dreiräder, i:SY-Treffen */}
       {inPhone2 && (
@@ -220,14 +217,15 @@ export const Reel: React.FC<ReelProps> = ({feed, bgm, ton}) => {
           ]} />
       )}
       {f > SC.treffen[0] - 10 && f < SC.treffen[0] + 20 && <LeafField W={L.W} H={L.H} count={10} seed={31} near gusts={[SC.treffen[0] - 6]} speed={1.4} />}
-      <Type lines={[{t: 'Sicher auf', size: 118 * k}, {t: 'drei Rädern.', it: true, size: 118 * k}, {t: 'Kippt beim', size: 70 * k, dx: 4}, {t: 'Anhalten nicht.', size: 70 * k, dx: 4}]} x={60} y={feed ? 70 : L.top + 14} size={118} inF={SC.drei[0] + 4} outF={SC.drei[1] - 10} seed={14} lead={0.95} />
-      <Type lines={[{t: 'Warst du', size: 140 * k}, {t: 'dabei?', size: 140 * k}, {t: 'Such dich.', it: true, size: 120 * k, color: T.rot}]} x={60} y={feed ? 70 : L.top + 14} size={140} inF={SC.treffen[0] + 6} outF={SC.treffen[1] - 10} seed={15} lead={0.93} />
+      <Type lines={[{t: 'Kippt beim', size: 118 * k}, {t: 'Anhalten nicht.', it: true, size: 104 * k}, {t: 'Probe fahren?', size: 72 * k, dx: 4, color: T.rot}]} x={60} y={feed ? 70 : L.top + 14} size={118} inF={SC.drei[0] + 2} outF={SC.drei[1] - 4} seed={14} lead={0.98} />
+      <Type lines={[{t: 'Warst du', size: 140 * k}, {t: 'dabei?', size: 140 * k}, {t: 'Such dich.', it: true, size: 120 * k, color: T.rot}]} x={60} y={feed ? 70 : L.top + 14} size={140} inF={SC.treffen[0] + 2} outF={SC.treffen[1] - 4} seed={15} lead={0.93} />
 
       {/* 8 · Explosionszeichnung → Termin mit Probefahrt */}
       <FullPage L={L} src="clips/explo.mp4" from={SC.explo[0]} to={SC.explo[1]} segs={[{at: SC.explo[0], start: 0.8, rate: 1}]} scale={exploScale} radius={34} cropH={feed ? 940 : 1020} top={feed ? 30 : L.top + 10} />
-      <Type lines={[{t: 'Probefahrt?', size: 112 * k}, {t: 'Schon ausgewählt.', it: true, size: 84 * k, color: '#F6D9A8'}]} x={64} y={feed ? 1010 : L.top + 1000} size={112} inF={SC.explo[0] + 40} outF={SC.explo[1] - 6} seed={17} light />
+      <Type lines={[{t: 'Probefahrt?', size: 112 * k}, {t: 'Schon ausgewählt.', it: true, size: 84 * k, color: '#FFF1DC'}]} x={64} y={feed ? 1010 : L.top + 1000} size={112} inF={SC.explo[0] + 18} outF={SC.explo[1] - 2} seed={17} light />
 
-      {/* 9 · Abschluss: Laub → Logo */}
+      {/* 9 · Abschluss: Laub → Logo (heller Grund für Lesbarkeit) */}
+      <AbsoluteFill style={{background: `linear-gradient(180deg, rgba(244,239,234,0) ${feed ? 12 : 14}%, rgba(244,239,234,.78) ${feed ? 30 : 30}%, rgba(244,239,234,.78) ${feed ? 80 : 68}%, rgba(244,239,234,0) ${feed ? 98 : 84}%)`, opacity: interpolate(f, [SC.ende[0] + 30, SC.ende[0] + 70], [0, 1], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})}} />
       <Assemble src="marke/logo.png" imgW={780 * k} imgH={780 * k * (837 / 1600)} cx={L.W / 2} cy={feed ? 430 : L.top + 430}
         cols={logoTiles.cols} rows={logoTiles.rows} tiles={logoTiles.tiles as [number, number][]} from={{x: L.W / 2, y: L.H * 0.5, r: 900}} start={SC.ende[0] + 4} dur={78} seed={41} spreadToCamera={0.6} finalFade={14} />
       {f >= SC.ende[0] + 70 && (() => {
@@ -240,7 +238,7 @@ export const Reel: React.FC<ReelProps> = ({feed, bgm, ton}) => {
           </div>
         );
       })()}
-      <Type lines={[{t: 'Jetzt live nachsehen –', size: 66 * k}, {t: 'und Probefahrt sichern.', it: true, size: 66 * k, color: T.wein}]} x={feed ? 150 : 110} y={feed ? 880 : L.top + 930} size={66} inF={SC.ende[0] + 98} outF={DUR + 200} seed={19} lead={1.12} />
+      <Type lines={[{t: 'Jetzt live nachsehen –', size: 66 * k}, {t: 'und Probefahrt sichern.', it: true, size: 66 * k, color: T.rot}]} x={0} align="center" W={L.W} y={feed ? 880 : L.top + 930} size={66} inF={SC.ende[0] + 82} outF={DUR + 200} seed={19} lead={1.12} />
 
       <Grain />
 

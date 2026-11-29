@@ -19,8 +19,8 @@ norm "$TMP/reel-m.mp4" "$OUT/reel-9x16.mp4"
 norm "$TMP/feed-m.mp4" "$OUT/feed-4x5.mp4"
 # Stumme Fassung: gleiches Bild, Tonspur Stille (für Musik aus der Meta-Audiobibliothek)
 ffmpeg -y -hide_banner -loglevel error -i "$OUT/reel-9x16.mp4" -f lavfi -i anullsrc=r=48000:cl=stereo -map 0:v -map 1:a -c:v copy -c:a aac -b:a 128k -shortest -movflags +faststart "$OUT/reel-9x16-stumm.mp4"
-# Titelbilder = letztes Bild (Logo, Adresse, Aufruf)
-npx remotion still src/index.ts Reel "$OUT/titelbild-9x16.jpg" --frame=1169 --jpeg-quality=92 --log=error
-npx remotion still src/index.ts Feed "$OUT/titelbild-4x5.jpg" --frame=1169 --jpeg-quality=92 --log=error
+# Titelbilder: Frage + echte Lagerkarte + Adresse
+npx remotion still src/index.ts Titel "$OUT/titelbild-9x16.jpg" --jpeg-quality=92 --log=error
+npx remotion still src/index.ts TitelFeed "$OUT/titelbild-4x5.jpg" --jpeg-quality=92 --log=error
 rm -rf "$TMP"
 echo FERTIG

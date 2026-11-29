@@ -2,11 +2,14 @@ import React from 'react';
 import {Composition} from 'remotion';
 import {Reel} from './Reel';
 import {DUR} from './schnitt';
+import {Cover} from './Cover';
 
 export const Root: React.FC = () => (
   <>
     <Composition id="Reel" component={Reel} durationInFrames={DUR} fps={30} width={1080} height={1920} defaultProps={{feed: false, bgm: true, ton: true}} />
     <Composition id="ReelStumm" component={Reel} durationInFrames={DUR} fps={30} width={1080} height={1920} defaultProps={{feed: false, bgm: false, ton: false}} />
     <Composition id="Feed" component={Reel} durationInFrames={DUR} fps={30} width={1080} height={1350} defaultProps={{feed: true, bgm: true, ton: true}} />
+    <Composition id="Titel" component={Cover} durationInFrames={1} fps={30} width={1080} height={1920} defaultProps={{feed: false}} />
+    <Composition id="TitelFeed" component={Cover} durationInFrames={1} fps={30} width={1080} height={1350} defaultProps={{feed: true}} />
   </>
 );
