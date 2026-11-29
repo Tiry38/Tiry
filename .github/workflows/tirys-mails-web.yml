@@ -1,12 +1,14 @@
-name: Tiry's Mails Handy-App veröffentlichen
+name: Tiry's Mails Handy-App und PC-Oberfläche veröffentlichen
 
 # Baut die Handy-App (email-aufraeumer/web) und legt sie in den Zweig gh-pages.
 # GitHub Pages zeigt sie dann unter https://tiry38.github.io/Tiry/mails/
 # (einmalig in den Repo-Einstellungen: Pages → Quelle „Deploy from a branch“ → gh-pages / root).
+# Außerdem die PC-Oberfläche als geprüftes Paket unter https://tiry38.github.io/Tiry/mails-pc/ –
+# das installierte Programm holt sie sich von dort selbst (wie SparRadar), ohne Installer.
 on:
   push:
     branches: [main, 'claude/**']
-    paths: ['email-aufraeumer/web/**', 'email-aufraeumer/src/core/**', 'email-aufraeumer/vite.web.config.mjs', 'email-aufraeumer/package.json', '.github/workflows/tirys-mails-web.yml']
+    paths: ['email-aufraeumer/web/**', 'email-aufraeumer/src/**', 'email-aufraeumer/scripts/**', 'email-aufraeumer/vite.web.config.mjs', 'email-aufraeumer/package.json', '.github/workflows/tirys-mails-web.yml']
   workflow_dispatch:
 
 permissions:
@@ -34,6 +36,8 @@ jobs:
       - run: npm test
       - name: Handy-App bauen
         run: npm run web
+      - name: PC-Oberfläche als Paket bauen
+        run: npm run build
       - name: Nach gh-pages legen (Ordner mails/)
         shell: bash
         run: |
@@ -50,8 +54,11 @@ jobs:
           find mails -mindepth 1 -delete 2>/dev/null || true
           mkdir -p mails
           cp -r "$GITHUB_WORKSPACE/email-aufraeumer/dist-web/." mails/
+          find mails-pc -mindepth 1 -delete 2>/dev/null || true
+          mkdir -p mails-pc
+          cp -r "$GITHUB_WORKSPACE/email-aufraeumer/dist-oberflaeche/." mails-pc/
           touch .nojekyll
           test -f index.html || printf '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=mails/"><title>Tiry</title>' > index.html
           git add -A
-          git commit -m "Handy-App ${GITHUB_SHA::7}" || { echo "Nichts geändert"; exit 0; }
+          git commit -m "Handy-App und PC-Oberfläche ${GITHUB_SHA::7}" || { echo "Nichts geändert"; exit 0; }
           git push origin gh-pages

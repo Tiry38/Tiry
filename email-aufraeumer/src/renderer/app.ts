@@ -1,6 +1,7 @@
 // Oberfläche des Email-Aufräumers. Vanilla TypeScript, kein Framework.
 import { Sortierer, FAECHER, type Fach } from './sortierer.js';
 import { PostfachUI } from './postfach.js';
+import { ungesehen, alsGesehen } from './neu.js';
 type Art = 'weg' | 'bleibt' | 'pruefen';
 
 type Kategorie = 'wichtig' | 'persoenlich' | 'werbung' | 'newsletter' | 'benachrichtigung' | 'spam' | 'phishing';
@@ -667,7 +668,7 @@ let statistikTimer: any;
 let updateStand: any = null;
 function zeigeUpdate(s: any) {
   updateStand = s;
-  if (s?.version) $('#schiene-version').textContent = `Version ${s.version}`;
+  if (s?.version) versionZeigen(s.version);
   const el = $('#update');
   if (!s || (s.stand !== 'laedt' && s.stand !== 'bereit')) { el.hidden = true; el.innerHTML = ''; return; }
   el.hidden = false; el.dataset.stand = s.stand;
@@ -677,6 +678,30 @@ function zeigeUpdate(s: any) {
   el.querySelector('[data-update]')?.addEventListener('click', () => { void api.rufe('updateJetzt'); });
   if (ansicht === 'einstellungen') { const v = document.getElementById('version-stand'); if (v) v.textContent = updateText(s); }
 }
+let obStand: { quelle: string; stand: number; kennung: string } | null = null;
+function versionZeigen(version: string) {
+  const el = $('#schiene-version');
+  const ob = obStand?.quelle === 'netz' && obStand.stand ? new Date(obStand.stand).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+  el.innerHTML = `Version ${h(version)}${ob ? `<br><span class="schiene-ob">Oberfläche ${h(ob)}</span>` : ''}`;
+  el.title = ob ? `Installiert: Version ${version}. Die Oberfläche wurde zuletzt am ${ob} Uhr aus dem Netz aktualisiert.` : `Installiert: Version ${version}`;
+}
+
+/** „Was ist neu“ nach einer Aktualisierung – einmal je Neuerung. */
+function zeigeNeu() {
+  const neu = ungesehen();
+  if (!neu.length || !z?.angemeldet) { alsGesehen(); return; }
+  const d = $<HTMLDialogElement>('#dialog');
+  if (d.open) return;
+  d.classList.add('neu-dialog');
+  d.innerHTML = `<h2 id="dialog-titel">Neu in Tiry’s Mails</h2>
+    ${neu.map((e) => `<section class="neu-block"><p class="neu-datum">${h(e.datum)}</p><ul>${e.texte.map((t) => `<li>${h(t)}</li>`).join('')}</ul></section>`).join('')}
+    <div class="zeile" data-stil="margin-top:22px"><button class="knopf voll" value="ok">Alles klar</button></div>`;
+  const zu = () => { alsGesehen(); d.classList.remove('neu-dialog'); };
+  d.querySelector('button')!.addEventListener('click', () => { d.close(); zu(); });
+  d.addEventListener('cancel', zu, { once: true });
+  d.showModal();
+}
+
 function updateText(s: any): string {
   if (!s) return '';
   return ({ aus: `Installiert: Version ${s.version} · Updates nur im installierten Programm`, sucht: `Installiert: Version ${s.version} · suche nach Updates …`, aktuell: `Installiert: Version ${s.version} · du hast die neueste Version`,
@@ -779,10 +804,12 @@ async function start() {
     navSetzen();
   });
   api.auf(ereignis);
+  try { obStand = await api.rufe('oberflaecheStand'); } catch { /* älteres Programm */ }
   zeigeUpdate(await api.rufe('updateStand'));
   await laden();
   zeigeAnsicht(new URLSearchParams(location.search).get('ansicht') ?? (z.angemeldet ? 'postfach' : 'cockpit'));
   maschine.start();
   (window as any).__bereit = true;
+  setTimeout(zeigeNeu, 1200);
 }
 void start();

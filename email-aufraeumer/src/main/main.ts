@@ -1,5 +1,5 @@
 // Electron-Hauptprozess: Fenster, Tray, Autostart, IPC, Hintergrunddienst.
-import { app, BrowserWindow, Tray, Menu, nativeImage, ipcMain, dialog, powerMonitor, protocol, shell, session, screen } from 'electron';
+import { app, BrowserWindow, Tray, Menu, nativeImage, ipcMain, dialog, powerMonitor, protocol, shell, session, screen, net } from 'electron';
 import path from 'node:path';
 import fs from 'node:fs';
 import { Speicher } from '../core/db';
@@ -15,6 +15,7 @@ import { textZuHtml } from '../core/mime';
 import { grosseDateiHochladen, DRIVE_SCOPE } from './drive';
 import { vorlageHtml } from '../core/vorlage';
 import { starteUpdater } from './update';
+import { Oberflaeche, type OberflaecheStand } from './oberflaeche';
 import { dunkelCss, dunkelMarkieren, schonDunkel } from '../core/dunkel';
 /** Live-Vorschau der gestalteten Mail beim Schreiben. */
 let vorschauHtml = '';
@@ -123,6 +124,22 @@ function vollbild() {
   if (!fenster.isMaximized()) fenster.setBounds(screen.getDisplayMatching(fenster.getBounds()).workArea);
 }
 
+// Oberfläche wie bei SparRadar: neueste geprüfte Fassung aus dem Netz, sonst die eingebaute
+let oberflaeche: Oberflaeche | null = null;
+let obStand: OberflaecheStand = { quelle: 'eingebaut', stand: 0, kennung: '' };
+function ob(): Oberflaeche {
+  if (!oberflaeche) oberflaeche = new Oberflaeche(app.getPath('userData'), path.join(__dirname, '..', 'renderer'), new Set(Object.keys(API)), log, async (url) => {
+    const r = await net.fetch(url, { cache: 'no-store' });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return new Uint8Array(await r.arrayBuffer());
+  });
+  return oberflaeche;
+}
+function oberflaecheDatei(): string {
+  if (DEMO || SMOKE) { obStand = { quelle: 'eingebaut', stand: 0, kennung: 'demo' }; return path.join(__dirname, '..', 'renderer', 'index.html'); }
+  const w = ob().waehle(); obStand = w.stand; return w.datei;
+}
+
 function erzeugeFenster() {
   fenster = new BrowserWindow({
     width: 1440, height: 920, minWidth: 380, minHeight: 600, show: false, backgroundColor: '#14161a',
@@ -130,7 +147,7 @@ function erzeugeFenster() {
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: true },
   });
   fenster.setMenu(null);
-  fenster.loadFile(path.join(__dirname, '..', 'renderer', 'index.html'));
+  fenster.loadFile(oberflaecheDatei());
   fenster.once('ready-to-show', () => { if (!VERSTECKT) { if (!SMOKE) vollbild(); fenster!.show(); } });
   // Schließen = in den Tray, Programm arbeitet weiter
   fenster.on('close', (e) => { if (!beenden && !SMOKE) { e.preventDefault(); fenster!.hide(); } });
@@ -182,6 +199,7 @@ function mailDokument(id: string, bilder: boolean, sperre: boolean): string {
 
 const API: Record<string, Fn> = {
   updateStand: () => updater?.stand() ?? { stand: 'aus', version: app.getVersion() },
+  oberflaecheStand: () => obStand,
   updateJetzt: () => updater?.jetzt(),
   updateSuchen: () => updater?.suchen(),
   async zustand() {
@@ -410,16 +428,34 @@ app.whenReady().then(async () => {
   tray.on('click', zeigeFenster);
   aktualisiereTray();
   erzeugeFenster();
+  // nicht neu starten/neu laden, während aufgeräumt wird oder Tiry gerade eine Mail schreibt / ein Dialog offen ist
+  const beschaeftigt = async () => {
+    const d = dienst as any;
+    if (['vorschau', 'laeuft'].includes(d?.altbestand?.phase ?? '') || d?.entruempeln?.phase === 'laeuft' || d?.einordnen?.phase === 'laeuft') return true;
+    if (!fenster || fenster.isDestroyed() || !fenster.isVisible()) return false;
+    return !!(await fenster.webContents.executeJavaScript("!!document.querySelector('.tm-schreiben') || !!document.querySelector('dialog[open]')", true));
+  };
+  // Oberfläche aus dem Netz: 15 s nach dem Start, dann alle 5 Minuten und beim Öffnen des Fensters; neu laden, sobald Tiry nichts offen hat
+  let obBereit = false, obSuche = 0;
+  const obSuchen = async () => {
+    if (DEMO || SMOKE || Date.now() - obSuche < 60_000) return; obSuche = Date.now();
+    try { if (await ob().suchen(obStand)) obBereit = true; } catch (e) { log(`Oberfläche: ${(e as Error).message}`); }
+  };
+  const obEinspielen = async () => {
+    if (!obBereit || !fenster || fenster.isDestroyed()) return;
+    try { if (await beschaeftigt()) return; } catch { return; }
+    obBereit = false; fenster.loadFile(oberflaecheDatei()); log(`Neue Oberfläche angezeigt (${obStand.kennung}).`);
+  };
+  if (!DEMO && !SMOKE) {
+    setTimeout(() => void obSuchen().then(obEinspielen), 15_000);
+    setInterval(() => void obSuchen().then(obEinspielen), 5 * 60_000).unref();
+    setInterval(() => void obEinspielen(), 10_000).unref();
+    fenster?.on('show', () => void obSuchen().then(obEinspielen)); fenster?.on('focus', () => void obSuchen().then(obEinspielen));
+  }
   if (!DEMO && !SMOKE) updater = starteUpdater({
     melde: (s) => sende('update', s), log,
     fensterSichtbar: () => !!fenster && !fenster.isDestroyed() && fenster.isVisible(),
-    // nicht neu starten, während aufgeräumt wird oder Tiry gerade eine Mail schreibt / ein Dialog offen ist
-    beschaeftigt: async () => {
-      const d = dienst as any;
-      if (['vorschau', 'laeuft'].includes(d?.altbestand?.phase ?? '') || d?.entruempeln?.phase === 'laeuft' || d?.einordnen?.phase === 'laeuft') return true;
-      if (!fenster || fenster.isDestroyed() || !fenster.isVisible()) return false;
-      return !!(await fenster.webContents.executeJavaScript("!!document.querySelector('.tm-schreiben') || !!document.querySelector('dialog[open]')", true));
-    },
+    beschaeftigt,
     vorBeenden: (still) => { beenden = true; dienst?.stoppen(); if (still) try { fs.writeFileSync(STILL_MARKE, '1'); } catch { /* egal */ } },
   });
   // Hänger-Erkennung: steht das Hauptprogramm > 1 s oder reagiert das Fenster nicht, ins Protokoll schreiben

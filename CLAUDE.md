@@ -34,3 +34,10 @@ Repo von Tiry mit mehreren Projekten (siehe unten). UI-Sprache und Doku: **Deuts
 - Ordner `velo-tv/`, Leitfaden `velo-tv/LIESMICH.md`. Electron-Programm: Büro-PC = Zentrale, Kasse und zweiter Büro-PC = Bedienplätze,
   LG-Fernseher zeigt `http://<Zentrale>:8833` im Browser. Markenbasis = neue Homepage (tiry38.github.io/velo-center-web): Herbstfoto und Velocenter-Rot bleiben; bei Neugestaltung gilt `zukunfts-design` (kein Milchglas-/Pillen-Einheitslook).
 - `npm test` muss grün sein; nach UI-Änderungen den Smoke-Test (siehe LIESMICH) laufen lassen und Screenshots ansehen.
+
+## Tiry's Mails (email-aufraeumer/)
+- **Updates wie SparRadar:** Die PC-Oberfläche (`src/renderer`) kommt als geprüftes Paket von `tiry38.github.io/Tiry/mails-pc/`
+  (Workflow `tirys-mails-web.yml`, Lader `src/main/oberflaeche.ts`, SHA-256 je Datei). Das Programm selbst (Installer) nur bei Änderungen an `src/main`/`src/core`.
+  Braucht die Oberfläche eine neue Programm-Funktion (`api.rufe('…')`), nimmt ein älteres Programm das Paket nicht – erst nach dem Programm-Update.
+- **Bei jeder Änderung, die Tiry merkt:** oben in `src/renderer/neu.ts` einen Eintrag mit der nächsthöheren Nummer ergänzen (einfaches Deutsch) – das zeigt das Fenster „Neu in Tiry’s Mails“.
+- Beim Hochladen immer die Versionsnummer nennen (`0.1.<Lauf-Nr. von email-aufraeumer.yml>`).
