@@ -21,11 +21,19 @@ BASIS = 'https://' + DOMAIN + '/'
 # Vorschaubild + og:url für WhatsApp/Facebook: seit dem Domain-Umzug (28.11.2026) auf der eigenen Domain.
 BILD_BASIS = BASIS
 
-# alte Adressen der Coco-Seite -> neue Bereiche
+# alte Adressen der Coco-Seite -> echte neue Unterseiten (SEO-Check 29.11.2026: Ziel ohne #, damit Google die Weiterleitung
+# als Umzug auf die richtige Seite wertet; alte Blog-Beiträge, die Google noch kennt, landen auf der Startseite statt 404)
 ALT = {
-    'velocenter': 'start', 'blog': 'start', 'legal/imprint': 'impressum', 'legal/privacy': 'datenschutz',
-    'legal/accessibility': 'impressum', 'im-laden': 'lager',
+    'velocenter': '', 'blog': '', 'legal/imprint': 'impressum/', 'legal/privacy': 'datenschutz/',
+    'legal/accessibility': 'impressum/', 'im-laden': 'lager/',
 }
+for _b in ('unser-monatsangebot-fuer-juli-2026', 'isy-style-up-zum-halben-preis',
+           'unser-wochenangebot-vom-02032026-07032026', 'unser-wochenangebot-vom-16032026-21032026',
+           'unser-wochenangebot-vom-30032026-04042026', 'unser-wochenangebot-13042026-bis-18042026',
+           'unser-wochenangebot-vom-20042026-25042026', 'unser-wochenangebot-vom-27042026-02052026',
+           'unser-wochenangebot-vom-18052026-23052026', 'unser-wochenangebot-vom-08062026-13062026',
+           'unser-wochenangebot-vom-15062026-20062026'):
+    ALT['blog/' + _b] = ''
 
 
 # Echte Unterseiten (eigene Adresse, Titel, Beschreibung für Google). Die alten Coco-Adressen bleiben so erhalten.
@@ -202,11 +210,15 @@ def bilder(s):
     return sorted(x for x in n if os.path.isfile(os.path.join(QUELLE, x)))
 
 
-def weiterleitung(ziel_hash, tiefe=1):
-    url = BASIS + ('#' + ziel_hash if ziel_hash != 'start' else '')
-    rel = '../' * tiefe + ('#' + ziel_hash if ziel_hash != 'start' else '')
+def weiterleitung(ziel, tiefe=1):
+    """Weiterleitungsseite. ziel = neuer Pfad ('' = Startseite, 'impressum/') oder '#bereich' (nur Admin).
+    Sofort-Weiterleitung + canonical aufs Ziel: Google wertet das wie einen dauerhaften Umzug (GitHub Pages kann kein 301)."""
+    if ziel.startswith('#'):
+        url, rel, robots = BASIS + ziel, '../' * tiefe + ziel, '<meta name="robots" content="noindex">'
+    else:
+        url, rel, robots = BASIS + ziel, '../' * tiefe + ziel, ''
     return ('<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Velocenter Hessert</title>'
-            f'<link rel="canonical" href="{url}"><meta name="robots" content="noindex">'
+            f'<link rel="canonical" href="{url}">{robots}'
             f'<meta http-equiv="refresh" content="0;url={rel}"></head>'
             f'<body><a href="{rel}">Weiter zu Velocenter Hessert</a></body></html>\n')
 
@@ -275,7 +287,7 @@ def main():
         open(os.path.join(ZIEL, alt, 'index.html'), 'w', encoding='utf-8').write(weiterleitung(neu, alt.count('/') + 1))
     if firebase_config():
         os.makedirs(os.path.join(ZIEL, 'admin'), exist_ok=True)
-        open(os.path.join(ZIEL, 'admin', 'index.html'), 'w', encoding='utf-8').write(weiterleitung('admin'))
+        open(os.path.join(ZIEL, 'admin', 'index.html'), 'w', encoding='utf-8').write(weiterleitung('#admin'))
     open(os.path.join(ZIEL, '404.html'), 'w', encoding='utf-8').write(
         '<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Velocenter Hessert</title><meta name="robots" content="noindex">'
         f'<meta http-equiv="refresh" content="0;url={BASIS}"></head><body><a href="{BASIS}">Weiter zu Velocenter Hessert</a></body></html>\n')
