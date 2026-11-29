@@ -1,0 +1,31 @@
+// Fassung 3, Aufnahme B: i:SY Skyfly (bestellt, Lieferwoche) → Suche „Macina Team 893“ (Cape Town) → Details → „Probefahrt per WhatsApp“ (kein Anfrage-Formular, kein „Kaufen“)
+const {open,rec,easeIO}=require('./cap');const fs=require('fs');const F=30;
+(async()=>{const c=await open({dpr:1.5,url:'https://www.velo-center.de/#lager'});const p=c.p;
+await p.evaluate(()=>{const i=document.querySelector('#lgQ');i.value='Skyfly E5 ZR RT';i.dispatchEvent(new Event('input',{bubbles:true}))});
+for(let i=0;i<40;i++)await c.step(1000/60);
+await p.evaluate(()=>scrollTo(0,560));for(let i=0;i<30;i++)await c.step(1000/60);
+const pos=fn=>p.evaluate(fn);
+const card=()=>pos(()=>{const a=[...document.querySelectorAll('article.lgc')].find(e=>e.offsetParent);const r=a.getBoundingClientRect();return [r.x+r.width*0.5,r.y+r.height*0.38,r.x+r.width*0.3,r.y+30]});
+const k1=await card();
+const path=[];let M=[1300,700];
+const go=(t0,t1,x1,y1)=>{const last=path.length?path[path.length-1]:[0,0,M[0],M[1],M[0],M[1]];path.push([t0,t1,last[4],last[5],x1,y1]);};
+const at=s=>{let x=M[0],y=M[1];if(path.length){x=path[0][2];y=path[0][3];}for(const [t0,t1,x0,y0,x1,y1] of path){if(s<t0)break;const e=easeIO((s-t0)/(t1-t0));x=x0+(x1-x0)*e;y=y0+(y1-y0)*e;}return [x,y]};
+go(0.3,1.5,k1[2],k1[3]);
+const sq=await pos(()=>{const r=document.querySelector('#lgQ').getBoundingClientRect();return [r.x+120,r.y+r.height/2]});go(3.0,3.9,sq[0],sq[1]);
+const done={},ev=[],log=[];const once=async(k,s,t,fn)=>{if(s>=t&&!done[k]){done[k]=1;await fn();ev.push([k,+s.toFixed(2)])}};
+let k2,wa;
+await rec(c,'v3-b',15.5*F,async t=>{const s=t/F;
+  await once('klickSuche',s,4.0,async()=>{await p.mouse.click(sq[0],sq[1],{clickCount:3});});
+  await once('textTeam',s,4.3,async()=>{await p.keyboard.insertText('Macina Team 893');});
+  await once('plan2',s,4.9,async()=>{k2=await card();go(5.0,6.2,k2[0],k2[1]);});
+  await once('klickKarte',s,6.6,async()=>{await p.mouse.click(k2[0],k2[1]);});
+  await once('plan3',s,7.4,async()=>{const r=await pos(()=>{const b=[...document.querySelectorAll('button')].filter(e=>e.offsetParent&&/verfügbar/.test(e.textContent)).map(e=>{const q=e.getBoundingClientRect();return [q.x+q.width/2,q.y+q.height/2]});return b[0]||null});if(r)go(7.5,8.6,r[0],r[1]);});
+  if(s>=9.2&&s<11.8){await p.evaluate(v=>{const e=document.querySelector('.lgm-info');if(e){const b=[...e.querySelectorAll('button,a')].find(x=>/PROBEFAHRT PER WHATSAPP/i.test(x.textContent));const max=b?Math.min(e.scrollHeight-e.clientHeight,b.offsetTop-e.clientHeight+140):e.scrollHeight;e.scrollTop=max*v}},easeIO((s-9.2)/2.6));}
+  await once('plan4',s,11.9,async()=>{wa=await pos(()=>{const b=[...document.querySelectorAll('button,a')].find(e=>e.offsetParent&&/PROBEFAHRT PER WHATSAPP/i.test(e.textContent));if(!b)return null;const r=b.getBoundingClientRect();return [r.x+r.width*0.5,r.y+r.height/2]});if(wa)go(12.0,13.2,wa[0],wa[1]);});
+  const [x,y]=at(s);await p.mouse.move(x,y);
+  if(Number.isInteger(t))log.push([+x.toFixed(1),+y.toFixed(1)]);
+});
+fs.writeFileSync('../public/clips/v3-b-maus.json',JSON.stringify({maus:log,ev}));
+console.log('Ereignisse',JSON.stringify(ev));
+console.log('Sichtbar',await p.evaluate(()=>{const f=[...document.querySelectorAll('button')].filter(e=>e.offsetParent&&/^Kaufen$/.test(e.textContent.trim()));return 'Kaufen-Knopf sichtbar: '+f.length}));
+await c.b.close();})();

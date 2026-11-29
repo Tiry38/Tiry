@@ -4,6 +4,7 @@ import {Reel} from './Reel';
 import {DUR} from './schnitt';
 import {Cover} from './Cover';
 import {ReelV2, DUR2} from './ReelV2';
+import {ReelV3, DUR3} from './ReelV3';
 
 export const Root: React.FC = () => (
   <>
@@ -14,5 +15,7 @@ export const Root: React.FC = () => (
     <Composition id="TitelFeed" component={Cover} durationInFrames={1} fps={30} width={1080} height={1350} defaultProps={{feed: true}} />
     <Composition id="ReelV2" component={ReelV2} durationInFrames={DUR2} fps={30} width={1080} height={1920} defaultProps={{feed: false, bgm: true, ton: true}} />
     <Composition id="FeedV2" component={ReelV2} durationInFrames={DUR2} fps={30} width={1080} height={1350} defaultProps={{feed: true, bgm: true, ton: true}} />
+    <Composition id="ReelV3" component={ReelV3} durationInFrames={DUR3} fps={30} width={1080} height={1920} defaultProps={{feed: false, bgm: true, ton: true}} />
+    <Composition id="FeedV3" component={ReelV3} durationInFrames={DUR3} fps={30} width={1080} height={1350} defaultProps={{feed: true, bgm: true, ton: true}} />
   </>
 );
