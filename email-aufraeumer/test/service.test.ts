@@ -474,3 +474,35 @@ describe('Leere Ordner', () => {
     expect(leer).toBeTruthy();
   });
 });
+
+describe('Einordnen schnell', () => {
+  it('bekannte Mails werden ohne Einzelabfrage bei Google eingeordnet', async () => {
+    const t = aufbau(); gesendet(t.gmail); await t.dienst.starten(); t.dienst.stoppen(); await scharf(t);
+    for (let i = 0; i < 30; i++) t.gmail.hinzufuegen({ id: `sch${i}`, threadId: `sch${i}`, labelIds: ['INBOX'], snippet: 'Hallo', internalDate: 1000 + i,
+      headers: { from: `Shop ${i % 3} <info@laden${i % 3}.de>`, subject: `Info ${i}`, 'authentication-results': 'dkim=pass; spf=pass; dmarc=pass' } } as Mail);
+    await t.dienst.tick(); // dabei lernt das Programm die Absender
+    const orig = t.gmail.holeMetadaten.bind(t.gmail); let abgefragt = 0;
+    t.gmail.holeMetadaten = async (ids: string[]) => { abgefragt += ids.length; return orig(ids); };
+    const imPosteingang = (await t.gmail.liste('in:inbox -is:starred')).ids.length;
+    const r = await t.dienst.allesEinordnen();
+    expect(imPosteingang).toBeGreaterThan(5);
+    expect(r.gesamt).toBe(imPosteingang);
+    expect(abgefragt).toBe(0);
+  });
+});
+
+describe('Einordnen schnell (Altbestand)', () => {
+  it('Mails, die vor dem Kopf-Speicher sortiert wurden, nutzen den Absender aus dem Verlauf', async () => {
+    const t = aufbau(); gesendet(t.gmail); await t.dienst.starten(); t.dienst.stoppen(); await scharf(t);
+    for (let i = 0; i < 12; i++) t.gmail.hinzufuegen({ id: `alt${i}`, threadId: `alt${i}`, labelIds: ['INBOX'], snippet: 'Hallo', internalDate: 2000 + i,
+      headers: { from: `Firma <info@firma${i % 2}.de>`, subject: `Info ${i}`, 'authentication-results': 'dkim=pass; spf=pass; dmarc=pass' } } as Mail);
+    await t.dienst.tick();
+    t.db.db.exec('DELETE FROM kopf'); // wie vor dem Update
+    const orig = t.gmail.holeMetadaten.bind(t.gmail); let abgefragt = 0;
+    t.gmail.holeMetadaten = async (ids: string[]) => { abgefragt += ids.length; return orig(ids); };
+    const vorher = (await t.gmail.liste('in:inbox -is:starred')).ids.length;
+    const r = await t.dienst.allesEinordnen();
+    expect(r.gesamt).toBe(vorher);
+    expect(abgefragt).toBeLessThan(vorher); // höchstens Mails ohne Verlauf (z. B. eigene) werden abgefragt
+  });
+});

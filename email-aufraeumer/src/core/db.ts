@@ -40,6 +40,8 @@ CREATE TABLE IF NOT EXISTS absender (
   abgemeldet INTEGER, listunsub TEXT
 );
 CREATE TABLE IF NOT EXISTS kontakte (adresse TEXT PRIMARY KEY);
+-- Absender je Mail lokal merken: Einordnen muss sie dann nicht bei Google einzeln abfragen (10× schneller)
+CREATE TABLE IF NOT EXISTS kopf (mail_id TEXT PRIMARY KEY, von TEXT NOT NULL, auth TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS verarbeitet (mail_id TEXT PRIMARY KEY, zeit INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS pruefen (
   mail_id TEXT PRIMARY KEY, zeit INTEGER NOT NULL, absender TEXT NOT NULL, name TEXT NOT NULL,
@@ -131,6 +133,30 @@ export class Speicher {
   }
   markiereVerarbeitet(mailId: string, zeit = Date.now()) {
     this.db.prepare('INSERT OR REPLACE INTO verarbeitet(mail_id, zeit) VALUES(?, ?)').run(mailId, zeit);
+  }
+  /** Absender + Echtheitsprüfung je Mail merken (aus jeder Abfrage bei Google). */
+  kopfMerken(mails: Array<{ id: string; headers: Record<string, string> }>) {
+    if (!mails.length) return;
+    const st = this.db.prepare('INSERT OR REPLACE INTO kopf (mail_id, von, auth) VALUES (?, ?, ?)');
+    this.db.exec('BEGIN');
+    try { for (const m of mails) st.run(m.id, m.headers['from'] ?? '', m.headers['authentication-results'] ?? ''); this.db.exec('COMMIT'); } catch (e) { this.db.exec('ROLLBACK'); throw e; }
+  }
+  /** Gemerkte Köpfe + letzte Einordnung für viele Mails auf einmal. */
+  koepfe(ids: string[]): Map<string, { von: string; auth: string; kategorie: string | null }> {
+    const out = new Map<string, { von: string; auth: string; kategorie: string | null }>();
+    for (let i = 0; i < ids.length; i += 500) {
+      const teil = ids.slice(i, i + 500), q = teil.map(() => '?').join(',');
+      for (const r of this.db.prepare(`SELECT k.mail_id AS id, k.von, k.auth, (SELECT p.kategorie FROM protokoll p WHERE p.mail_id = k.mail_id ORDER BY p.id DESC LIMIT 1) AS kategorie FROM kopf k WHERE k.mail_id IN (${q})`).all(...teil) as any[])
+        out.set(r.id, { von: r.von, auth: r.auth, kategorie: r.kategorie ?? null });
+      // ältere Mails (vor dem Kopf-Speicher sortiert): Absender aus dem Verlauf
+      const rest = teil.filter((id) => !out.has(id));
+      if (rest.length) {
+        const q2 = rest.map(() => '?').join(',');
+        for (const r of this.db.prepare(`SELECT p.mail_id AS id, p.absender, p.kategorie FROM protokoll p WHERE p.mail_id IN (${q2}) AND p.absender <> '' AND p.id = (SELECT MAX(id) FROM protokoll WHERE mail_id = p.mail_id)`).all(...rest) as any[])
+          out.set(r.id, { von: `<${r.absender}>`, auth: '', kategorie: r.kategorie ?? null });
+      }
+    }
+    return out;
   }
   vergiss(mailId: string) { this.db.prepare('DELETE FROM verarbeitet WHERE mail_id = ?').run(mailId); }
 

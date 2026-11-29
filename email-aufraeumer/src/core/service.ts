@@ -58,7 +58,10 @@ export class Aufraeumer extends Ereignisse {
 
   constructor(o: DienstOptionen) {
     super();
-    this.gmail = o.gmail; this.db = o.db; this.ki = o.ki ?? null; this.post = o.post;
+    this.gmail = o.gmail; this.db = o.db;
+    // jede Abfrage bei Google merkt sich die Absender – spätere Läufe brauchen sie nicht nochmal
+    { const g = this.gmail, orig = g.holeMetadaten.bind(g); const db = this.db;
+      g.holeMetadaten = async (ids: string[]) => { const m = await orig(ids); try { db.kopfMerken(m); } catch { /* egal */ } return m; }; } this.ki = o.ki ?? null; this.post = o.post;
     // Live-Abgleich: jede Änderung gleich fürs andere Gerät ablegen
     for (const k of ['aktion', 'einordnen', 'entruempeln', 'altbestand']) this.on(k, () => this.standBald());
     this.jetzt = o.jetzt ?? Date.now;
@@ -744,10 +747,28 @@ export class Aufraeumer extends Ereignisse {
   private einIds = new Map<string, string[]>();
 
   private zielOrdnerFuer(m: Mail): string {
-    // Spam/Betrug bekommt nie einen eigenen Ordner, sondern landet im Spam
     const kat = (this.db.db.prepare('SELECT kategorie FROM protokoll WHERE mail_id = ? ORDER BY id DESC LIMIT 1').get(m.id) as any)?.kategorie;
-    if (kat === 'spam' || kat === 'phishing' || /dkim=fail|spf=fail|dmarc=fail/i.test(m.headers['authentication-results'] ?? '')) return 'SPAM';
-    const von = (m.headers['from'] ?? '').toLowerCase();
+    return this.zielAusKopf(m.headers['from'] ?? '', m.headers['authentication-results'] ?? '', kat);
+  }
+
+  /** Ziel-Ordner für viele Mails: gemerkte Absender lokal, nur unbekannte werden bei Google abgefragt. */
+  private async zieleFuer(ids: string[]): Promise<Map<string, string[]>> {
+    const gruppen = new Map<string, string[]>();
+    const dazu = (z: string, id: string) => { if (!gruppen.has(z)) gruppen.set(z, []); gruppen.get(z)!.push(id); };
+    const bekannt = this.db.koepfe(ids);
+    for (const [id, k] of bekannt) dazu(this.zielAusKopf(k.von, k.auth, k.kategorie), id);
+    const fehlt = ids.filter((id) => !bekannt.has(id));
+    for (const m of fehlt.length ? await this.gmail.holeMetadaten(fehlt) : []) {
+      if (!m.labelIds.includes('INBOX') || m.labelIds.includes('STARRED')) continue;
+      dazu(this.zielOrdnerFuer(m), m.id);
+    }
+    return gruppen;
+  }
+
+  private zielAusKopf(fromHeader: string, auth: string, kat: string | null | undefined): string {
+    // Spam/Betrug bekommt nie einen eigenen Ordner, sondern landet im Spam
+    if (kat === 'spam' || kat === 'phishing' || /dkim=fail|spf=fail|dmarc=fail/i.test(auth)) return 'SPAM';
+    const von = fromHeader.toLowerCase();
     const adresse = /[^<\s"]+@[^>\s"]+/.exec(von)?.[0] ?? '';
     const domain = adresse.split('@')[1] ?? '';
     const basis = ordnerBasis(domain);
@@ -762,13 +783,9 @@ export class Aufraeumer extends Ereignisse {
     const ids = await this.alleIds(q);
     this.einordnen.gesamt = ids.length; this.emit('einordnen', { ...this.einordnen });
     const gruppen = new Map<string, string[]>();
-    for (let i = 0; i < ids.length; i += 100) {
-      for (const m of await this.gmail.holeMetadaten(ids.slice(i, i + 100))) {
-        const ziel = this.zielOrdnerFuer(m);
-        if (!gruppen.has(ziel)) gruppen.set(ziel, []);
-        gruppen.get(ziel)!.push(m.id);
-      }
-      this.einordnen.erledigt = Math.min(ids.length, i + 100); this.emit('einordnen', { ...this.einordnen });
+    for (let i = 0; i < ids.length; i += 500) {
+      for (const [z, l] of await this.zieleFuer(ids.slice(i, i + 500))) { if (!gruppen.has(z)) gruppen.set(z, []); gruppen.get(z)!.push(...l); }
+      this.einordnen.erledigt = Math.min(ids.length, i + 500); this.emit('einordnen', { ...this.einordnen });
     }
     this.einIds = gruppen;
     this.einordnen = { phase: 'bereit', gesamt: ids.length, erledigt: 0, ziele: [...gruppen].map(([name, l]) => ({ name: name === 'SPAM' ? 'Spam' : name, anzahl: l.length })).sort((a, b) => b.anzahl - a.anzahl) };
@@ -816,16 +833,13 @@ export class Aufraeumer extends Ereignisse {
         const teil = ids.slice(i, i + 500);
         for (let versuch = 0; ; versuch++) {
           try {
-            const gruppen = new Map<string, string[]>();
-            for (const m of await this.gmail.holeMetadaten(teil)) {
-              if (!m.labelIds.includes('INBOX') || m.labelIds.includes('STARRED')) continue;
-              const z = this.zielOrdnerFuer(m); if (!gruppen.has(z)) gruppen.set(z, []); gruppen.get(z)!.push(m.id);
-            }
-            for (const [name, g] of gruppen) {
+            const gruppen = await this.zieleFuer(teil);
+            // alle Ordner eines Häppchens gleichzeitig verschieben (je ein Sammel-Aufruf)
+            await Promise.all([...gruppen].map(async ([name, g]) => {
               const label = name === 'SPAM' ? 'SPAM' : await this.aus.labelId(name);
               await this.gmail.batchModify(g, [label], ['INBOX']);
               rueck[name] = [...(rueck[name] ?? []), ...g];
-            }
+            }));
             merke();
             break;
           } catch (e) {
