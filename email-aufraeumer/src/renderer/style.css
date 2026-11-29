@@ -793,3 +793,10 @@ body.handy [data-nur-pc], body.handy #update { display: none !important; }
 .pf-titelzeile { margin: 4px 18px 6px; }
 .pf-titelzeile .pf-titel { margin: 0; }
 .pf-titelknoepfe { align-items: center; } .pf-titelknoepfe .knopf { display: inline-flex; align-items: center; }
+
+/* Live vom anderen Gerät */
+.alt-status.fern { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.fern-punkt { width: 9px; height: 9px; border-radius: 50%; background: var(--text-3); flex: none; }
+.fern-punkt.an { background: var(--c-wichtig); box-shadow: 0 0 0 0 color-mix(in oklch, var(--c-wichtig) 60%, transparent); animation: fernPuls 1.4s ease-out infinite; }
+@keyframes fernPuls { to { box-shadow: 0 0 0 9px transparent; } }
+@media (prefers-reduced-motion: reduce) { .fern-punkt.an { animation: none; } }

@@ -40,6 +40,8 @@ async function baue(gmail: GmailPort, opt: { hintergrund?: boolean }): Promise<H
   const postfach = new Postfach(gmail, (id) => (db.db.prepare('SELECT kategorie FROM protokoll WHERE mail_id = ? ORDER BY id DESC LIMIT 1').get(id) as any)?.kategorie ?? null, () => dienst.email || 'ich');
   postfach.platz = (b) => db.platzMerken(b);
 
+  // Zahlen: frischer PC-Stand (≤ 90 s) hat Vorrang – so stimmen Handy und PC sofort überein
+  const pcZahlen = () => { const f = dienst.fern; return f && f.von !== 'handy' && Date.now() - f.zeit < 90_000 ? { ...db.statistik(), ...f.statistik } : db.statistik(); };
   const hoerer = new Set<Hoerer>();
   const sende = (k: string, d: unknown) => { for (const f of hoerer) { try { f(k, d); } catch { /* egal */ } } };
   const logZeilen: string[] = [];
@@ -50,8 +52,8 @@ async function baue(gmail: GmailPort, opt: { hintergrund?: boolean }): Promise<H
     updateStand: () => ({ stand: 'aus', version: 'Handy' }), updateJetzt: () => {}, updateSuchen: () => {},
     zustand: () => ({
       demo: false, handy: true, credentials: true, angemeldet: true,
-      status: dienst.statusInfo(), statistik: db.statistik(), einstellungen: db.einstellungen(),
-      altbestand: dienst.altbestand, einordnen: dienst.einordnen, einordnenRueck: !!db.get('einordnenLetzter', null), entruempeln: dienst.entruempeln, entruempelnRueck: !!db.get('entruempelnLetzter', null),
+      status: dienst.statusInfo(), statistik: pcZahlen(), einstellungen: db.einstellungen(),
+      altbestand: dienst.zurAnzeige('altbestand'), einordnen: dienst.zurAnzeige('einordnen'), einordnenRueck: !!db.get('einordnenLetzter', null), entruempeln: dienst.zurAnzeige('entruempeln'), entruempelnRueck: !!db.get('entruempelnLetzter', null),
       autoFilter: 0, kontakte: db.anzahlKontakte(), ki: { schluessel: false, ausgegebenEuro: 0 }, autostart: false, kategorien: KATEGORIE_NAME, drive: false,
     }),
     protokoll: (f) => db.protokoll(f ?? {}),
@@ -110,6 +112,14 @@ async function baue(gmail: GmailPort, opt: { hintergrund?: boolean }): Promise<H
     }, 8000);
   };
   dienst.on('aktion', () => zumPc());
+  // Live-Abgleich: alle 2 s den PC-Stand lesen, solange die App sichtbar ist; bei neuen Zahlen/Aktionen Ansicht auffrischen
+  let letzteFern = '';
+  dienst.on('fern', (s: any) => {
+    const k = JSON.stringify([s.statistik, s.letzte?.[0]?.zeit, s.status]);
+    if (k !== letzteFern) { letzteFern = k; sende('abgleich', null); }
+  });
+  // (im Hintergrund der Hauptansicht liest app.ts den PC-Stand schon selbst – nicht doppelt abfragen)
+  if (!opt.hintergrund) { setInterval(() => { if (document.visibilityState === 'visible') void dienst.fernLesen().catch(() => {}); }, 2000); void dienst.fernLesen().catch(() => {}); }
   await vomPc();
   setInterval(() => void vomPc(), 3 * 60_000);
 

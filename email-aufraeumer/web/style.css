@@ -325,3 +325,13 @@ body:has(.ebene) .toast { bottom: calc(84px + var(--unten)); }
 .ordner-wolke button { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; padding: 0 8px 0 14px; border: 0; border-radius: 14px; background: var(--flaeche); font-weight: 700; font-size: 15px; }
 .ordner-wolke b { font-size: 13px; background: var(--flaeche-2); padding: 2px 8px; border-radius: 8px; color: var(--text-2); }
 @media (min-width: 900px) { .ebene.aufr-ebene { left: 460px; } }
+
+/* Live vom PC: was der PC gerade erledigt */
+.live-band { margin: 0 20px 12px; padding: 12px 14px; border-left: 3px solid var(--c-wichtig, #5fd38a); background: color-mix(in oklch, var(--c-wichtig, #5fd38a) 10%, transparent); border-radius: 0 12px 12px 0; }
+.live-band[hidden] { display: none; }
+.live-band p { margin: 0 0 8px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 15px; }
+.live-punkt { width: 9px; height: 9px; border-radius: 50%; background: var(--c-wichtig, #5fd38a); animation: livePuls 1.4s ease-out infinite; }
+@keyframes livePuls { 0% { box-shadow: 0 0 0 0 color-mix(in oklch, var(--c-wichtig, #5fd38a) 70%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
+.live-balken { height: 4px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; }
+.live-balken i { display: block; height: 100%; background: var(--c-wichtig, #5fd38a); transition: width .5s ease; }
+@media (prefers-reduced-motion: reduce) { .live-punkt { animation: none; } .live-balken i { transition: none; } }

@@ -173,7 +173,7 @@ const API: Record<string, Fn> = {
     return {
       demo: DEMO, credentials: DEMO || anmeldung.hatCredentials(), angemeldet: DEMO || anmeldung.istAngemeldet(),
       status: dienst?.statusInfo() ?? null, statistik: db.statistik(), einstellungen: db.einstellungen(),
-      altbestand: dienst?.altbestand ?? null, einordnen: dienst?.einordnen ?? null, einordnenRueck: !!db.get('einordnenLetzter', null), entruempeln: dienst?.entruempeln ?? null, entruempelnRueck: !!db.get('entruempelnLetzter', null), autoFilter: dienst?.autoFilterAnzahl() ?? 0, kontakte: db.anzahlKontakte(),
+      altbestand: dienst?.zurAnzeige('altbestand') ?? null, einordnen: dienst?.zurAnzeige('einordnen') ?? null, einordnenRueck: !!db.get('einordnenLetzter', null), entruempeln: dienst?.zurAnzeige('entruempeln') ?? null, entruempelnRueck: !!db.get('entruempelnLetzter', null), autoFilter: dienst?.autoFilterAnzahl() ?? 0, kontakte: db.anzahlKontakte(),
       ki: { schluessel: !!process.env.ANTHROPIC_API_KEY, ausgegebenEuro: kiBudget(() => db.get('kiVerbrauch', { ausgegebenUsd: 0, monat: '' }), () => {}, () => 0, () => db.einstellungen().kiUsdProEuro).ausgegebenEuro() },
       autostart: app.getLoginItemSettings().openAtLogin, kategorien: KATEGORIE_NAME, drive: DEMO || anmeldung.hatScope(DRIVE_SCOPE),
     };
@@ -402,6 +402,8 @@ app.whenReady().then(async () => {
     },
     vorBeenden: (still) => { beenden = true; dienst?.stoppen(); if (still) try { fs.writeFileSync(STILL_MARKE, '1'); } catch { /* egal */ } },
   });
+  // Live-Abgleich: alle 2 s nachsehen, ob das Handy gerade etwas erledigt (nur wenn das Fenster offen ist)
+  if (!SMOKE) setInterval(() => { if (dienst && fenster && !fenster.isDestroyed() && fenster.isVisible()) void dienst.fernLesen().catch(() => {}); }, 2000);
   // Sobald Tiry das Fenster öffnet oder anklickt: gleich nach einer neuen Version schauen (höchstens jede Minute)
   let letzteSuche = 0;
   const suchenBeiBlick = () => { if (Date.now() - letzteSuche > 60_000) { letzteSuche = Date.now(); void updater?.suchen(); } };

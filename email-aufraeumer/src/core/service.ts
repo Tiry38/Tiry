@@ -12,7 +12,7 @@ import { abmelden, type HttpPost } from './unsubscribe';
 import { kiBudget } from './ai';
 import { standardEinstellungen, trockenlaufRestTage } from './settings';
 import { ordnerBasis, ordnerName } from './ordner';
-import { standNachricht, zielVon, fachVon, type Stand } from './stand';
+import { standNachricht, standLesen, zielVon, fachVon, aktiv, STAND_BETREFF, HANDY_STAND_BETREFF, type Stand } from './stand';
 import { pcExport, pcFingerabdruck, handyImport, datenNachricht, PC_DATEN, HANDY_DATEN, type HandyDaten } from './abgleich';
 import type { Schutz } from './types';
 
@@ -58,6 +58,8 @@ export class Aufraeumer extends Ereignisse {
   constructor(o: DienstOptionen) {
     super();
     this.gmail = o.gmail; this.db = o.db; this.ki = o.ki ?? null; this.post = o.post;
+    // Live-Abgleich: jede Änderung gleich fürs andere Gerät ablegen
+    for (const k of ['aktion', 'einordnen', 'entruempeln', 'altbestand']) this.on(k, () => this.standBald());
     this.jetzt = o.jetzt ?? Date.now;
     if (!this.db.get('einstellungen', null)) this.db.set('einstellungen', standardEinstellungen(this.jetzt()));
     // Tiry's Mails ist live: alte Standard-Einstellung (60 s) einmalig auf 5 s umstellen
@@ -159,7 +161,7 @@ export class Aufraeumer extends Ereignisse {
         this.db.set('einordnenZeit', this.jetzt()); void this.gelesenNachEinordnen().catch((e) => this.log(`Einordnen: ${(e as Error).message}`));
       }
       // Alle 2 Minuten: Stand für die Handy-App in Gmail ablegen
-      if (this.jetzt() - this.db.get<number>('standZeit', 0) > 2 * 60_000) { this.db.set('standZeit', this.jetzt()); void this.standSchreiben().catch((e) => this.log(`Stand fürs Handy: ${(e as Error).message}`)); }
+      if (!this.ohneGmailRegeln && this.jetzt() - this.db.get<number>('standZeit', 0) > 2 * 60_000) { this.db.set('standZeit', this.jetzt()); void this.standSchreiben().catch((e) => this.log(`Stand fürs Handy: ${(e as Error).message}`)); }
       // Alle 30 Minuten: neue Gmail-Filter nachtragen, damit Google auch ohne PC aufräumt (einmal fragen, danach still)
       const einst = this.db.einstellungen();
       if (!einst.trockenlauf && this.jetzt() - this.db.get<number>('filterStand', 0) > 30 * 60_000) {
@@ -772,7 +774,11 @@ export class Aufraeumer extends Ereignisse {
       heute[fachVon(e.kategorie)][e.trocken && weg ? 'probe' : 'echt']++;
     }
     const a = this.altbestand;
+    const ei = this.einordnen, en = this.entruempeln;
     return {
+      von: this.ohneGmailRegeln ? 'handy' : 'pc',
+      einordnen: ei.phase !== 'leer' ? { ...ei, ziele: ei.ziele.slice(0, 40) } : null,
+      entruempeln: en.phase !== 'leer' ? { ...en } : null,
       v: 1, zeit: this.jetzt(), status: this.statusInfo().status, heute, statistik: this.db.statistik(this.jetzt()),
       letzte: alle.filter((e) => e.mailId !== '-').slice(0, 25).map((e) => ({ zeit: e.zeit, absender: e.absender, betreff: e.betreff.slice(0, 120), kategorie: e.kategorie, trocken: e.trocken, ...zielVon(e) })),
       altbestand: a && a.phase !== 'leer' ? { phase: a.phase, gesamt: a.gesamt, erledigt: a.erledigt, geschafft: a.geschafft } : null,
@@ -783,8 +789,46 @@ export class Aufraeumer extends Ereignisse {
 
   async standSchreiben(): Promise<void> {
     if (!this.gmail.standSpeichern) return;
-    const id = await this.gmail.standSpeichern(standNachricht(this.baueStand(), this.email || 'ich'), this.db.get<string | null>('standEntwurf', null));
-    this.db.set('standEntwurf', id);
+    const handy = this.ohneGmailRegeln, schluessel = handy ? 'handyStandEntwurf' : 'standEntwurf';
+    const id = await this.gmail.standSpeichern(standNachricht(this.baueStand(), this.email || 'ich', handy ? HANDY_STAND_BETREFF : STAND_BETREFF), this.db.get<string | null>(schluessel, null));
+    this.db.set(schluessel, id);
+  }
+
+  // ---------------- Live-Abgleich PC ⇄ Handy ----------------
+  // Jede Änderung wird nach höchstens 1,5 s als Stand in Gmail abgelegt; das andere Gerät liest ihn alle 2 s.
+  // So sehen PC und Handy dasselbe – auch den Fortschritt von „Alles einordnen“, Entrümpeln und Altbestand.
+  /** Letzter Stand des anderen Geräts (am PC: das Handy, am Handy: der PC). */
+  fern: Stand | null = null;
+  private standTimer: ReturnType<typeof setTimeout> | null = null;
+  private warArbeit = false;
+  /** Arbeitet dieses Gerät gerade an etwas Großem? */
+  arbeitetSelbst(): boolean { return aktiv(this.altbestand?.phase) || aktiv(this.einordnen.phase) || aktiv(this.entruempeln.phase); }
+  /** Stand gebündelt (≤ 1,5 s) ablegen. Das Handy nur, solange es selbst arbeitet (und einmal danach). */
+  standBald(): void {
+    const a = this.arbeitetSelbst();
+    if (this.ohneGmailRegeln && !a && !this.warArbeit) return;
+    this.warArbeit = a;
+    if (this.standTimer) return;
+    this.standTimer = setTimeout(() => { this.standTimer = null; void this.standSchreiben().catch((e) => this.log(`Stand: ${(e as Error).message}`)); }, 1500);
+  }
+  /** Stand des anderen Geräts lesen; bei Änderung die Anzeige sofort nachziehen. */
+  async fernLesen(): Promise<void> {
+    if (!this.gmail.standText) return;
+    const t = await this.gmail.standText(this.ohneGmailRegeln ? STAND_BETREFF : HANDY_STAND_BETREFF);
+    const s = t ? standLesen(t) : null;
+    if (!s || s.zeit === this.fern?.zeit) return;
+    const alt = this.fern; this.fern = s;
+    for (const k of ['einordnen', 'entruempeln', 'altbestand'] as const) if (JSON.stringify(alt?.[k] ?? null) !== JSON.stringify(s[k] ?? null)) this.emit(k, this.zurAnzeige(k));
+    this.emit('fern', s);
+  }
+  /** Was die Oberfläche zeigt: die eigene Arbeit – oder, wenn hier nichts läuft, die des anderen Geräts (mit Herkunft). */
+  zurAnzeige(k: 'einordnen' | 'entruempeln' | 'altbestand'): any {
+    const eigen: any = this[k];
+    if (eigen && aktiv(eigen.phase)) return eigen;
+    const f = this.fern, fe: any = f?.[k];
+    if (!f || !fe || this.jetzt() - f.zeit > 90_000) return eigen;
+    if (aktiv(fe.phase) || (fe.phase === 'fertig' && (!eigen || eigen.phase === 'leer' || (eigen.zeit ?? 0) < (fe.zeit ?? 0)))) return { ...fe, fern: f.von ?? (this.ohneGmailRegeln ? 'pc' : 'handy') };
+    return eigen;
   }
 
   /** PC-Seite des Abgleichs: Handy-Änderungen einfügen, dann (wenn sich etwas geändert hat) eigene Daten fürs Handy ablegen. */

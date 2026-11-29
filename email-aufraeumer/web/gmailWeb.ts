@@ -49,6 +49,7 @@ export function erzeugeWebGmail(token: () => string | null): GmailPort {
     return out;
   }
 
+  const standIds = new Map<string, string>(); // Betreff → Entwurfs-ID (Live-Abgleich)
   const kopfParam = METADATEN_HEADER.concat(['Content-Type', 'Message-ID', 'References']).map((h) => `metadataHeaders=${encodeURIComponent(h)}`).join('&');
 
   const port: GmailPort = {
@@ -114,9 +115,17 @@ export function erzeugeWebGmail(token: () => string | null): GmailPort {
       return r.id;
     },
     async standText(betreff) {
+      // Live-Abgleich: gemerkten Entwurf direkt lesen (1 Abfrage), sonst suchen
+      const id0 = standIds.get(betreff);
+      if (id0) {
+        try { const d = await rufe(`/drafts/${id0}?format=full`); const v = zerlegeVoll(d.message); if ((v.text ?? '').includes('TIRYS-MAILS-STAND')) return v.text ?? null; }
+        catch (e: any) { if (e?.code !== 404) throw e; }
+        standIds.delete(betreff);
+      }
       const l = await rufe(`/drafts?maxResults=5&q=${encodeURIComponent(`subject:"${betreff.split('(')[0].trim()}"`)}`);
       const id = l.drafts?.[0]?.id;
       if (!id) return null;
+      standIds.set(betreff, id);
       const d = await rufe(`/drafts/${id}?format=full`);
       const v = zerlegeVoll(d.message);
       return v.text ?? null;

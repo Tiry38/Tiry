@@ -390,6 +390,19 @@ export class PostfachUI {
     finally { (window as any).__einordnen = null; balken.hidden = true; knopf.disabled = false; this.listen.clear(); void this.laden(); void this.ordnerLaden(); }
   }
 
+  /** „Alles einordnen“ läuft auf dem anderen Gerät: Fortschritt live über der Liste, Liste zieht mit. */
+  fernEinordnen(d: any) {
+    if (!d?.fern) return;
+    const balken = this.wurzel.querySelector<HTMLElement>('#pf-einordnen'); if (!balken) return;
+    const geraet = d.fern === 'handy' ? 'am Handy' : 'am PC';
+    if (d.phase === 'laeuft' || d.phase === 'zaehlt') {
+      balken.hidden = false;
+      balken.innerHTML = `<p><b>Live ${geraet}:</b> ordnet ein … <b>${d.erledigt.toLocaleString('de-DE')}</b> von ${d.gesamt.toLocaleString('de-DE')}</p><div class="fortschritt"><i></i></div>`;
+      balken.querySelector<HTMLElement>('i')!.style.width = `${Math.max(3, Math.round((d.erledigt / Math.max(1, d.gesamt)) * 100))}%`;
+    } else balken.hidden = true;
+    this.listen.clear(); void this.laden(); if (d.phase === 'fertig') void this.ordnerLaden();
+  }
+
   /** Alle Mails im aktuellen Ordner als gelesen markieren – mit Rückgängig. */
   private async alleGelesen() {
     const o = this.ordner.find((x) => x.id === this.aktiv);

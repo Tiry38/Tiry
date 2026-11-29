@@ -524,7 +524,16 @@ async function einstellungen() {
 }
 
 function speicher(b: number) { return b > 1_073_741_824 ? `${(b / 1_073_741_824).toFixed(1).replace('.', ',')} GB` : `${Math.max(1, Math.round(b / 1_048_576))} MB`; }
+/** Arbeit läuft auf dem anderen Gerät: live mitzeigen (ohne Knöpfe – gesteuert wird dort). */
+function fernHtml(d: any, tut: string): string {
+  const geraet = d.fern === 'handy' ? 'am Handy' : 'am PC';
+  const p = d.gesamt ? Math.round((d.erledigt / d.gesamt) * 100) : 0;
+  if (d.phase === 'fertig') return `<p class="alt-status fern"><span class="fern-punkt" aria-hidden="true"></span><b>Fertig</b> – ${geraet} erledigt${d.gesamt ? `: ${zahl(d.gesamt)} Mails` : ''}.</p>`;
+  return `<p class="alt-status fern"><span class="fern-punkt an" aria-hidden="true"></span><b>Live ${geraet}:</b> ${tut} … <b>${zahl(d.erledigt)}</b> von ${zahl(d.gesamt)}</p><div class="fortschritt"><i data-stil="width:${p}%"></i></div>`;
+}
+
 function altbestandHtml(ab: any): string {
+  if (ab?.fern) return fernHtml(ab, 'räumt das alte Postfach auf');
   const platz = z?.einstellungen?.altPlatzSchaffen !== false;
   const platzSchalter = `<label class="zeile alt-platz"><button class="schalter" role="switch" aria-checked="${platz}" data-ab="platz" aria-label="Platz schaffen"></button>
     <span><b>Platz schaffen:</b> alte Werbung und Newsletter in den Papierkorb (statt nur ins Archiv). Rechnungen, Bestellungen und Leute, denen du schreibst, bleiben.</span></label>`;
@@ -552,6 +561,7 @@ function altbestandHtml(ab: any): string {
     <div class="zeile"><button class="knopf" data-ab="vorschau">Nochmal durchsehen</button></div>`;
 }
 function einordnenHtml(ei: any): string {
+  if (ei?.fern) return fernHtml(ei, 'ordnet ein');
   const rueck = (z?.einordnenRueck || ei?.phase === 'fertig') ? '<button class="knopf leise" data-ei="zurueck">Einordnen rückgängig machen</button>' : '';
   const auto = z?.einstellungen?.gelesenEinordnen ? '<p class="alt-status">✓ Läuft automatisch: gelesene Mails ordne ich nach einem Tag ein.</p>' : '';
   if (!ei || ei.phase === 'leer') return `${auto}<div class="zeile"><button class="knopf voll gross" data-ei="vorschau">Nachzählen</button>${rueck}</div>`;
@@ -580,6 +590,7 @@ function einordnenKnoepfe() {
 }
 
 function entruempelnHtml(en: any): string {
+  if (en?.fern) return fernHtml(en, 'entrümpelt');
   const rueck = (z?.entruempelnRueck || en?.phase === 'fertig') ? '<button class="knopf leise" data-en="zurueck">Letztes Entrümpeln rückgängig machen</button>' : '';
   if (!en || en.phase === 'leer') return `<div class="zeile"><button class="knopf voll gross" data-en="vorschau">Nachzählen</button>${rueck}</div>`;
   if (en.phase === 'zaehlt') return '<p class="alt-status">Ich zähle nach … (dauert bei vielen Mails ein, zwei Minuten)</p>';
@@ -693,7 +704,7 @@ function ereignis(kanal: string, d: any) {
   } else if (kanal === 'status') { if (z) { const vorher = z.status?.status; z.status = d; setzeStatus(d); if (ansicht === 'cockpit' && vorher !== d.status) void cockpit(); } }
   else if (kanal === 'abgleich') { void laden().then(() => zeichne()); }
   else if (kanal === 'ordnerLoeschen') { (window as any).__ordnerLoeschen?.(d); }
-  else if (kanal === 'einordnen') { (window as any).__einordnen?.(d); if (z) z.einordnen = d; const ei = document.getElementById('einordnen'); if (ei) { ei.innerHTML = einordnenHtml(d); einordnenKnoepfe(); } }
+  else if (kanal === 'einordnen') { (window as any).__einordnen?.(d); post?.fernEinordnen(d); if (z) z.einordnen = d; const ei = document.getElementById('einordnen'); if (ei) { ei.innerHTML = einordnenHtml(d); einordnenKnoepfe(); } }
   else if (kanal === 'entruempeln') { if (z) z.entruempeln = d; const en = document.getElementById('entruempeln'); if (en) { en.innerHTML = entruempelnHtml(d); entruempelnKnoepfe(); } }
   else if (kanal === 'altbestand') { if (z) z.altbestand = d; const ab = document.getElementById('altbestand'); if (ab) { ab.innerHTML = altbestandHtml(d); altbestandKnoepfe(); } }
   else if (kanal === 'frage' && d?.art === 'filter') { void filterFrage(d.anzahl); }

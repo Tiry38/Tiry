@@ -5,7 +5,7 @@ import type { GmailPort } from '../src/core/gmail';
 import { KATEGORIE_NAME, type Kategorie } from '../src/core/types';
 import { textZuHtml, bytesZuBase64 } from '../src/core/mime';
 import { erzeugeWebGmail, AnmeldungAbgelaufen } from './gmailWeb';
-import { STAND_BETREFF, standLesen, standNachricht, type Stand } from '../src/core/stand';
+import { STAND_BETREFF, standLesen, standNachricht, aktiv, type Stand } from '../src/core/stand';
 import * as an from './anmeldung';
 
 // ---------- Grundlagen ----------
@@ -214,6 +214,7 @@ function listeGeruest() {
     <header class="kopf">${marke()}<button class="ikon" id="suchen" aria-label="Suchen">${ik('suche')}</button><button class="ikon" id="konto" aria-label="Konto">${ik('abmelden')}</button></header>
     <div class="titel"><h1 id="titel"></h1><p><span class="live" id="live"></span><span id="unter"></span></p></div>
     <form class="suche" id="suchform" role="search" hidden><input id="suchfeld" type="search" enterkeyhint="search" placeholder="Absender, Betreff, Text" aria-label="Suchen"><button class="ikon" type="button" id="suche-zu" aria-label="Suche schließen">${ik('zu')}</button></form>
+    <div class="live-band" id="live-band" role="status" hidden></div>
     <div class="zug" aria-hidden="true"><span class="zug-text" id="zug-text">Loslassen zum Aktualisieren</span></div>
     <ul class="zeilen" id="zeilen"></ul>
     <div class="mehr" id="mehr"></div>
@@ -547,6 +548,28 @@ async function mailZusatz() {
   let signatur;
   try { signatur = kernLaeuft ? (await kernLaeuft).db.einstellungen().signatur : undefined; } catch { /* egal */ }
   return { bilder: bilderWeb ?? undefined, signatur };
+}
+
+let pcLive = '';
+async function liveVomPc() {
+  if (document.hidden) return;
+  let s: Stand | null = null;
+  try { const t = await gmail.standText?.(STAND_BETREFF); s = t ? standLesen(t) : null; } catch { return; }
+  liveBand(s);
+  if (!s) return;
+  const k = String(s.zeit);
+  if (k !== pcLive) { const erst = !pcLive; pcLive = k; if (!erst) void abgleich(); }
+}
+/** Band über der Liste: was der PC gerade erledigt, mit Fortschritt (live). */
+function liveBand(s: Stand | null) {
+  const el = document.getElementById('live-band'); if (!el) return;
+  const frisch = !!s && Date.now() - s.zeit < 90_000;
+  const arbeiten: Array<[any, string]> = frisch ? [[s!.einordnen, 'ordnet ein'], [s!.entruempeln, 'entrümpelt'], [s!.altbestand, 'räumt das alte Postfach auf']] : [];
+  const a = arbeiten.find(([d]) => d && aktiv(d.phase));
+  if (!a) { el.hidden = true; return; }
+  const [d, tut] = a, p = d.gesamt ? Math.round((d.erledigt / d.gesamt) * 100) : 0;
+  el.hidden = false;
+  el.innerHTML = `<p><span class="live-punkt" aria-hidden="true"></span><b>Live am PC:</b> ${tut} … <b>${d.erledigt.toLocaleString('de-DE')}</b> von ${d.gesamt.toLocaleString('de-DE')}</p><div class="live-balken"><i style="width:${Math.max(3, p)}%"></i></div>`;
 }
 
 async function aufraeumerAnsicht() {
@@ -929,6 +952,8 @@ async function start() {
   await laden(true);
   balkenStoss(0.8);
   setInterval(abgleich, DEMO ? 4000 : 8000);
+  // Live vom PC: alle 2 s den Stand lesen – laufende Arbeiten sofort zeigen, bei jeder PC-Aktion die Liste gleich nachziehen
+  if (!DEMO) { setInterval(() => void liveVomPc(), 2000); void liveVomPc(); }
   // Der Aufräumer räumt auch hier mit auf, solange die App offen ist (eigene Datenbank auf dem Handy)
   // eigene Leitung (eigene Bremse) und erst nach dem ersten Laden – die Mail-Liste hat immer Vorrang
   if (!DEMO) setTimeout(() => { kernLaeuft = import('./aufrKern').then((m) => m.handyKern(erzeugeWebGmail(an.token), { hintergrund: true })); }, 15_000);

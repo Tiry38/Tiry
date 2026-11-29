@@ -161,6 +161,7 @@ export function erzeugeGoogleGmail(auth: any, zaehle: (methode: string, einheite
     return out;
   }
 
+  const standIds = new Map<string, string>(); // Betreff → Entwurfs-ID (Live-Abgleich)
   return {
     async profil() {
       const r = await ruf('getProfile', () => gmail.users.getProfile({ userId: me }));
@@ -258,6 +259,24 @@ export function erzeugeGoogleGmail(auth: any, zaehle: (methode: string, einheite
       let daten = teil.body?.data as string | undefined;
       if (!daten && teil.body?.attachmentId) daten = (await ruf('messages.attachments.get', () => gmail.users.messages.attachments.get({ userId: me, messageId: d.data.message!.id!, id: teil.body.attachmentId }))).data.data ?? undefined;
       return daten ? Buffer.from(daten.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8') : null;
+    },
+    async standText(betreff) {
+      // Stand des anderen Geräts: Entwurf direkt per gemerkter ID lesen (1 Abfrage), sonst suchen
+      const text = (d: any): string | null => {
+        const such = (p: any): any => { if (!p) return null; if (/text\/plain/i.test(p.mimeType ?? '') && p.body?.data) return p; for (const k of p.parts ?? []) { const t = such(k); if (t) return t; } return null; };
+        const t = such(d?.message?.payload); return t ? Buffer.from(t.body.data.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8') : null;
+      };
+      const id0 = standIds.get(betreff);
+      if (id0) {
+        try { const d = await ruf('drafts.get', () => gmail.users.drafts.get({ userId: me, id: id0, format: 'full' })); const t = text(d.data); if (t?.includes('TIRYS-MAILS-STAND')) return t; }
+        catch (e: any) { if ((e?.code ?? e?.status) !== 404) throw e; }
+        standIds.delete(betreff);
+      }
+      const l = await ruf('drafts.list', () => gmail.users.drafts.list({ userId: me, maxResults: 5, q: `subject:"${betreff.split('(')[0].trim()}"` }));
+      const id = l.data.drafts?.[0]?.id; if (!id) return null;
+      standIds.set(betreff, id);
+      const d = await ruf('drafts.get', () => gmail.users.drafts.get({ userId: me, id, format: 'full' }));
+      return text(d.data);
     },
     async standSpeichern(raw, draftId) {
       const b64 = Buffer.from(raw, 'utf8').toString('base64url');

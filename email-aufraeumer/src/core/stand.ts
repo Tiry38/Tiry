@@ -4,6 +4,10 @@
 import type { Kategorie, ProtokollEintrag } from './types';
 
 export const STAND_BETREFF = "Tiry's Mails · Stand vom Aufräumer (bitte nicht löschen)";
+/** Stand vom Handy (nur während das Handy selbst etwas Großes erledigt) – der PC liest ihn mit. */
+export const HANDY_STAND_BETREFF = "Tiry's Mails · Stand vom Handy (bitte nicht löschen)";
+/** Gilt eine Arbeit als „läuft gerade“? */
+export const aktiv = (phase?: string) => phase === 'laeuft' || phase === 'zaehlt' || phase === 'vorschau';
 const ANFANG = '----- TIRYS-MAILS-STAND -----';
 const ENDE = '----- ENDE -----';
 
@@ -17,6 +21,10 @@ export interface Stand {
   altbestand: { phase: string; gesamt: number; erledigt: number; geschafft?: { papierkorb: number; archiv: number; ordner: number; freiBytes: number } } | null;
   ordner: Array<{ name: string; anzahl: number }>;
   gmailRegeln: number;
+  /** Große Arbeiten mit Fortschritt – damit das andere Gerät sie live mitsieht */
+  einordnen?: { phase: string; gesamt: number; erledigt: number; ziele: Array<{ name: string; anzahl: number }>; zeit?: number } | null;
+  entruempeln?: { phase: string; gelesen: number; archiv: number; erledigt: number; gesamt: number; zeit?: number } | null;
+  von?: 'pc' | 'handy';
 }
 
 export const fachVon = (k: Kategorie): string => (k === 'spam' || k === 'phishing' ? 'muell' : k);
@@ -33,11 +41,11 @@ export function zielVon(e: ProtokollEintrag): { ziel: Stand['letzte'][number]['z
 }
 
 /** Als RFC-822-Nachricht (für drafts.create/update). Base64 hält die Daten sauber, egal welche Umlaute. */
-export function standNachricht(s: Stand, an: string): string {
+export function standNachricht(s: Stand, an: string, betreff = STAND_BETREFF): string {
   const json = JSON.stringify(s);
   const b64 = btoa(String.fromCharCode(...new TextEncoder().encode(json))).replace(/.{76}/g, '$&\n');
   const text = `Diesen Entwurf schreibt dein PC-Programm Tiry's Mails – die Handy-App liest daraus die Aufräum-Übersicht.\nBitte nicht löschen und nicht absenden (er wird von selbst aktuell gehalten).\n\n${ANFANG}\n${b64}\n${ENDE}\n`;
-  return [`To: ${an}`, `Subject: =?UTF-8?B?${btoa(String.fromCharCode(...new TextEncoder().encode(STAND_BETREFF)))}?=`, 'MIME-Version: 1.0',
+  return [`To: ${an}`, `Subject: =?UTF-8?B?${btoa(String.fromCharCode(...new TextEncoder().encode(betreff)))}?=`, 'MIME-Version: 1.0',
     'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: 8bit', '', text].join('\r\n');
 }
 
