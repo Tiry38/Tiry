@@ -455,3 +455,22 @@ describe('Posteingang entrümpeln', () => {
     expect(t.gmail.get('info1').labelIds).toContain('INBOX');
   });
 });
+
+describe('Leere Ordner', () => {
+  it('werden gelöscht – nicht mit Mails, nicht mit Unterordnern, nicht wenn ein Filter sie befüllt', async () => {
+    const t = aufbau(); gesendet(t.gmail); await t.dienst.starten(); t.dienst.stoppen(); await scharf(t);
+    const leer = await t.gmail.labelAnlegen('Alt/Leer');
+    const voll = await t.gmail.labelAnlegen('Voll');
+    await t.gmail.labelAnlegen('Eltern'); await t.gmail.labelAnlegen('Eltern/Kind');
+    const gefiltert = await t.gmail.labelAnlegen('Filterziel');
+    await t.gmail.filterAnlegen({ from: 'x@y.de' }, { addLabelIds: [gefiltert], removeLabelIds: [] } as any);
+    t.gmail.hinzufuegen({ id: 'v1', threadId: 'v1', labelIds: [voll], snippet: '', internalDate: 1, headers: { from: 'a@b.de', subject: 's' } } as Mail);
+    const weg = await t.dienst.leereOrdnerLoeschen();
+    const namen = t.gmail.labelListe.map((l) => l.name);
+    expect(weg).toContain('Alt/Leer');
+    expect(namen).not.toContain('Alt/Leer');
+    expect(namen).toEqual(expect.arrayContaining(['Voll', 'Eltern', 'Filterziel']));
+    expect(t.gmail.get('v1').labelIds).toContain(voll);
+    expect(leer).toBeTruthy();
+  });
+});

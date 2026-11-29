@@ -667,6 +667,7 @@ let statistikTimer: any;
 let updateStand: any = null;
 function zeigeUpdate(s: any) {
   updateStand = s;
+  if (s?.version) $('#schiene-version').textContent = `Version ${s.version}`;
   const el = $('#update');
   if (!s || (s.stand !== 'laedt' && s.stand !== 'bereit')) { el.hidden = true; el.innerHTML = ''; return; }
   el.hidden = false; el.dataset.stand = s.stand;
@@ -678,8 +679,8 @@ function zeigeUpdate(s: any) {
 }
 function updateText(s: any): string {
   if (!s) return '';
-  return ({ aus: `Version ${s.version} · Updates nur im installierten Programm`, sucht: `Version ${s.version} · suche nach Updates …`, aktuell: `Version ${s.version} · du hast die neueste Version`,
-    laedt: `Version ${s.version} · Update ${s.neu} wird geladen${s.prozent > 0 ? ` (${s.prozent} %)` : ' …'}`, bereit: `Version ${s.version} · Update ${s.neu} ist bereit`, fehler: `Version ${s.version} · Update-Server gerade nicht erreichbar, ich versuche es später wieder` } as Record<string, string>)[s.stand] ?? '';
+  return ({ aus: `Installiert: Version ${s.version} · Updates nur im installierten Programm`, sucht: `Installiert: Version ${s.version} · suche nach Updates …`, aktuell: `Installiert: Version ${s.version} · du hast die neueste Version`,
+    laedt: `Installiert: Version ${s.version} · Update ${s.neu} wird geladen${s.prozent > 0 ? ` (${s.prozent} %)` : ' …'}`, bereit: `Installiert: Version ${s.version} · Update ${s.neu} ist bereit`, fehler: `Installiert: Version ${s.version} · Update-Server gerade nicht erreichbar, ich versuche es später wieder` } as Record<string, string>)[s.stand] ?? '';
 }
 
 function ereignis(kanal: string, d: any) {

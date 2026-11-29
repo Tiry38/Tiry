@@ -116,6 +116,7 @@ export class Aufraeumer extends Ereignisse {
       await this.tick(); // holt zuerst die Kontakte, dann verpasste Mails
       // einmalig nach dem Update: alte Ordner-Regeln umstellen und verpasste neue Mails zurück in den Posteingang
       if (!this.ohneGmailRegeln && !this.db.einstellungen().trockenlauf) void this.ordnerFilterUmstellen().catch((e) => this.log(`Umstellen: ${(e as Error).message}`));
+      void this.kleinanzeigenZurueck().catch((e) => this.log(`Kleinanzeigen zurückholen: ${(e as Error).message}`));
       void this.geschaeftZurueck().catch((e) => this.log(`Geschäftsmails zurückholen: ${(e as Error).message}`));
       if (!this.ohneGmailRegeln) setTimeout(() => void this.werbungNachpruefen().catch((e) => this.log(`Nachprüfung: ${(e as Error).message}`)), 60_000);
     } catch (err) {
@@ -129,7 +130,12 @@ export class Aufraeumer extends Ereignisse {
   private planeNaechsten() {
     if (this.timer) clearTimeout(this.timer);
     const sek = Math.max(3, this.db.einstellungen().intervallSek);
-    this.timer = setTimeout(async () => { await this.tick(); this.planeNaechsten(); }, sek * 1000);
+    this.timer = setTimeout(async () => {
+      await this.tick();
+      // alle 30 Minuten: leere Ordner weg (Tirys Wunsch)
+      if (this.jetzt() - this.db.get<number>('leereOrdnerZeit', 0) > 30 * 60_000) { this.db.set('leereOrdnerZeit', this.jetzt()); void this.leereOrdnerLoeschen().catch((e) => this.log(`Leere Ordner: ${(e as Error).message}`)); }
+      this.planeNaechsten();
+    }, sek * 1000);
     this.timer.unref?.();
   }
 
@@ -964,6 +970,43 @@ export class Aufraeumer extends Ereignisse {
     this.db.regelSchalten(id, aktiv);
     if (!aktiv && r.gmailFilterId) { try { await this.gmail.filterLoeschen(r.gmailFilterId); } catch { /* schon weg */ } this.db.regelFilter(id, null); }
     if (aktiv) await this.filterExport();
+  }
+
+  /**
+   * Leere Ordner automatisch löschen. Nie: System-Ordner, Ordner mit Unterordnern, Ordner, die ein Gmail-Filter befüllt
+   * (sonst liefe der Filter ins Leere), und nichts im Trockenlauf. Mails werden dabei nie angefasst – der Ordner ist ja leer.
+   */
+  async leereOrdnerLoeschen(): Promise<string[]> {
+    if (!this.gmail.labelLoeschen || this.db.einstellungen().trockenlauf) return [];
+    const labels = (await this.gmail.labels()).filter((l) => l.id.startsWith('Label_'));
+    const vonFilter = new Set<string>();
+    try { for (const f of await this.gmail.filterListe()) for (const id of f.action.addLabelIds ?? []) vonFilter.add(id); } catch { return []; }
+    const weg: string[] = [];
+    for (const l of labels) {
+      if (vonFilter.has(l.id) || labels.some((x) => x.name.startsWith(`${l.name}/`))) continue;
+      try {
+        if ((await this.gmail.labelInfo(l.id)).gesamt > 0) continue;
+        if ((await this.gmail.listeOrdner(l.id, '', undefined, 1)).ids.length) continue; // doppelt prüfen
+        await this.gmail.labelLoeschen(l.id); weg.push(l.name);
+      } catch (e) { this.log(`Ordner „${l.name}“: ${(e as Error).message}`); }
+    }
+    if (weg.length) { this.log(`Leere Ordner gelöscht: ${weg.join(', ')}.`); this.emit('postfach', { neu: 0 }); }
+    return weg;
+  }
+
+  /** Einmalig: Kleinanzeigen-Anfragen, die als „Betrug“ weggeräumt wurden, zurück in den Posteingang – samt Regeln und Filtern. */
+  async kleinanzeigenZurueck(): Promise<number> {
+    if (this.db.get<boolean>('kleinanzeigenZurueck1', false)) return 0;
+    const ka = /@(mail\.)?(ebay-)?kleinanzeigen\.de$/;
+    for (const r of this.db.regeln()) if (r.art !== 'weiss' && r.feld === 'adresse' && ka.test(r.wert) && r.kategorie !== 'persoenlich') await this.regelLoeschen(r.id);
+    let n = 0;
+    for (const e of this.db.protokoll({ limit: 100000, nurAktionen: true })) {
+      if (!ka.test(e.absender) || !['phishing', 'spam', 'werbung'].includes(e.kategorie) || e.status !== 'ok' || e.trocken) continue;
+      try { if ((await this.aus.rueckgaengig(e.id, this.jetzt())).ok) n++; } catch { /* schon zurück */ }
+    }
+    this.db.set('kleinanzeigenZurueck1', true);
+    if (n) { this.log(`${n} Kleinanzeigen-Anfragen zurück in den Posteingang geholt.`); this.emit('postfach', { neu: 0 }); }
+    return n;
   }
 
   async regelLoeschen(id: number) {
