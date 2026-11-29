@@ -75,7 +75,7 @@ import{c as e,d as t,h as n,m as r,p as i,s as a}from"./gmail-f_g2B6jr.js";var o
   </td></tr>
 
   <!-- Signatur-Moment: nächtlicher See mit Lichtsäulen (bewegt) -->
-  <tr><td bgcolor="#090b0f" style="background:#090b0f;font-size:0;line-height:0">
+  <tr><td bgcolor="${f}" style="background:${f};font-size:0;line-height:0">
     <img src="${e.bilder?.kopf??`https://tiry38.github.io/Tiry/mails/post/nachtsee.gif`}" width="600" height="300" alt="" style="display:block;width:100%;max-width:600px;height:auto;border:0">
   </td></tr>
 
@@ -100,7 +100,7 @@ import{c as e,d as t,h as n,m as r,p as i,s as a}from"./gmail-f_g2B6jr.js";var o
 
   <!-- Signatur: Tiry-Logo als Lichtschrift am Wasser, darunter die Daten -->
   <tr><td style="padding:18px 0 0"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td style="border-top:1px solid ${p};font-size:1px;line-height:1px">&nbsp;</td></tr></table></td></tr>
-  <tr><td bgcolor="#090b0f" style="background:#090b0f;font-size:0;line-height:0">
+  <tr><td bgcolor="${f}" style="background:${f};font-size:0;line-height:0">
     <img src="${e.bilder?.logo??`https://tiry38.github.io/Tiry/mails/post/tiry.gif`}" width="600" height="190" alt="TIRY" style="display:block;width:100%;max-width:600px;height:auto;border:0;color:${m};font:300 40px/190px ${v}">
   </td></tr>
   <tr><td class="tm-rand" style="padding:4px 32px 34px">${w(e)}</td></tr>
