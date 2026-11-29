@@ -554,7 +554,6 @@ body.blitz::after { animation: spektrumLauf 14s linear infinite, blitz 1.4s var(
   --m-sans: -apple-system, 'SF Pro Display', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
   --m-mono: 'SF Mono', ui-monospace, Menlo, Consolas, 'Courier New', monospace;
   position: fixed; inset: 0; z-index: 40; display: grid; grid-template-rows: auto 1fr auto; background: var(--m-nacht); color: var(--m-text);
-  animation: aufgehen .5s var(--feder);
 }
 @keyframes aufgehen { from { opacity: 0; transform: scale(.985); } }
 .tm-leiste { display: flex; align-items: center; gap: 10px 22px; flex-wrap: wrap; padding: 12px clamp(16px, 3vw, 40px); border-bottom: 1px solid var(--m-linie); }
@@ -590,19 +589,24 @@ body.blitz::after { animation: spektrumLauf 14s linear infinite, blitz 1.4s var(
 .tm-anhaenge small { font: 12px var(--m-mono); color: var(--m-leise); }
 .tm-anhaenge li.gross small { color: var(--m-akzent); }
 .tm-b-trenn { margin: 18px 32px 0; border-top: 1px solid var(--m-linie); }
-.tm-b-sig { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 4px 32px 18px; }
-.tm-b-sig .tm-zeichen { height: 30px; gap: 3px; } .tm-b-sig .tm-zeichen i { width: 6px; }
-.tm-b-sigdaten { display: grid; gap: 2px; min-width: 0; flex: 1; }
-.tm-b-sigdaten input { all: unset; box-sizing: border-box; width: 100%; max-width: 380px; min-height: 26px; font: 500 12px/1.75 var(--m-mono); letter-spacing: .6px; color: var(--m-text); border-bottom: 1px dashed transparent; }
-.tm-b-sigdaten input:hover { border-bottom-color: var(--m-linie); }
-.tm-b-sigdaten input:focus { border-bottom-color: var(--m-akzent); }
-.tm-b-sigdaten input::placeholder { color: #565c66; }
-.tm-b-sigdaten .tm-sig-name { min-height: 44px; margin-bottom: 6px; font: 300 28px/1.1 var(--m-sans); letter-spacing: -.6px; color: var(--m-hell); }
-.tm-sig-ort { display: flex; gap: 8px; } .tm-sig-ort input:first-child { width: 6ch; flex: none; }
-.tm-sig-mobil { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
-.tm-sig-mobil span { font: 600 10px/1 var(--m-mono); letter-spacing: .2em; text-transform: uppercase; color: var(--m-akzent); }
-.tm-sig-mobil input { font: 600 15px/1.6 var(--m-mono) !important; color: var(--m-hell) !important; }
-.tm-b-sigdaten small { padding-top: 16px; font: 500 10px/1.4 var(--m-mono); letter-spacing: .2em; text-transform: uppercase; color: var(--m-leise); }
+.tm-b-sig { padding: 4px 32px 22px; }
+.tm-b-sig input { all: unset; box-sizing: border-box; width: 100%; min-height: 28px; font: 400 15px/1.6 var(--m-sans); color: var(--m-hell); border-bottom: 1px dashed transparent; }
+.tm-b-sig input:hover { border-bottom-color: var(--m-linie); }
+.tm-b-sig input:focus { border-bottom-color: var(--m-akzent); }
+.tm-b-sig input::placeholder { color: #565c66; }
+.tm-b-sig .tm-sig-name { min-height: 44px; font: 300 30px/1.1 var(--m-sans); letter-spacing: -.7px; }
+.tm-sig-linie { display: flex; gap: 4px; margin: 14px 0 0; }
+.tm-sig-linie i { width: 16px; height: 2px; }
+.tm-sig-linie i:nth-child(1) { background: #5fd38a; } .tm-sig-linie i:nth-child(2) { background: #4fc3b8; } .tm-sig-linie i:nth-child(3) { background: #f6c945; }
+.tm-sig-linie i:nth-child(4) { background: #f59a3c; } .tm-sig-linie i:nth-child(5) { background: #ec5a3f; }
+.tm-sig-spalten { display: grid; grid-template-columns: 58% 1fr; gap: 16px; padding-top: 24px; }
+.tm-sig-spalte { display: grid; align-content: start; min-width: 0; }
+.tm-sig-etikett { padding-bottom: 6px; font: 600 10px/1 var(--m-mono); letter-spacing: .22em; text-transform: uppercase; color: var(--m-akzent); }
+.tm-sig-ort { display: flex; gap: 6px; } .tm-sig-ort input:first-child { width: 6ch; flex: none; }
+.tm-sig-tel { display: flex; align-items: center; gap: 6px; } .tm-sig-tel input { font-weight: 600 !important; letter-spacing: .3px; } .tm-sig-tel b { color: var(--m-akzent); font-weight: 400; }
+.tm-sig-fuss { display: flex; align-items: flex-end; justify-content: space-between; padding-top: 30px; }
+.tm-sig-fuss small { font: 500 10px/1.4 var(--m-mono); letter-spacing: .2em; text-transform: uppercase; color: var(--m-leise); }
+.tm-sig-fuss .tm-zeichen { height: 22px; gap: 2px; } .tm-sig-fuss .tm-zeichen i { width: 5px; }
 .tm-sig-hinweis { margin: 0 32px 22px; padding: 10px 14px; border-left: 2px solid var(--m-akzent); font: 500 13px/1.45 var(--m-sans); color: var(--m-text); background: #10141a; }
 .tm-schreiben:not(.sig-leer) .tm-sig-hinweis { color: var(--m-leise); background: none; padding: 0 0 0 12px; border-left-color: var(--m-linie); }
 .tm-b-spektrum { display: grid; grid-template-columns: repeat(5, 1fr); height: 3px; }
@@ -621,6 +625,7 @@ body.blitz::after { animation: spektrumLauf 14s linear infinite, blitz 1.4s var(
   .tm-flaeche { padding: 0 0 30px; }
   .tm-brief { box-shadow: none; }
   .tm-b-kopf, .tm-b-marke, .tm-b-sig { padding-left: 22px; padding-right: 22px; }
+  .tm-sig-spalten { grid-template-columns: 1fr; gap: 18px; }
   .tm-b-titel { padding: 16px 22px 22px; font-size: 31px; line-height: 1.08; }
   .tm-b-text { padding: 0 22px 18px; }
   .tm-anhaenge, .tm-b-trenn, .tm-sig-hinweis { margin-left: 22px; margin-right: 22px; }

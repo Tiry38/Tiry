@@ -45,8 +45,8 @@ export function signaturText(s?: Partial<Signatur>): string {
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
-export const KOPFBILD = 'https://tiry38.github.io/Tiry/mails/post/nachtsee.gif';
-export const LOGOBILD = 'https://tiry38.github.io/Tiry/mails/post/tiry.gif';
+export const KOPFBILD = 'https://tiry38.github.io/Tiry/mails/post/nachtsee.jpg';
+export const LOGOBILD = 'https://tiry38.github.io/Tiry/mails/post/tiry.jpg';
 const SPEKTRUM = ['#5fd38a', '#4fc3b8', '#f6c945', '#f59a3c', '#ec5a3f'];
 const NACHT = '#07090c';
 const GRUND = '#0b0e12';
@@ -80,25 +80,30 @@ function zeichen(hoehe: number, breite: number) {
     `<td width="${breite}" valign="bottom" style="padding-left:${Math.max(2, breite / 2)}px"><div style="width:${breite}px;height:${Math.round(h[i] / 46 * hoehe)}px;background:${f};border-radius:${breite}px;font-size:1px;line-height:1px">&nbsp;</div></td>`).join('')}</tr></table>`;
 }
 
-/** Daten unter dem Logo: Name groß, Adresse in Maschinenschrift, Handy als Link. */
+/** Signatur wie eine Visitenkarte: Name groß und leicht, Spektrum-Haarlinie, zwei Spalten (Anschrift · Mobil), Fußzeile. */
 function signaturBlock(d: VorlageDaten): string {
   const s = d.signatur ?? {};
   const name = (s.name ?? '').trim() || d.vonName;
+  const strasse = (s.strasse ?? '').trim();
   const ort = [s.plz, s.ort].map((x) => (x ?? '').trim()).filter(Boolean).join(' ');
   const mobil = (s.mobil ?? '').replace(/\s+/g, '');
-  const zeile = (t: string) => `<div style="font:500 12px/1.75 ${MONO};letter-spacing:0.6px;color:${TEXT}">${esc(t)}</div>`;
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
-    <td valign="top">
-      <div class="tm-gross" style="font:300 28px/1.1 ${SANS};letter-spacing:-0.6px;color:${HELL};padding-bottom:12px">${esc(name)}</div>
-      ${(s.strasse ?? '').trim() ? zeile(s.strasse!.trim()) : ''}${ort ? zeile(ort) : ''}
-      ${mobil ? `<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin-top:12px"><tr>
-        <td style="font:600 10px/1 ${MONO};letter-spacing:2px;text-transform:uppercase;color:${AKZENT};padding-right:12px">Mobil</td>
-        <td style="font:600 15px/1 ${MONO};letter-spacing:0.4px"><a href="tel:${esc(telLink(mobil))}" style="color:${HELL};text-decoration:none">${esc(mobil)}</a></td>
-      </tr></table>` : ''}
-      <div style="padding-top:18px;font:500 10px/1.4 ${MONO};letter-spacing:2px;text-transform:uppercase;color:${LEISE}">Gesendet mit Tiry&#8217;s Mails</div>
-    </td>
-    <td valign="bottom" align="right" width="60">${zeichen(30, 6)}</td>
-  </tr></table>`;
+  const etikett = (t: string) => `<div style="font:600 10px/1 ${MONO};letter-spacing:2.2px;text-transform:uppercase;color:${AKZENT};padding-bottom:9px">${t}</div>`;
+  const wert = `font:400 15px/1.6 ${SANS};color:${HELL}`;
+  const haarlinie = `<table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>${SPEKTRUM.map((f) =>
+    `<td width="16" height="2" bgcolor="${f}" style="background:${f};width:16px;height:2px;font-size:1px;line-height:2px;mso-line-height-rule:exactly">&nbsp;</td><td width="4" style="font-size:1px">&nbsp;</td>`).join('')}</tr></table>`;
+  const spalteAdresse = strasse || ort ? `<td class="tm-sp" valign="top" width="58%" style="padding:24px 16px 0 0">${etikett('Anschrift')}<div style="${wert}">${[strasse, ort].filter(Boolean).map(esc).join('<br>')}</div></td>` : '';
+  const spalteMobil = mobil ? `<td class="tm-sp" valign="top" style="padding:24px 0 0">${etikett('Mobil')}<div style="${wert};font-weight:600;letter-spacing:0.3px"><a href="tel:${esc(telLink(mobil))}" style="color:${HELL};text-decoration:none">${esc(mobil)}</a>&nbsp;<span style="color:${AKZENT}">&#8599;</span></div></td>` : '';
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+    <tr><td colspan="2" class="tm-gross" style="font:300 30px/1.1 ${SANS};letter-spacing:-0.7px;color:${HELL};padding-bottom:16px">${esc(name)}</td></tr>
+    <tr><td colspan="2">${haarlinie}</td></tr>
+    ${spalteAdresse || spalteMobil ? `<tr>${spalteAdresse}${spalteMobil}</tr>` : ''}
+    <tr><td colspan="2" style="padding-top:30px">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td valign="bottom" style="font:500 10px/1.4 ${MONO};letter-spacing:2px;text-transform:uppercase;color:${LEISE}">Gesendet mit Tiry&#8217;s Mails</td>
+        <td valign="bottom" align="right" width="60">${zeichen(22, 5)}</td>
+      </tr></table>
+    </td></tr>
+  </table>`;
 }
 
 export function vorlageHtml(d: VorlageDaten): string {
@@ -150,12 +155,6 @@ export function vorlageHtml(d: VorlageDaten): string {
   table,td{mso-table-lspace:0;mso-table-rspace:0}
   img{border:0;outline:none;text-decoration:none;-ms-interpolation-mode:bicubic}
   a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important}
-  /* Apple Mail / iOS: Licht läuft über die Bernstein-Linie, Überschrift taucht auf */
-  @keyframes tmLicht{0%{background-position:-160px 0}100%{background-position:520px 0}}
-  @keyframes tmAuf{from{opacity:0;transform:translateY(14px);letter-spacing:4px}to{opacity:1;transform:none}}
-  .tm-licht{background-image:linear-gradient(90deg,rgba(246,201,69,0) 0,rgba(246,201,69,.9) 70px,rgba(255,250,235,1) 80px,rgba(246,201,69,.9) 90px,rgba(246,201,69,0) 160px)!important;background-repeat:no-repeat!important;animation:tmLicht 3.2s cubic-bezier(.6,0,.2,1) infinite}
-  .tm-titel{animation:tmAuf 1.1s cubic-bezier(.2,.8,.2,1) both}
-  @media (prefers-reduced-motion:reduce){.tm-licht,.tm-titel{animation:none!important}}
   @media (max-width:620px){
     .tm-aussen{padding:0!important}
     .tm-rand{padding-left:22px!important;padding-right:22px!important}
@@ -189,7 +188,7 @@ export function vorlageHtml(d: VorlageDaten): string {
   <!-- Überschrift wie in einem Magazin: Bernstein-Linie, Kennung, riesiger Titel -->
   <tr><td class="tm-rand" style="padding:34px 64px 0 32px">
     <table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr>
-      <td width="48" valign="middle"><div class="tm-licht" style="width:48px;height:2px;background-color:${AKZENT};font-size:0;line-height:0;mso-line-height-rule:exactly">&nbsp;</div></td>
+      <td width="48" valign="middle"><div style="width:48px;height:2px;background-color:${AKZENT};font-size:0;line-height:0;mso-line-height-rule:exactly">&nbsp;</div></td>
       <td style="padding-left:12px;font:600 11px/1 ${MONO};letter-spacing:2.4px;text-transform:uppercase;color:${AKZENT}">Nachricht</td>
     </tr></table>
   </td></tr>
