@@ -29,6 +29,11 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+      # Android-Abbilder für die Bildschirm-Tests zwischenspeichern (sonst bei jedem Lauf neu von Maven Central)
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-android-all-v1
       - name: Eigenen Signaturschlüssel entschlüsseln
         env:
           WM_SIGNATUR_PASSWORT: ${{ secrets.WM_SIGNATUR_PASSWORT }}
@@ -40,7 +45,15 @@ jobs:
           openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in app/signatur/eigen.keystore.enc -out "$RUNNER_TEMP/wm.keystore" -pass env:WM_SIGNATUR_PASSWORT
           echo "WM_KEYSTORE_FILE=$RUNNER_TEMP/wm.keystore" >> "$GITHUB_ENV"
       - name: Tests (Protokoll, Pop-up-Regeln, Zuhause/Unterwegs, Bildschirme)
-        run: ./gradlew --no-daemon :app:testDebugUnitTest -Proborazzi.test.record=true
+        env:
+          # Google-Spiegel von Maven Central: stabiler als repo1 (dort kommen oft 429/Abbrüche)
+          ROBOLECTRIC_REPO: https://maven-central.storage-download.googleapis.com/maven2
+        run: |
+          ./gradlew --no-daemon :app:testDebugUnitTest -Proborazzi.test.record=true || {
+            echo "::warning::Erster Testlauf fehlgeschlagen – zweiter Versuch (meist nur ein Download-Aussetzer)"
+            sleep 20
+            ./gradlew --no-daemon :app:testDebugUnitTest -Proborazzi.test.record=true
+          }
       - name: APK bauen (mit Tirys eigenem Schlüssel)
         if: env.WM_KEYSTORE_FILE != ''
         env:
