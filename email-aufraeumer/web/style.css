@@ -96,7 +96,7 @@ body.blitz .spur::after { animation: blitz 1.2s cubic-bezier(.2, 1.3, .35, 1); }
 .zeile-unter { position: absolute; inset: 0; display: flex; align-items: center; justify-content: space-between; padding: 0 26px; font-weight: 800; font-size: 15px; color: var(--tinte); }
 .zeile-unter span { display: flex; align-items: center; gap: 10px; opacity: var(--sicht, 0); transform: scale(calc(.8 + var(--sicht, 0) * .2)); }
 .zeile-unter .rechts { margin-left: auto; }
-.zeile[data-richtung='rechts'] .zeile-unter { background: var(--c-benachrichtigung); }
+.zeile[data-richtung='rechts'] .zeile-unter { background: var(--c-muell); }
 .zeile[data-richtung='links'] .zeile-unter { background: var(--c-muell); }
 .zeile[data-richtung='rechts'] .zeile-unter .rechts, .zeile[data-richtung='links'] .zeile-unter .links { visibility: hidden; }
 .karte { position: relative; display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 14px 20px 14px 26px; background: var(--grund); border: 0; width: 100%; text-align: left; touch-action: pan-y; will-change: transform; }
@@ -141,7 +141,7 @@ body.blitz .spur::after { animation: blitz 1.2s cubic-bezier(.2, 1.3, .35, 1); }
 .absender small { font-size: 13px; color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sorte { display: inline-block; margin-top: 12px; padding: 3px 10px; border-radius: 8px; font-size: 13px; font-weight: 800; background: var(--farbe); color: var(--tinte); }
 .warnung { margin: 0 16px 14px; padding: 14px 16px; border-radius: 14px; background: var(--c-muell); color: var(--tinte); font-weight: 700; }
-.mail-rahmen { display: block; width: 100%; border: 0; background: #fff; min-height: 200px; }
+.mail-rahmen { display: block; width: 100%; border: 0; background: #141414; min-height: 200px; }
 .anhaenge { display: grid; gap: 8px; padding: 16px; }
 .anhang { display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px; background: var(--flaeche); border: 0; text-align: left; min-height: 60px; }
 .anhang .typ { width: 44px; height: 44px; border-radius: 10px; display: grid; place-items: center; background: var(--flaeche-2); font: 800 11px var(--sans); text-transform: uppercase; color: var(--akzent); }

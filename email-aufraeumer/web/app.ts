@@ -1,4 +1,5 @@
 // Tiry's Mails – Handy-App. Gleicher Kern wie am PC (src/core), Gmail direkt über das Netz.
+import { dunkelCss, dunkelMarkieren } from '../src/core/dunkel';
 import { Postfach, type Ordner, type Zeile, type Lesen } from '../src/core/postfach';
 import type { GmailPort } from '../src/core/gmail';
 import { KATEGORIE_NAME, type Kategorie } from '../src/core/types';
@@ -248,7 +249,7 @@ function titelSetzen() {
 function zeileHtml(z: Zeile) {
   const farbe = z.kategorie ? FARBE[z.kategorie] : 'var(--linie)';
   return `<li class="zeile" data-id="${h(z.id)}">
-    <div class="zeile-unter"><span class="links">${ik('archiv')}Archiv</span><span class="rechts">Papierkorb${ik('muell')}</span></div>
+    <div class="zeile-unter"><span class="links">${ik('muell')}Papierkorb</span><span class="rechts">Papierkorb${ik('muell')}</span></div>
     <button class="karte${z.ungelesen ? ' neu' : ''}" style="--farbe:${farbe}">
       <span class="von">${h(z.von)}<span class="zeichen">${z.stern ? `<svg viewBox="0 0 24 24" fill="currentColor"><path d="${'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z'}"/></svg>` : ''}${z.anhang ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">${I.klammer}</svg>` : ''}</span></span>
       <time>${zeit(z.datum)}</time>
@@ -341,7 +342,7 @@ function wischbar(li: HTMLElement) {
     if (Math.abs(dx) > breite * 0.32 || (Math.abs(tempo) > 900 && Math.abs(dx) > 40)) {
       const richtung = Math.sign(dx);
       // weggeworfen: Schwung mitnehmen, dann Zeile zusammenfallen lassen
-      stop = feder(dx, richtung * (breite + 80), setze, { k: 120, d: 14, v0: tempo, fertig: () => wegwerfen(li, richtung > 0 ? 'archiv' : 'papierkorb') });
+      stop = feder(dx, richtung * (breite + 80), setze, { k: 120, d: 14, v0: tempo, fertig: () => wegwerfen(li, 'papierkorb') /* beide Richtungen löschen (Tirys Wunsch) */ });
       try { navigator.vibrate?.(12); } catch { /* egal */ }
     } else {
       stop = feder(dx, 0, setze, { k: 420, d: 22, v0: tempo });
@@ -693,7 +694,7 @@ async function mailZeigen(f: HTMLIFrameElement, m: Lesen) {
   if (m.kategorie === 'phishing') html = html.replace(/\shref\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, ' data-gesperrt="1"');
   const csp = `default-src 'none'; style-src 'unsafe-inline'; img-src ${sperre ? 'data:' : 'https: http: data: blob:'}; font-src data:`;
   f.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="${csp}"><meta name="viewport" content="width=device-width">
-    <base target="_blank"><style>html,body{margin:0;padding:0;background:#fff;color:#1d1a17}body{padding:14px;font:16px/1.5 -apple-system,system-ui,sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}pre{white-space:pre-wrap}</style></head><body>${html}</body></html>`;
+    <base target="_blank"><style>html,body{margin:0;padding:0;background:#fff;color:#1d1a17}body{padding:14px;font:16px/1.5 -apple-system,system-ui,sans-serif;overflow-wrap:anywhere}img{max-width:100%;height:auto}pre{white-space:pre-wrap}${dunkelCss()}</style></head><body>${dunkelMarkieren(html)}</body></html>`;
   const anpassen = () => {
     const d = f.contentDocument; if (!d?.body) return;
     const breit = d.documentElement.scrollWidth, platz = f.clientWidth;

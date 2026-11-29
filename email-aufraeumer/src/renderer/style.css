@@ -418,7 +418,7 @@ body[data-nav='klein'] .nav-zahl:not(:empty) { position: absolute; top: 4px; rig
 .pf-bilder { margin: 6px 26px; padding: 8px 8px 8px 16px; border-radius: 14px; background: var(--flaeche-2); display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 14px; color: var(--text-2); }
 .pf-anhaenge { list-style: none; margin: 6px 26px; padding: 0; display: flex; gap: 8px; flex-wrap: wrap; }
 .pf-anhaenge small { color: var(--text-3); font-weight: 500; }
-.pf-inhalt { flex: 1; min-height: 300px; margin: 10px 22px 22px; border: 0; border-radius: 18px; background: #fff; }
+.pf-inhalt { flex: 1; min-height: 300px; margin: 10px 22px 22px; border: 0; border-radius: 18px; background: #141414; outline: 1px solid var(--linie); }
 
 .pf-ordnerwahl { list-style: none; padding: 0; margin: 0 0 18px; display: flex; flex-wrap: wrap; gap: 8px; }
 .pf-schreiben { position: fixed; right: 24px; bottom: 24px; z-index: 30; width: min(680px, calc(100vw - 48px)); height: min(720px, calc(100vh - 48px));
