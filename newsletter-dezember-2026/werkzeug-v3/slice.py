@@ -21,6 +21,7 @@ f4=lambda v:4*int(v//4); c4=lambda v:min(H,4*int(-(-v//4)))
 links=[dict(x0=max(0,r(a['x'])),y0=f4(r(a['y'])),x1=min(W,r(a['x']+a['w'])),y1=c4(r(a['y']+a['h'])),href=res(a['href']),txt=a['txt']) for a in L['links']]
 ex0=lambda v:0 if v<80 else v; ex1=lambda v:W if W-v<80 else v  # schmale Ränder neben Animationen in die Animation nehmen
 anims=[dict(x0=ex0(r(a['x'])),y0=f4(r(a['y'])),x1=ex1(r(a['x']+a['w'])),y1=c4(r(a['y']+a['h'])),ox0=r(a['x']),ox1=r(a['x']+a['w']),oy0=r(a['y']),oy1=r(a['y']+a['h']),name=a['name']) for a in L['anims']]
+anims.sort(key=lambda a:(a['x1']-a['x0'])*(a['y1']-a['y0']))  # kleinste Zone zuerst (Hinweis im Kopfbild)
 HIN=lambda n:n.startswith('snow') or n in ('leaf','gt','zu','board','p0','p1','p2','p3','p4','p5')
 ys=sorted({0,H}|{v for a in links+anims for v in (a['y0'],a['y1'])})
 st=Image.open('out/static.png').convert('RGB')
