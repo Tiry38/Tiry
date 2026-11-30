@@ -12,10 +12,10 @@ body{font-family:Sora,Arial,sans-serif;color:var(--ink);overflow:hidden}
 .blatt{position:relative;width:297mm;height:210mm;padding:12mm 14mm 11mm;overflow:hidden}
 
 /* riesige Kontur-Ziffer, rechts angeschnitten – fast keine Tinte */
-.datum-gross{position:absolute;right:-14mm;top:-8mm;font:900 148mm/0.8 Outfit;letter-spacing:-.06em;color:#F6D9DE;z-index:0;white-space:nowrap}
+.datum-gross{position:absolute;left:150mm;right:auto;top:60mm;font-size:100mm;font:900 148mm/0.8 Outfit;letter-spacing:-.06em;color:#F6D9DE;z-index:0;white-space:nowrap}
 
-.kopf{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:flex-start}
-.kopf img{height:21mm;width:auto;margin-left:-2mm}
+.kopf{position:absolute;z-index:3;right:12mm;top:8mm}
+.kopf img{height:44mm;width:auto;display:block}
 .kopf .ort{font:500 3.5mm/1.5 Sora;color:var(--mut);text-align:right;padding-top:2mm}
 .kopf .ort b{display:block;font-weight:700;color:var(--ink)}
 
@@ -23,7 +23,7 @@ body{font-family:Sora,Arial,sans-serif;color:var(--ink);overflow:hidden}
 .tag{font:800 11mm/1 Outfit;letter-spacing:-.02em}
 .tag span{color:var(--red)}
 .zu{display:block;margin:1mm 0 0 -2.5mm;font:900 italic 50mm/.9 Outfit;letter-spacing:-.045em;color:var(--red)}
-.grund{display:flex;align-items:center;gap:4mm;margin-top:10mm;font:600 7.4mm/1.25 Sora;letter-spacing:-.01em}
+.grund{display:flex;align-items:center;gap:4mm;margin-top:7mm;font:600 7.4mm/1.25 Sora;letter-spacing:-.01em}
 .grund img{height:9mm;width:auto;transform:translateY(.4mm)}
 .grund2{margin-top:2mm;font:400 4.4mm/1.4 Sora;color:var(--mut)}
 
@@ -44,15 +44,14 @@ body{font-family:Sora,Arial,sans-serif;color:var(--ink);overflow:hidden}
 .leiste .kontakt .k1{font:700 3.9mm/1.35 Sora}
 .leiste .kontakt .k2{margin-top:1.6mm;font:500 3.6mm/1.5 Sora;color:var(--mut)}
 .leiste .kontakt .k2 b{color:var(--ink);font-weight:700}
-.band{position:absolute;left:10mm;right:10mm;bottom:10mm;height:44mm;border-radius:4mm;background:var(--red);color:#fff;z-index:2;
+.band{position:absolute;left:10mm;right:10mm;bottom:10mm;height:54mm;border-radius:4mm;background:var(--red);color:#fff;z-index:2;
   display:flex;align-items:center;justify-content:space-between;padding:0 9mm 0 9mm}
-.band .b1{font:600 9mm/1.22 Sora;letter-spacing:-.015em}
-.band .b1 b{font:900 10.5mm/1.1 Outfit;letter-spacing:-.02em}
-.band .b2{font:800 11mm/1 Outfit;letter-spacing:-.02em;padding:5mm 7mm;background:#fff;color:var(--red);border-radius:3mm}
-.mitte{margin-top:11mm!important}
+.band .b1{white-space:nowrap;font:600 9.5mm/1.3 Sora;letter-spacing:-.015em}
+.band .b1 b{font:900 12.5mm/1.1 Outfit;letter-spacing:-.02em}
+.band .b2{font:800 12.5mm/1 Outfit;letter-spacing:-.02em;padding:5mm 9mm;line-height:1.15;white-space:nowrap;background:#fff;color:var(--red);border-radius:3mm}
+.mitte{margin-top:30mm!important}
 </style></head><body>
 <div class="blatt">
-  <div class="datum-gross" aria-hidden="true">1.12</div>
 
   <div class="kopf">
     <img src="a/velocenter-logo.svg" alt="Velocenter Hessert">
@@ -66,7 +65,7 @@ body{font-family:Sora,Arial,sans-serif;color:var(--ink);overflow:hidden}
 
   <div class="band">
     <div class="b1">Ab <b>Donnerstag, 3.&nbsp;Dezember</b><br>sind wir wieder für dich da.</div>
-    <div class="b2">9–12 &amp; 14:30–18 Uhr</div>
+    <div class="b2">9–12 Uhr<br>14:30–18 Uhr</div>
   </div>
 </div>
 </body></html>
