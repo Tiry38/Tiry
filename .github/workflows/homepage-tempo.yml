@@ -1,0 +1,89 @@
+name: Homepage – Tempo-Wächter
+
+# Tiry 30.11.2026: „Die Homepage soll selbst erkennen, wann es schlecht wird, und selber eine Lösung finden –
+# ohne dass Qualität oder Flüssigkeit leiden.“
+# Jeden Montag früh: echte Besucherwerte + Handy-Labortest → Urteil. Nur bei Handlungsbedarf werden Lade-Reihenfolge-
+# Regeln ausprobiert (tools/tempo_vorrang.py: gleiche Bilder, gleiche Auflösung, gleiche Animationen) und nur
+# gemessene Gewinner übernommen. Live geht es mit dem Wächter vorher/nachher (automatischer Rückfall).
+# Bericht: tempo.json im Web-Repo → Admin → Analyse → „Ladezeit & Stabilität“.
+on:
+  schedule:
+    - cron: '41 2 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: homepage-live
+  cancel-in-progress: false
+
+env:
+  QUELL_ZWEIG: ccr-3eb19331-x85sok
+  WEB_REPO: Tiry38/velo-center-web
+
+jobs:
+  tempo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.QUELL_ZWEIG }}
+
+      - name: Browser bereitstellen
+        run: |
+          npm i -q --no-save --prefix "$RUNNER_TEMP/pw" playwright@1.63.0
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium >/dev/null
+          echo "NODE_PATH=$RUNNER_TEMP/pw/node_modules" >> "$GITHUB_ENV"
+
+      - name: Messen, urteilen, ggf. verbessern
+        id: w
+        env:
+          FB_PW: ${{ secrets.FB_CLAUDE_PW }}
+        run: |
+          H=velocenter-homepage
+          # Vergleichsbasis: Live-Fassung ganz ohne Tempo-Regeln
+          TEMPO_REGELN='{"daten":false,"seiten":{}}' python3 $H/tools/live_bauen.py "$RUNNER_TEMP/basis"
+          node $H/tools/tempo_feld.js 14 > "$RUNNER_TEMP/feld.json" || echo '{"fehlt":"Abruf fehlgeschlagen"}' > "$RUNNER_TEMP/feld.json"
+          cat "$RUNNER_TEMP/feld.json"
+          python3 $H/tools/tempo_waechter.py "$RUNNER_TEMP/basis" "$RUNNER_TEMP/feld.json" "$RUNNER_TEMP/tempo.json"
+
+      - name: Verbesserung speichern und bauen
+        if: steps.w.outputs.geaendert == '1'
+        run: |
+          H=velocenter-homepage
+          git config user.name "Homepage-Tempo-Waechter"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add $H/tools/tempo_regeln.json
+          git commit -q -m "Tempo-Wächter: Lade-Reihenfolge automatisch verbessert" -m "$(python3 -c "import json;print(json.load(open('$RUNNER_TEMP/tempo.json'))['massnahme'])")"
+          for i in 1 2 3 4; do git push -q origin "HEAD:$QUELL_ZWEIG" && break; sleep $((3*i)); git pull -q --rebase origin "$QUELL_ZWEIG"; done
+          python3 $H/tools/live_bauen.py "$RUNNER_TEMP/live"
+          for f in "$RUNNER_TEMP"/live/index.html "$RUNNER_TEMP"/live/*/index.html; do node $H/tools/js_pruefen.js "$f"; done
+
+      - name: Live stellen + Bericht
+        env:
+          WEB_TOKEN: ${{ secrets.WEB_TOKEN }}
+          NEU: ${{ steps.w.outputs.geaendert }}
+        run: |
+          [ -n "$WEB_TOKEN" ] || { echo "GitHub-Secret WEB_TOKEN fehlt"; exit 1; }
+          git clone -q --depth 1 "https://x-access-token:${WEB_TOKEN}@github.com/${WEB_REPO}.git" "$RUNNER_TEMP/web"
+          cd "$RUNNER_TEMP/web"
+          git config user.name "Homepage-Tempo-Waechter"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ "$NEU" = "1" ]; then
+            # CNAME = eigene Domain – nie löschen
+            find . -mindepth 1 -maxdepth 1 ! -name .git ! -name README.md ! -name google.json ! -name CNAME ! -name .claude ! -name tempo.json -exec rm -rf {} +
+            cp -a "$RUNNER_TEMP/live/." . && echo "www.velo-center.de" > CNAME
+          fi
+          cp "$RUNNER_TEMP/tempo.json" tempo.json
+          git add -A
+          git diff --cached --quiet && exit 0
+          if [ "$NEU" = "1" ]; then
+            python3 "$GITHUB_WORKSPACE/velocenter-homepage/tools/live_wache.py" vorher . || { echo "Sicherheitsprüfung fehlgeschlagen – nichts veröffentlicht"; exit 1; }
+          fi
+          git commit -q -m "Tempo-Wächter: Bericht$( [ "$NEU" = "1" ] && echo ' + automatische Verbesserung')"
+          for i in 1 2 3 4; do git push -q origin main && break; sleep $((3*i)); git pull -q --rebase origin main; done
+          if [ "$NEU" = "1" ]; then
+            python3 "$GITHUB_WORKSPACE/velocenter-homepage/tools/live_wache.py" nachher .
+          fi

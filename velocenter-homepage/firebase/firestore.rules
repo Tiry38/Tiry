@@ -9,6 +9,7 @@ service cloud.firestore {
     function admin() {
       return request.auth != null && exists(/databases/$(database)/documents/team/$(request.auth.uid));
     }
+    function bot() { return request.auth != null && request.auth.token.email == 'claude@admin.velo-center.de'; }
     match /team/{u} {
       allow read: if admin() || (request.auth != null && request.auth.uid == u);
       allow create: if admin() || (request.auth != null && request.auth.uid == u
@@ -32,14 +33,15 @@ service cloud.firestore {
                            && request.resource.data.items is list && request.resource.data.items.size() <= 400); }
     match /lager/{d}   { allow read, write: if admin(); }
     // Besucher-Statistik (anonym, ohne Cookies): je Tag ein Dokument mit Zählern. Besucher dürfen nur hochzählen, lesen nur Admins.
+    // Tempo-Wächter (Tiry 30.11.2026): das Bot-Konto darf die Zähler LESEN (nicht ändern), um echte Ladezeiten zu beurteilen.
     match /stats/{d} {
-      allow read, delete: if admin();
+      allow read: if admin() || bot();
+      allow delete: if admin();
       allow create, update: if d.matches('^20[0-9]{2}-[0-9]{2}-[0-9]{2}$')
         && request.resource.data.size() <= 700
         && request.resource.data.diff(resource == null ? {} : resource.data).affectedKeys().size() <= 40;
     }
     // Admin-Chat „Claude“: Aufträge schreiben die Admins, der GitHub-Lauf meldet sich mit dem Bot-Konto und trägt nur Status + Antwort ein.
-    function bot() { return request.auth != null && request.auth.token.email == 'claude@admin.velo-center.de'; }
     match /claude/{d} {
       allow read: if admin() || bot();
       allow create, delete: if admin();

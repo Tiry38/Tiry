@@ -302,6 +302,8 @@ def main():
     subprocess.run([sys.executable, os.path.join(QUELLE, 'entwurf-modern', 'laufband', 'live_band.py'), ZIEL], check=True)
     # Showroom-Verwandlung: Partikel je Rad/Logo vorgerechnet (Tiry 24.11.2026)
     subprocess.run([sys.executable, os.path.join(QUELLE, 'entwurf-modern', 'hintergrund12', 'partikel.py'), ZIEL], check=True)
+    # Tempo-Vorrang (Tiry 30.11.2026): Hauptbild je Seite + Daten zuerst laden – nur Reihenfolge, gleiche Qualität
+    subprocess.run([sys.executable, os.path.join(QUELLE, 'tools', 'tempo_vorrang.py'), ZIEL], check=True)
     groesse = sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(ZIEL) for f in fs)
     print(f'Live-Fassung: {ZIEL}  ·  {len(dateien)} Bilder/Schriften  ·  {groesse / 1e6:.1f} MB')
 

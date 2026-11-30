@@ -1735,6 +1735,12 @@ button.akpi{cursor:pointer;transition:transform .2s,box-shadow .2s}button.akpi:h
 .anvb{display:flex;gap:2px;height:14px;border-radius:4px;overflow:hidden;background:rgba(27,30,37,.06)}.anvb i{width:var(--w)}.anvb .g{background:#0D9488}.anvb .m{background:#F5B83D}.anvb .s{background:#C8102E}
 .anvt small{display:block;margin-top:5px;font:600 12px var(--display);color:#5F6470}
 .anw .anb{grid-template-columns:minmax(110px,1.4fr) 1.3fr 88px}.anw .anb b small{white-space:nowrap}.ansub{margin:-6px 0 12px}
+.anv{display:inline-block;margin-left:8px;padding:3px 9px;border-radius:999px;font:800 11px/1.2 var(--display);vertical-align:1px}
+.anv.ok{background:#DCFCE7;color:#065F46}.anv.no{background:#FEE2E2;color:#991B1B}.anv.w{background:#F1ECE5;color:#5F6470}
+.anvd{display:flex;flex-direction:column;gap:3px;margin:4px 0 14px;padding:12px 14px;border-radius:12px;border:1px solid}
+.anvd b{font:800 15px/1.25 var(--display)}.anvd span{font:600 13px/1.4 var(--display)}
+.anvd.ok{background:#ECFDF5;border-color:#6EE7B7;color:#065F46}.anvd.no{background:#FEF2F2;border-color:#FCA5A5;color:#991B1B}.anvd.w{background:#F8F5F1;border-color:rgba(27,30,37,.12);color:#3A3F4A}
+.antw{margin-top:12px;padding-top:10px;border-top:1px solid rgba(27,30,37,.08)}
 .anutm{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:14px 0 8px}.anutm label{display:flex;flex-direction:column;gap:4px;font:700 12px var(--display);color:#3A3F4A}
 .anutm input,.anutm select{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid rgba(27,30,37,.18);background:#fff;font:600 14px var(--display);color:#1B1E25}
 .anutm code{flex:1 1 100%;font:600 12px ui-monospace,monospace;color:#1B1E25;word-break:break-all;background:rgba(27,30,37,.05);padding:8px 10px;border-radius:8px}
@@ -2458,7 +2464,7 @@ a.hchip.hc.hlive .hla b svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-
  border:1.5px solid transparent;background:linear-gradient(135deg,rgba(255,255,255,.97),rgba(255,255,255,.88)) padding-box,linear-gradient(110deg,rgb(var(--og)),rgb(var(--og2)),#A78BFA,#F472B6,rgb(var(--og))) border-box;background-size:100% 100%,300% 100%;animation:oflow 9s linear infinite;
  box-shadow:0 14px 30px -14px rgba(var(--og),.75),0 3px 10px rgba(27,30,37,.07);backdrop-filter:blur(14px) saturate(1.4);-webkit-backdrop-filter:blur(14px) saturate(1.4);transition:transform .35s var(--spring),box-shadow .35s}
 @keyframes oflow{to{background-position:0 0,300% 0}}
-.hh1 .amp{display:inline-block;font-weight:800;padding:0 .04em;background:linear-gradient(135deg,#FF4D63,#C8102E 55%,#8E0B20);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hh1 .amp{display:inline-block;font-family:"Sora",var(--display);font-weight:700;padding:.06em .1em .1em .04em;margin:-.06em -.06em -.1em -.02em;background:linear-gradient(135deg,#FF4D63,#C8102E 55%,#8E0B20);-webkit-background-clip:text;background-clip:text;color:transparent}
 .tlnote{display:flex;align-items:center;gap:16px;margin-top:30px;padding:12px 12px 12px 14px;border-radius:999px;text-decoration:none;color:var(--ink);
  border:1.5px solid transparent;background:linear-gradient(135deg,rgba(255,255,255,.96),rgba(255,255,255,.86)) padding-box,linear-gradient(110deg,#60A5FA,#A78BFA,#F472B6,#60A5FA) border-box;background-size:100% 100%,300% 100%;animation:hcflow 12s linear infinite;
  box-shadow:0 14px 30px -18px rgba(27,30,37,.35);transition:transform .35s var(--spring),box-shadow .35s}
@@ -3529,10 +3535,10 @@ m696 -454 c28 -13 46 -31 55 -51 22 -53 -50 -177 -173 -300 -187 -186 -647
     </div>
    </div>
    <nav class="qacc hello" style="--d:1.45s" aria-label="Schnellzugriff">
-    <a class="qa on" href="#termin" style="--img:url(img/bosch-motor.webp);--pos:86% 40%"><span class="bg"></span><span class="ic"><svg><use href="#i-cal"/></svg></span><span class="tx"><i>01 · Werkstatt</i><b>Termin anfragen</b><small>Werkstatt oder Probefahrt</small><em>Jetzt anfragen</em></span></a>
-    <a class="qa qlg" id="qaLg" href="#lager" style="--img:url(img/laden-innen.webp);--pos:50% 55%"><span class="bg"></span><span class="qbk" id="qBk" aria-hidden="true"></span><span class="ic"><svg><use href="#i-bike"/></svg></span><span class="tx"><i>02 · Ausstellung</i><b>Auf Lager</b><small id="qkLager">Räder sofort verfügbar</small><em>Räder ansehen</em></span></a>
-    <a class="qa qice" id="qkSeason" href="#deal" style="--img:url(img/laden-eingang.webp);--pos:50% 45%"><span class="bg"></span><span class="ic"><svg><use href="#i-gift"/></svg></span><span class="tx"><i>03 · Bis 28.02.</i><b>Winter-Aktion</b><small>–20 € auf jede Inspektion, nur Marken-Fahrräder mit Bosch-Antrieb</small><em>Zur Aktion</em></span></a>
-    <a class="qa" href="#besuch" style="--img:url(img/fassade.webp);--pos:50% 50%"><span class="bg"></span><span class="ic"><svg><use href="#i-clock"/></svg></span><span class="tx"><i>04 · Wörth am Rhein</i><b>Öffnungszeiten</b><small id="qkHours">Mo, Di, Do, Fr · Sa vormittags</small><em>Besuch planen</em></span></a>
+    <a class="qa on" href="#termin" style="--img:url(img/bosch-motor.webp);--pos:86% 40%"><span class="bg"></span><span class="ic"><svg><use href="#i-cal"/></svg></span><span class="tx"><i>Werkstatt</i><b>Termin anfragen</b><small>Werkstatt oder Probefahrt</small><em>Jetzt anfragen</em></span></a>
+    <a class="qa qlg" id="qaLg" href="#lager" style="--img:url(img/laden-innen.webp);--pos:50% 55%"><span class="bg"></span><span class="qbk" id="qBk" aria-hidden="true"></span><span class="ic"><svg><use href="#i-bike"/></svg></span><span class="tx"><i>Ausstellung</i><b>Auf Lager</b><small id="qkLager">Räder sofort verfügbar</small><em>Räder ansehen</em></span></a>
+    <a class="qa qice" id="qkSeason" href="#deal" style="--img:url(img/laden-eingang.webp);--pos:50% 45%"><span class="bg"></span><span class="ic"><svg><use href="#i-gift"/></svg></span><span class="tx"><i>Bis 28.02.</i><b>Winter-Aktion</b><small>–20 € auf jede Inspektion, nur Marken-Fahrräder mit Bosch-Antrieb</small><em>Zur Aktion</em></span></a>
+    <a class="qa" href="#besuch" style="--img:url(img/fassade.webp);--pos:50% 50%"><span class="bg"></span><span class="ic"><svg><use href="#i-clock"/></svg></span><span class="tx"><i>Wörth am Rhein</i><b>Öffnungszeiten</b><small id="qkHours">Mo, Di, Do, Fr · Sa vormittags</small><em>Besuch planen</em></span></a>
    </nav>
   </div>
  </div>
@@ -3905,7 +3911,7 @@ m696 -454 c28 -13 46 -31 55 -51 22 -53 -50 -177 -173 -300 -187 -186 -647
   <div class="wrap">
    <div class="pre"><p class="eyebrow">Probefahrt <b style="color:#EA580C">vor Ort oder übers Wochenende</b></p><h2 class="big" style="margin-top:14px">Unsere i:SY<br><span class="org">Testflotte.</span></h2>
    <p class="lead" style="margin-top:18px;max-width:720px">Sechs Testräder, sechs Fahrgefühle. Such dir eins aus, wir machen es für dich startklar.</p></div>
-   <ol class="tflot" tabindex="0" aria-label="i:SY Testflotte – zum Blättern wischen oder Pfeiltasten"><li class="tfr pre" style="--c:#38BDF8"><span class="tfn">01</span><span class="tfb"><img src="img/isy-test-sky.webp" alt="i:SY SKYFLY mit CX- und SX-Motor Testrad in Carbon-Schwarz" width="800" height="560" loading="lazy"></span><h3>i:SY SKYFLY <em>mit CX- und SX-Motor</em></h3><p>Carbon-Leichtgewicht · Bosch CX oder SX</p></li><li class="tfr pre" style="--c:#2DD4BF"><span class="tfn">02</span><span class="tfb"><img src="img/isy-test-n38.webp" alt="i:SY N3.8 ZR F Testrad in Gelb" width="800" height="560" loading="lazy"></span><h3>i:SY N3.8 ZR F</h3><p>Stufenlose Enviolo-Nabe · Zahnriemen</p></li><li class="tfr pre" style="--c:#F472B6"><span class="tfn">03</span><span class="tfb"><img src="img/isy-test-n38ac.webp" alt="i:SY N3.8 ZR CX Auto Comfort Testrad in Berry Red" width="800" height="560" loading="lazy"></span><h3>i:SY N3.8 ZR CX <em>Auto Comfort</em></h3><p>Enviolo Automatiq schaltet selbst · Bosch CX</p></li><li class="tfr pre" style="--c:#A78BFA"><span class="tfn">04</span><span class="tfb"><img src="img/isy-test-e5rt.webp" alt="i:SY E5 ZR RT Testrad in Gelb" width="800" height="560" loading="lazy"></span><h3>i:SY E5 ZR RT</h3><p>5-Gang-Nabe mit Rücktritt · Zahnriemen</p></li><li class="tfr pre" style="--c:#FBBF24"><span class="tfn">05</span><span class="tfb"><img src="img/isy-test-popart.webp" alt="i:SY E5 ZR RT Pop Art Testrad" width="800" height="560" loading="lazy"></span><h3>i:SY E5 ZR RT <em>Pop Art</em></h3><p>Design Edition · 5-Gang mit Rücktritt</p></li><li class="tfr pre" style="--c:#60A5FA"><span class="tfn">06</span><span class="tfb"><img src="img/isy-test-xxl.webp" alt="i:SY XXL N3.8 Testrad in Gelb" width="800" height="560" loading="lazy"></span><h3>i:SY XXL N3.8</h3><p>Für große Fahrer · stufenlos schalten</p></li></ol>
+   <ol class="tflot" tabindex="0" aria-label="i:SY Testflotte – zum Blättern wischen oder Pfeiltasten"><li class="tfr pre" style="--c:#38BDF8"><span class="tfb"><img src="img/isy-test-sky.webp" alt="i:SY SKYFLY mit CX- und SX-Motor Testrad in Carbon-Schwarz" width="800" height="560" loading="lazy"></span><h3>i:SY SKYFLY <em>mit CX- und SX-Motor</em></h3><p>Carbon-Leichtgewicht · Bosch CX oder SX</p></li><li class="tfr pre" style="--c:#2DD4BF"><span class="tfb"><img src="img/isy-test-n38.webp" alt="i:SY N3.8 ZR F Testrad in Gelb" width="800" height="560" loading="lazy"></span><h3>i:SY N3.8 ZR F</h3><p>Stufenlose Enviolo-Nabe · Zahnriemen</p></li><li class="tfr pre" style="--c:#F472B6"><span class="tfb"><img src="img/isy-test-n38ac.webp" alt="i:SY N3.8 ZR CX Auto Comfort Testrad in Berry Red" width="800" height="560" loading="lazy"></span><h3>i:SY N3.8 ZR CX <em>Auto Comfort</em></h3><p>Enviolo Automatiq schaltet selbst · Bosch CX</p></li><li class="tfr pre" style="--c:#A78BFA"><span class="tfb"><img src="img/isy-test-e5rt.webp" alt="i:SY E5 ZR RT Testrad in Gelb" width="800" height="560" loading="lazy"></span><h3>i:SY E5 ZR RT</h3><p>5-Gang-Nabe mit Rücktritt · Zahnriemen</p></li><li class="tfr pre" style="--c:#FBBF24"><span class="tfb"><img src="img/isy-test-popart.webp" alt="i:SY E5 ZR RT Pop Art Testrad" width="800" height="560" loading="lazy"></span><h3>i:SY E5 ZR RT <em>Pop Art</em></h3><p>Design Edition · 5-Gang mit Rücktritt</p></li><li class="tfr pre" style="--c:#60A5FA"><span class="tfb"><img src="img/isy-test-xxl.webp" alt="i:SY XXL N3.8 Testrad in Gelb" width="800" height="560" loading="lazy"></span><h3>i:SY XXL N3.8</h3><p>Für große Fahrer · stufenlos schalten</p></li></ol>
    <div class="row pre" style="margin-top:44px;justify-content:center"><a class="cta" href="#termin" data-pre="Probefahrt i:SY"><svg><use href="#i-bike"/></svg>Testrad anfragen</a></div>
   </div>
  </div>
@@ -5012,7 +5018,9 @@ const admMail=u=>{u=String(u||'').trim().toLowerCase();return u.includes('@')?u:
 function fsVal(v){if(!v)return null;if('stringValue'in v)return v.stringValue;if('integerValue'in v)return Number(v.integerValue);if('doubleValue'in v)return v.doubleValue;if('booleanValue'in v)return v.booleanValue;
  if('timestampValue'in v)return v.timestampValue;if('mapValue'in v)return fsObj(v.mapValue.fields);if('arrayValue'in v)return(v.arrayValue.values||[]).map(fsVal);return null}
 function fsObj(f){const o={};for(const k in f||{})o[k]=fsVal(f[k]);return o}
-async function fsGet(p){const r=await fetch('https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(FBC.projectId)+'/databases/(default)/documents/'+p+'?key='+encodeURIComponent(FBC.apiKey),{cache:'no-store'});
+async function fsGet(p){/* Tempo (30.11.2026): Antwort nehmen, die der Kopf der Live-Seite schon parallel angefordert hat */
+ const v=window.__fsP&&window.__fsP[p];if(v){delete window.__fsP[p];const r=await v;if(r&&(r.ok||r.status===404)){if(r.status===404)return null;try{return fsObj((await r.json()).fields)}catch(_){}}}
+ const r=await fetch('https://firestore.googleapis.com/v1/projects/'+encodeURIComponent(FBC.projectId)+'/databases/(default)/documents/'+p+'?key='+encodeURIComponent(FBC.apiKey),{cache:'no-store'});
  if(r.status===404)return null;if(!r.ok)throw new Error('fs '+r.status);return fsObj((await r.json()).fields)}
 function fbSdk(){if(FB.p)return FB.p;const v='10.14.1',L=n=>new Promise((ok,no)=>{const e=document.createElement('script');e.src='https://www.gstatic.com/firebasejs/'+v+'/firebase-'+n+'-compat.js';e.onload=ok;e.onerror=no;document.head.appendChild(e)});
  FB.p=(window.firebase&&window.firebase.firestore?Promise.resolve():L('app').then(()=>Promise.all([L('auth'),L('firestore')]))).then(()=>{if(!firebase.apps.length)firebase.initializeApp(FBC);
@@ -5381,7 +5389,7 @@ function seasonApply(){const {winter,spring,gift}=saison(),A=SITE.aktion||{};
  $$('.wonly').forEach(x=>x.hidden=!winter);$$('.wstrip.spring').forEach(x=>x.hidden=!spring);
  const q=$('#qkSeason');if(q&&!winter){q.classList.remove('qice');q.href='#termin';q.dataset.pre=spring?'Frühjahrs-Check (Inspektion)':'Inspektion';
   const u=q.querySelector('.ic use');if(u)u.setAttribute('href','#i-wrench');
-  q.querySelector('.tx').innerHTML=spring?'<i>03 · Saisonstart</i><b>Frühjahrs-Check</b><small>Rad fit für die Saison</small><em>Termin sichern</em>':'<i>03 · Werkstatt</i><b>Inspektion</b><small>Sicher durch die Saison</small><em>Termin sichern</em>'}}
+  q.querySelector('.tx').innerHTML=spring?'<i>Saisonstart</i><b>Frühjahrs-Check</b><small>Rad fit für die Saison</small><em>Termin sichern</em>':'<i>Werkstatt</i><b>Inspektion</b><small>Sicher durch die Saison</small><em>Termin sichern</em>'}}
 seasonApply();
 
 /* ---------- Merkliste ---------- */
@@ -5917,7 +5925,8 @@ function anMore(cur,prv,D,sum,agg,bars,X){const {cT,pT,bn,bt}=X,pc=(a,b)=>b?Math
  const ppO=agg(cT,'pp'),ppT=['1','2','3','6'].map(k=>[ANPP['pp'+k],ppO[k]||0]),ppt=ppT.reduce((s,x)=>s+x[1],0);
  const xO=agg(cT,'x_'),eO=agg(cT,'e_'),xR=Object.keys(xO).filter(k=>sO[k]>=3).map(k=>[ANS[k]||k,Math.min(100,(xO[k]||0)/sO[k]*100),(xO[k]||0)+' Ausstiege']);
  const vit=(p)=>{const g=sum(cT,p+'_g'),m=sum(cT,p+'_m'),s=sum(cT,p+'_s'),t=g+m+s;return {g,m,s,t}},L=vit('lcp'),C=vit('cls'),er=sum(cT,'err');
- const vbar=(o,lab)=>o.t?'<div class="anvt"><b>'+lab+'</b><div class="anvb"><i class="g" style="--w:'+(o.g/o.t*100)+'%" title="gut: '+o.g+'"></i><i class="m" style="--w:'+(o.m/o.t*100)+'%" title="mittel: '+o.m+'"></i><i class="s" style="--w:'+(o.s/o.t*100)+'%" title="langsam: '+o.s+'"></i></div><small>'+Math.round(o.g/o.t*100)+' % gut · '+Math.round(o.m/o.t*100)+' % mittel · '+Math.round(o.s/o.t*100)+' % schlecht</small></div>':'';
+ const vu=o=>o.t<20?'<span class="anv w">Noch zu wenige Messungen ('+o.t+')</span>':o.g/o.t>=.75?'<span class="anv ok">✓ Bestanden</span>':'<span class="anv no">⚠ Handeln nötig</span>';
+ const vbar=(o,lab)=>o.t?'<div class="anvt"><b>'+lab+vu(o)+'</b><div class="anvb"><i class="g" style="--w:'+(o.g/o.t*100)+'%" title="gut: '+o.g+'"></i><i class="m" style="--w:'+(o.m/o.t*100)+'%" title="mittel: '+o.m+'"></i><i class="s" style="--w:'+(o.s/o.t*100)+'%" title="langsam: '+o.s+'"></i></div><small>'+Math.round(o.g/o.t*100)+' % gut · '+Math.round(o.m/o.t*100)+' % mittel · '+Math.round(o.s/o.t*100)+' % schlecht</small></div>':'';
  const noD='<p class="admnote">Noch keine Daten – die Messung läuft seit dem 30.11.2026.</p>';
  const h4=(t,s)=>'<h4>'+t+'</h4>'+(s?'<p class="admnote ansub">'+s+'</p>':'');
  return '<section class="acard" style="margin-top:16px">'+h4('Wie lange bleiben die Besucher?','nur sichtbare Zeit, wie „aktive Zeit“ bei Google')+
@@ -5937,8 +5946,8 @@ function anMore(cur,prv,D,sum,agg,bars,X){const {cT,pT,bn,bt}=X,pc=(a,b)=>b?Math
   '<section class="acard">'+h4('Browser')+bars(agg(cT,'br_'),k=>ANBR[k]||k,8,'#F5B83D','#EA580C')+'</section>'+
   '<section class="acard">'+h4('Betriebssystem')+bars(agg(cT,'os_'),k=>ANOS[k]||k,6,'#22D3EE','#0D9488')+'</section>'+
   '<section class="acard">'+h4('Sprache der Besucher','Browser-Einstellung')+bars(agg(cT,'la_'),k=>ANLA[k]||k,8,'#A78BFA','#DB2777')+'</section>'+
-  '<section class="acard">'+h4('Ladezeit & Stabilität','echte Besucher, Google-Grenzwerte')+(L.t||C.t?vbar(L,'Ladezeit (LCP: gut ≤ 2,5 s, schlecht > 4 s)')+vbar(C,'Ruhiges Bild beim Laden (CLS: gut ≤ 0,1)'):noD)+
-   '<p class="admnote" style="margin-top:10px">'+(er?'<b style="color:#B00D29">'+er+' Skript-Fehler</b> bei Besuchern im Zeitraum – Claude im Admin kann das prüfen.':'Keine Skript-Fehler bei Besuchern im Zeitraum.')+'</p></section>'+
+  '<section class="acard">'+h4('Ladezeit & Stabilität','echte Besucher · Google-Maßstab: bestanden, wenn mind. 75 % der Besuche „gut“ sind')+(L.t||C.t?anVerdikt(L,C)+vbar(L,'Ladezeit (LCP: gut ≤ 2,5 s, schlecht > 4 s)')+vbar(C,'Ruhiges Bild beim Laden (CLS: gut ≤ 0,1)'):noD)+
+   '<div id="anTempo" class="antw"></div><p class="admnote" style="margin-top:10px">'+(er?'<b style="color:#B00D29">'+er+' Skript-Fehler</b> bei Besuchern im Zeitraum – Claude im Admin kann das prüfen.':'Keine Skript-Fehler bei Besuchern im Zeitraum.')+'</p></section>'+
   '</div>'+
   '<section class="acard" style="margin-top:16px">'+h4('Kampagnen & QR-Codes','z. B. Flyer, Aufkleber, Newsletter, Anzeige')+bars(agg(cT,'u_'),k=>k,10,'#FB923C','#C8102E',agg(pT,'u_'))+
    '<div class="anutm"><label>Name der Kampagne<input id="anUtmN" maxlength="24" placeholder="z. B. flyerwinter" autocomplete="off"></label><label>Ziel<select id="anUtmZ">'+[['','Startseite'],['service/','Service'],['lager/','Auf Lager'],['hersteller/','Marken'],['isy-experte/','i:SY Experte'],['e-dreiraeder/','E-Dreiräder'],['kontakt/','Kontakt']].map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join('')+'</select></label><button type="button" class="apill" data-anutm>Link kopieren</button><code id="anUtmL">Erst einen Namen eingeben</code></div>'+
@@ -5948,6 +5957,16 @@ function anUtmUpd(){const n=$('#anUtmN'),z=$('#anUtmZ'),l=$('#anUtmL');if(!n||!l
 document.addEventListener('input',e=>{if(e.target&&(e.target.id==='anUtmN'))anUtmUpd()});
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='anUtmZ')anUtmUpd()});
 document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-anutm]');if(!b)return;const u=anUtmUpd();if(!u){admToast('Bitte zuerst einen Namen eingeben.');return}copy(u,b)});
+/* Urteil Ladezeit/Stabilität + Tempo-Wächter-Bericht (Tiry 30.11.2026) */
+function anVerdikt(L,C){const ok=o=>o.t>=20&&o.g/o.t>=.75,bad=o=>o.t>=20&&o.g/o.t<.75;
+ if(bad(L)||bad(C))return '<div class="anvd no"><b>⚠ Handeln nötig</b><span>'+(bad(L)?'Zu viele Besuche laden langsam. ':'')+(bad(C)?'Beim Laden springt zu oft etwas. ':'')+'Der Tempo-Wächter sucht jede Woche automatisch eine Lösung (siehe unten).</span></div>';
+ if(ok(L)&&ok(C))return '<div class="anvd ok"><b>✓ Gut – Google-Prüfung bestanden</b><span>Ladezeit: '+Math.round(L.g/L.t*100)+' % gut, ruhiges Bild: '+Math.round(C.g/C.t*100)+' % gut (nötig sind 75 %).</span></div>';
+ return '<div class="anvd w"><b>Noch kein Urteil</b><span>Für ein sicheres Ergebnis braucht es mind. 20 Messungen im Zeitraum.</span></div>'}
+async function anTempo(){const el=$('#anTempo');if(!el)return;let j=null;try{const r=await fetch('tempo.json?t='+Date.now(),{cache:'no-store'});if(r.ok)j=await r.json()}catch(_){}
+ if(!$('#anTempo'))return;if(!j){el.innerHTML='<p class="admnote"><b>Tempo-Wächter:</b> prüft jeden Montag früh automatisch – noch kein Bericht.</p>';return}
+ const d=new Date(j.ts).toLocaleString('de-DE',{timeZone:'Europe/Berlin',dateStyle:'short',timeStyle:'short'});
+ el.innerHTML='<p class="admnote"><b>Tempo-Wächter</b> · zuletzt '+esc(d)+': '+esc(j.urteil||'')+'</p>'+(j.massnahme?'<p class="admnote">'+esc(j.massnahme)+'</p>':'')+
+  (j.labor?'<p class="admnote">Labortest (strenges Handy-Netz): '+Object.entries(j.labor).map(([k,v])=>esc(ANS[k]||k)+' '+(v.lcp/1000).toLocaleString('de-DE',{maximumFractionDigits:1})+' s').join(' · ')+'</p>':'')}
 async function admAnalyse(b){const n=AN.n;b.innerHTML='<div class="anbar">'+[1,7,30,90,365].map(d=>'<button type="button" class="apill'+(d===n?' on':'')+'" data-anr="'+d+'">'+(d===1?'Heute':d===365?'1 Jahr':d+' Tage')+'</button>').join('')+'<span class="sp"></span><button type="button" class="apill" data-ancsv>⤓ Als Tabelle speichern</button><button type="button" class="apill" data-anre>↻ Aktualisieren</button></div><div id="anBody"><p class="admnote">Wird geladen …</p></div>';
  const D=await anLoad(n),B=$('#anBody');if(!B||AN.n!==n)return;AN.last=null;
  if(!D){B.innerHTML='<section class="acard"><div class="anempty"><span class="ic">'+admI('analyse')+'</span><b>Noch keine Besucher-Daten</b><p>Die Zählung läuft auf der echten Homepage (nicht im Prototyp). Die ersten Zahlen erscheinen nach den ersten Besuchen.<br>Gezählt wird ohne Cookies, ohne IP-Adresse und ohne Profile – Admins werden nicht mitgezählt.</p></div></section>'+anGeraet();return}
@@ -6000,7 +6019,7 @@ async function admAnalyse(b){const n=AN.n;b.innerHTML='<div class="anbar">'+[1,7
   anMore(cur,prv,D,sum,agg,bars,X)+
   (n>=90?'<section class="acard" style="margin-top:16px"><h4>Besuche je Monat</h4>'+bars(mon,k=>MN[+k.slice(5,7)-1]+' '+k.slice(0,4),13,'#FF5A6E','#B87333')+'</section>':'')+
   '<section class="acard" style="margin-top:16px"><h4>Tag für Tag'+(n>31?' <small class="admnote">(letzte 31 Tage)</small>':'')+'</h4><div class="antb"><div class="antr anth"><span>Tag</span><span>Besuche</span><span>Seiten</span><span>Kontakt</span><span>Anfragen</span></div>'+
-  cur.slice(-31).reverse().map(k=>{const x=D[k]||{};return '<div class="antr'+(x.bs?'':' z')+'"><span>'+dKurz(k)+'</span><span><b>'+(x.bs||0)+'</b></span><span>'+(x.pv||0)+'</span><span>'+kon([k])+'</span><span>'+anf([k])+'</span></div>'}).join('')+'</div></section>'+anGeraet()}
+  cur.slice(-31).reverse().map(k=>{const x=D[k]||{};return '<div class="antr'+(x.bs?'':' z')+'"><span>'+dKurz(k)+'</span><span><b>'+(x.bs||0)+'</b></span><span>'+(x.pv||0)+'</span><span>'+kon([k])+'</span><span>'+anf([k])+'</span></div>'}).join('')+'</div></section>'+anGeraet();anTempo()}
 function anChart(ks,D){const W=900,Hh=220,pl=34,pb=26,n=ks.length,bsA=ks.map(k=>(D[k]||{}).bs||0),pvA=ks.map(k=>(D[k]||{}).pv||0),mx=Math.max(4,...pvA,...bsA);
  const st=Math.pow(10,Math.floor(Math.log10(mx))),top=Math.ceil(mx/st)*st,x=i=>pl+(n<2?0:i*(W-pl-8)/(n-1)),y=v=>Hh-pb-v/top*(Hh-pb-10);
  const line=A=>A.map((v,i)=>(i?'L':'M')+x(i).toFixed(1)+' '+y(v).toFixed(1)).join(' ');
@@ -6641,9 +6660,7 @@ var EX={fx:fx2d,prep:function(){var mx=innerWidth>760?12:8,C=[innerWidth/2,inner
    g.strokeStyle='rgba(70,74,82,.75)';g.beginPath();for(var j=0;j<4;j++){g.moveTo(b[j][0],b[j][1]);g.lineTo(a[j][0],a[j][1])}g.stroke();g.setLineDash([]);
    g.fillStyle='#D4152F';for(j=0;j<4;j++){g.beginPath();g.arc(b[j][0],b[j][1],2.2,0,7);g.fill()}
    var t0=a[1];g.strokeStyle='rgba(212,21,47,.35)';g.lineWidth=5;g.beginPath();g.arc(t0[0],t0[1],6.5,0,7);g.stroke();g.fillStyle='#D4152F';g.beginPath();g.arc(t0[0],t0[1],3.2,0,7);g.fill();
-   g.font='700 11px Outfit,system-ui,sans-serif';var lab='POS '+('0'+(i+1)).slice(-2)+' · Z '+Math.round(z);var tw=g.measureText(lab).width;
-   g.fillStyle='rgba(255,255,255,.9)';g.beginPath();g.roundRect?g.roundRect(t0[0]+10,t0[1]-22,tw+14,18,9):g.rect(t0[0]+10,t0[1]-22,tw+14,18);g.fill();
-   g.fillStyle='#2A2D33';g.fillText(lab,t0[0]+17,t0[1]-9);g.globalAlpha=1}
+   g.globalAlpha=1}/* Nummern-Schild „POS 01 · Z“ entfernt (Tiry 30.11.2026: keine KI-Nummerierung) */
   return function(){var u=cl((an.currentTime||0)/D),c=camAt(u)+orb(u),k=cam(c);g.clearRect(0,0,W,H);if(c<.05)return;
    st.old.forEach(function(p,i){var s=oldZ(p,i,u);part(p,i,s.z,Math.min(1,s.z/60)*s.op*Math.min(1,c*1.5),k)});
    st.nw.forEach(function(p,i){var s=newZ(p,i,u);part(p,i,s.z,Math.min(1,s.z/60)*s.op*Math.min(1,c*1.5),k)})}}};

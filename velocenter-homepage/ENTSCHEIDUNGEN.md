@@ -701,3 +701,19 @@
 
 ## 30.11.2026 – Terminanfrage: Marken-Auswahl (Tiry)
 - Im Termin-Formular (Service) unter „Um welchen Artikel?“ neue Auswahl **„Welche Marke hat dein Rad?“** mit Logos: KTM, i:SY, QiO, Gudereit, Velo de Ville, Van Raam, Victoria, Stevens, „Andere Marke“ (Textfeld) und „Weiß ich nicht“. Freiwillig. Steht als `Marke: …` in WhatsApp- und Mail-Text. Bei Zubehör ausgeblendet; bei Probefahrt/Verfügbarkeit heißt es „Welche Marke interessiert dich?“. Eigene Liste (`#tMk`, Tastatur ↑↓←→/Enter/Esc), Logos aus `img/marke-*.svg`.
+
+## 30.11.2026 – Ladezeit-Urteil + automatischer Tempo-Wächter (Tiry: „selbst erkennen, wann es schlecht wird, und selber handeln – ohne Qualitätsverlust“)
+- **Admin → Analyse → „Ladezeit & Stabilität“:** Urteil nach Google-Maßstab (bestanden, wenn mind. 75 % der Besuche „gut“; ab 20 Messungen): grüner Kasten „✓ Gut – Google-Prüfung bestanden“ / roter „⚠ Handeln nötig“ / „Noch kein Urteil“; Pille je Balken. Darunter der letzte Bericht des Tempo-Wächters (`tempo.json` im Web-Repo, `anTempo()`).
+- **Tempo-Wächter** `.github/workflows/homepage-tempo.yml`, jeden Montag 02:41 UTC + per Hand: echte Besucherwerte der letzten 14 Tage (`tools/tempo_feld.js`, Bot-Konto) + Handy-Labortest (Slow-4G, Prozessor 4×, `tools/tempo_messen.js`) → `tools/tempo_waechter.py`.
+  - Handelt bei < 80 % „gut“ (ab 30 Messungen) oder Labor > 4 s / Springen > 0,25.
+  - **Erlaubt sind nur Lade-Reihenfolge-Regeln** (`tools/tempo_vorrang.py` + `tools/tempo_regeln.json`): Hauptbild sofort/mit Vorrang, Daten früher anfordern, alte Regel wieder entfernen. Gleiche Bilder, gleiche Auflösung, alle Animationen – Qualität bleibt 100 %.
+  - Übernommen nur gemessene Gewinner (≥ 10 % schneller, kein Springen) + Gegenprobe über alle Seiten (keine Seite > 5 % langsamer). Live mit `live_wache.py` vorher/nachher (Rückfall automatisch).
+  - **Erkenntnis:** „Alles vorladen auf allen Seiten“ machte Start, Marken, Kontakt, i:SY deutlich LANGSAMER (Bandbreite wird geteilt) – deshalb nur je Seite gemessen.
+- `tempo.json` bleibt in allen Abläufen stehen (Ausnahme im `find` von Bilder-Agent, Admin-Chat, Wächter).
+- **Firestore-Regel:** `stats` lesbar auch für das Bot-Konto (`|| bot()`) – muss Tiry in der Firebase-Konsole veröffentlichen; bis dahin urteilt der Wächter nur nach dem Labortest.
+- `fsGet` nimmt früh angeforderte Daten ab (`window.__fsP`), nur aktiv, wenn die Regel `daten` gemessen gewonnen hat.
+
+## 30.11.2026 – Keine KI-Nummerierung + sauberes & (Tiry)
+- **Nummern 01/02/03/04 … entfernt** (Tiry: „KI-Elemente, möchte ich nicht auf der Seite“): Startkacheln (`<i>` nur noch Werkstatt/Ausstellung/…), Saison-Kachel, i:SY-Testflotte (`.tfn`-Kreise), „POS 01 · Z“-Schild im Seitenübergang. **Nie wieder Lauf-Nummern als Deko einbauen.**
+- **& in der Überschrift** („Dein E-Bike & …“): Outfit hat ein eigenwilliges & mit abgehacktem Schwanz → jetzt **Sora 700** (klassisches &, gleicher Verlauf, Rand gegen Abschneiden).
+- Tempo-Regel gemessen und übernommen: **Service + E-Dreiräder** Hauptbild sofort + Vorab-Anforderung (Service −39 %, E-Dreiräder −28 %, Start unverändert). „Daten früh“ und „nur sofort laden“ waren langsamer bzw. ohne Gewinn → nicht übernommen.

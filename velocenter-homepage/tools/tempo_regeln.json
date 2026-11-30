@@ -1,0 +1,7 @@
+{
+ "daten": false,
+ "seiten": {
+  "service": {"eager": 1, "preload": 1},
+  "dreirad": {"eager": 1, "preload": 1}
+ }
+}
