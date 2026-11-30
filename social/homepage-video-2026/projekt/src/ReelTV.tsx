@@ -86,8 +86,8 @@ export const ReelTV: React.FC<TVProps> = ({bgm, ton}) => {
       {f < B(3) + 24 && (() => {
         const tin = spring({frame: f - 8, fps, config: {damping: 16, stiffness: 55, mass: 1.2}});
         const tout = easeIO((f - (B(3) - 8)) / 22);
-        const tw = 800, th = tw * (920 / 1366), bz = 16;
-        const x = 1010 + (1 - tin) * 260, y = 262 - tout * 120;
+        const tw = 760, th = tw * (920 / 1366), bz = 16;
+        const x = 1070 + (1 - tin) * 260, y = 300 - tout * 120;
         return (
           <div style={{position: 'absolute', left: x, top: y, width: tw, height: th + 2 * bz, perspective: 2400, opacity: 1 - tout}}>
             <div style={{position: 'absolute', inset: 0, transform: `rotateY(${-14 + 8 * tin}deg) rotateX(${4 + tout * 26}deg) scale(${0.92 + 0.08 * tin - tout * 0.2})`, transformStyle: 'preserve-3d'}}>
