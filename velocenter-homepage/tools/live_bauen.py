@@ -173,7 +173,9 @@ def html_bauen():
             '<h4>Anonyme Besucherstatistik</h4>'
             '<p>Damit wir sehen, welche Bereiche unserer Seite genutzt werden, zählen wir Seitenaufrufe anonym: pro Tag nur Summen '
             '(z. B. Anzahl der Besuche, aufgerufene Bereiche, angeklickte Kontakt-Knöpfe, Herkunft als grobe Kategorie wie „Google“ oder „direkt“, '
-            'Gerätetyp Handy/Tablet/PC und Uhrzeit als volle Stunde). Dafür setzen wir keine Cookies, speichern nichts auf Ihrem Gerät, '
+            'Gerätetyp Handy/Tablet/PC, Uhrzeit als volle Stunde, aktive Verweildauer in Zeitstufen, Scrolltiefe in Viertelschritten, '
+            'Einstiegs- und Ausstiegsbereich, Browser, Betriebssystem und Sprache als grobe Klasse, Ladezeit-Stufen „gut/mittel/langsam“, '
+            'Anzahl technischer Skriptfehler sowie ein Kampagnen-Kürzel aus dem Link, z. B. „?utm_source=flyer“). Dafür setzen wir keine Cookies, speichern nichts auf Ihrem Gerät, '
             'speichern keine IP-Adresse und bilden keine Nutzerprofile; ein Rückschluss auf einzelne Personen ist nicht möglich. '
             'Die Summen liegen in Google Firebase (Frankfurt am Main, siehe oben). Wenn Ihr Browser „Do Not Track“ oder „Global Privacy Control“ sendet, '
             'zählen wir Ihren Besuch nicht. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO; unser berechtigtes Interesse ist die Verbesserung unseres Angebots.</p>')

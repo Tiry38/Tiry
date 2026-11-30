@@ -1713,6 +1713,16 @@ button.akpi{cursor:pointer;transition:transform .2s,box-shadow .2s}button.akpi:h
 .anfun>div:nth-child(2){background:linear-gradient(160deg,#FFEFE0,#FBDCC0)}.anfun>div:nth-child(3){background:linear-gradient(160deg,#E7F8EF,#CDEFDD)}
 .anb{grid-template-columns:minmax(120px,1.4fr) 1.6fr 64px}
 .antd{display:inline-block;margin-left:4px;font-style:normal;font-weight:800;color:#4A4F5A}.antd.up{color:#047857}.antd.dn{color:#B00D29}
+.anhm{display:grid;grid-template-columns:28px repeat(var(--n),minmax(0,1fr));gap:3px;align-items:center;font:600 11px var(--display);color:#5F6470}
+.anhm em{font-style:normal;text-align:center;font-size:10px;color:#7A7F8A}
+.anhm i{display:block;height:22px;border-radius:3px;background:oklch(.5 .2 25 / var(--a));box-shadow:inset 0 0 0 1px rgba(27,30,37,.06)}
+.anvt{margin:6px 0 12px}.anvt b{display:block;font:700 13px var(--display);color:#1B1E25;margin-bottom:6px}
+.anvb{display:flex;gap:2px;height:14px;border-radius:4px;overflow:hidden;background:rgba(27,30,37,.06)}.anvb i{width:var(--w)}.anvb .g{background:#0D9488}.anvb .m{background:#F5B83D}.anvb .s{background:#C8102E}
+.anvt small{display:block;margin-top:5px;font:600 12px var(--display);color:#5F6470}
+.anw .anb{grid-template-columns:minmax(110px,1.4fr) 1.3fr 88px}.anw .anb b small{white-space:nowrap}.ansub{margin:-6px 0 12px}
+.anutm{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin:14px 0 8px}.anutm label{display:flex;flex-direction:column;gap:4px;font:700 12px var(--display);color:#3A3F4A}
+.anutm input,.anutm select{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid rgba(27,30,37,.18);background:#fff;font:600 14px var(--display);color:#1B1E25}
+.anutm code{flex:1 1 100%;font:600 12px ui-monospace,monospace;color:#1B1E25;word-break:break-all;background:rgba(27,30,37,.05);padding:8px 10px;border-radius:8px}
 .anins{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px 18px}
 .anins li{display:flex;align-items:flex-start;gap:10px;padding:12px 16px;border-radius:999px 22px 22px 999px;background:linear-gradient(110deg,#FFF8F3,#FBF1F4);font-size:14px;line-height:1.4;color:#2A2E37}
 .anins li i{flex:none;width:12px;height:12px;margin-top:4px;border-radius:50%;background:var(--c);box-shadow:0 0 0 4px color-mix(in srgb,var(--c) 22%,transparent)}
@@ -4543,6 +4553,8 @@ const FT={};function feiertag(y,mo,d){if(!FT[y]){const o=osterSo(y),t=n=>{const 
  FT[y]={'1-1':'Neujahr','5-1':'Tag der Arbeit','10-3':'Tag der Deutschen Einheit','11-1':'Allerheiligen','12-25':'1. Weihnachtsfeiertag','12-26':'2. Weihnachtsfeiertag'};
  [[-2,'Karfreitag'],[1,'Ostermontag'],[39,'Christi Himmelfahrt'],[50,'Pfingstmontag'],[60,'Fronleichnam']].forEach(([n,v])=>FT[y][t(n)]=v)}return FT[y][mo+'-'+d]||''}
 let SITE={};const H0=JSON.parse(JSON.stringify(H));const p2=n=>String(n).padStart(2,'0');
+/* Mail-Text für mailto: Zeilenumbruch nach Norm (RFC 6068) als CRLF; zwei Leerzeichen am Zeilenende, damit Outlook die Zeilen nicht zusammenzieht (Tiry 30.11.2026) */
+const mB=t=>encodeURIComponent(String(t).replace(/\r?\n/g,'  \r\n'));
 function zParse(s){return String(s||'').split(',').map(p=>p.trim().match(/^(\d{1,2}):(\d{2})\s*[-–]\s*(\d{1,2}):(\d{2})$/)).filter(Boolean).map(m=>[m[1]*60+ +m[2],m[3]*60+ +m[4]]).filter(([a,b])=>b>a&&b<=1440)}
 const zFmt=a=>a.map(([x,y])=>hm(x)+'-'+hm(y)).join(',');const dkey=(y,mo,d)=>y+'-'+p2(mo)+'-'+p2(d);
 function ausAt(y,mo,d){const k=dkey(y,mo,d);return (SITE.ausnahmen||[]).find(a=>a&&a.von&&k>=a.von&&k<=(a.bis||a.von))||null}
@@ -4718,7 +4730,7 @@ $('#tf').addEventListener('submit',e=>{e.preventDefault();const err=$('#tErr');e
  if(tag){const wd=new Date(tag+'T12:00:00').getDay();if(wd===3||wd===0){err.textContent='Mittwoch und Sonntag haben wir geschlossen. Bitte wähle einen anderen Tag.';tTag.focus();return}if(tag<tTag.min){err.textContent='Bitte wähle einen Tag ab morgen.';tTag.focus();return}}
  const pf=val('tArt')==='Probefahrt';const txt='Hallo Velocenter,\n'+(pf?'ich möchte eine Probefahrt vereinbaren.':/Inspektion|Reparatur/.test(val('tArt'))?'ich möchte einen Werkstatt-Termin anfragen.':'ich habe eine Anfrage.')+'\n\nAnliegen: '+val('tArt')+'\nArtikel: '+val('tRad')+'\nWunschtag: '+(tag?DN[new Date(tag+'T12:00:00').getDay()]+', '+fmt(tag):'egal')+'\nTageszeit: '+val('tZeit')+(msg?'\nInfo: '+msg:'')+'\n\nName: '+name+(tel?'\nTelefon: '+tel:'');
  $('#tTxt').textContent=txt;$('#tWa').href='https://wa.me/'+WA+'?text='+encodeURIComponent(txt);
- $('#tMail').href='mailto:info@velo-center.de?subject='+encodeURIComponent('Terminanfrage: '+val('tArt')+' ('+name+')')+'&body='+encodeURIComponent(txt);
+ $('#tMail').href='mailto:info@velo-center.de?subject='+encodeURIComponent('Terminanfrage: '+val('tArt')+' ('+name+')')+'&body='+mB(txt);
  if(viaWa)waOpen(txt);else location.href=$('#tMail').href;
  const o=$('#tOut');o.hidden=false;o.scrollIntoView({behavior:RM?'auto':'smooth',block:'nearest'})});
 $('#tCopy').addEventListener('click',()=>copy($('#tTxt').textContent,$('#tCopy')));
@@ -4726,7 +4738,7 @@ let via='wa';$$('#kf button[type=submit]').forEach(b=>b.addEventListener('click'
 $('#kf').addEventListener('submit',e=>{e.preventDefault();const err=$('#kErr');err.textContent='';err.style.color='';const n=$('#kName').value.trim(),c=$('#kTel').value.trim(),m=$('#kMsg').value.trim();
  if(!n||!m){err.textContent='Bitte Name und Nachricht ausfüllen.';return}
  const txt='Hallo Velocenter,\n'+m+'\n\n'+n+(c?'\n'+c:'');
- const a=document.createElement('a');a.href=via==='wa'?'https://wa.me/'+WA+'?text='+encodeURIComponent(txt):'mailto:info@velo-center.de?subject='+encodeURIComponent('Anfrage von '+n)+'&body='+encodeURIComponent(txt);if(via==='wa'){a.target='_blank';a.rel='noopener'}document.body.append(a);a.click();a.remove();
+ const a=document.createElement('a');a.href=via==='wa'?'https://wa.me/'+WA+'?text='+encodeURIComponent(txt):'mailto:info@velo-center.de?subject='+encodeURIComponent('Anfrage von '+n)+'&body='+mB(txt);if(via==='wa'){a.target='_blank';a.rel='noopener'}document.body.append(a);a.click();a.remove();
  err.style.color='#059669';err.textContent=via==='wa'?'WhatsApp wird geöffnet. Bitte dort auf Senden tippen.':'Dein E-Mail-Programm wird geöffnet. Bitte dort auf Senden klicken.'});
 function copy(t,b){const ok=()=>{const o=b.textContent;b.textContent='Kopiert ✓';setTimeout(()=>b.textContent=o,1600)};try{navigator.clipboard.writeText(t).then(ok,()=>{b.textContent=t})}catch(_){b.textContent=t}}
 $$('[data-copy]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();copy(b.dataset.copy,b)}));
@@ -4929,7 +4941,7 @@ let lgVia='wa';$('#lgm').addEventListener('click',e=>{const b=e.target.closest('
 $('#lgm').addEventListener('submit',e=>{e.preventDefault();const m=LG.list[LG.i],v=m.v[LG.vi]||m.v[0],E=$('#lgE');E.textContent='';const n=$('#lgN').value.trim(),t=$('#lgT').value.trim(),msg=$('#lgMsg').value.trim(),w=$('#lgW .on').dataset.v;
  if(!n||!t){E.textContent='Bitte Name und Telefon angeben, damit wir dich erreichen.';return}
  const txt='Hallo Velocenter,\nich interessiere mich für dieses Rad aus eurem Bestand:\n\n'+m.marke+' '+m.modell+(v.jahr?' ('+v.jahr+')':'')+'\n'+[v.gr&&'Größe: '+v.gr,v.farbe&&'Farbe: '+v.farbe].filter(Boolean).join(' · ')+(v.id?'\nBestands-Nr.: '+v.id:'')+'\n\nMein Wunsch: '+w+(msg?'\n'+msg:'')+'\n\nName: '+n+'\nTelefon: '+t;
- const a=document.createElement('a');a.href=lgVia==='wa'?'https://wa.me/'+WA+'?text='+encodeURIComponent(txt):'mailto:info@velo-center.de?subject='+encodeURIComponent(w+': '+m.marke+' '+m.modell)+'&body='+encodeURIComponent(txt);if(lgVia==='wa'){a.target='_blank';a.rel='noopener'}document.body.append(a);a.click();a.remove();
+ const a=document.createElement('a');a.href=lgVia==='wa'?'https://wa.me/'+WA+'?text='+encodeURIComponent(txt):'mailto:info@velo-center.de?subject='+encodeURIComponent(w+': '+m.marke+' '+m.modell)+'&body='+mB(txt);if(lgVia==='wa'){a.target='_blank';a.rel='noopener'}document.body.append(a);a.click();a.remove();
  E.style.color='#059669';E.textContent=lgVia==='wa'?'WhatsApp wird geöffnet. Bitte dort auf Senden tippen.':'Dein E-Mail-Programm wird geöffnet. Bitte dort auf Senden klicken.'});
 (()=>{let sx=0;const st=$('#lgmStage');st.addEventListener('pointerdown',e=>sx=e.clientX);st.addEventListener('pointerup',e=>{const d=e.clientX-sx;if(Math.abs(d)>50)lgShow(LG.i+(d<0?1:-1),d<0?1:-1)})})();
 document.addEventListener('click',e=>{const a=e.target.closest('[data-brand]');if(a){LG.f.mk=a.dataset.brand;LG.f.rf='';LG.f.q='';LG.f.deal=false}},true);
@@ -5772,9 +5784,9 @@ function anFlush(ka){clearTimeout(AN.t);const ks=Object.keys(AN.q);if(!ks.length
  if(Object.keys(AN.q).length)AN.t=setTimeout(()=>anFlush(false),1500)}
 addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')anFlush(true)});addEventListener('pagehide',()=>anFlush(true));
 if(AN.on){let r='direkt';try{const u=document.referrer?new URL(document.referrer):null;if(u&&u.host!==location.host){const hh=u.hostname.replace(/^www\./,'');
-  r=/(^|\.)google\./.test(hh)?'google':/bing\./.test(hh)?'bing':/(facebook|fb)\./.test(hh)?'facebook':/instagram\./.test(hh)?'instagram':/(duckduckgo|ecosia|yahoo|qwant)\./.test(hh)?'suche':/velo-center\.de$/.test(hh)?'altseite':'andere'}
+  r=/(chatgpt|openai|perplexity|copilot\.microsoft|claude\.ai|gemini\.google|you\.com|mistral\.ai)/.test(hh)?'ki':/(youtube|youtu\.be)/.test(hh)?'youtube':/whatsapp/.test(hh)?'whatsapp':/(^|\.)google\./.test(hh)?'google':/bing\./.test(hh)?'bing':/(facebook|fb)\./.test(hh)?'facebook':/instagram\./.test(hh)?'instagram':/(duckduckgo|ecosia|yahoo|qwant)\./.test(hh)?'suche':/velo-center\.de$/.test(hh)?'altseite':'andere'}
   else if(u)r=null}catch(_){}
- if(r){anHit('bs');anHit('r_'+r);anHit('dv_'+(innerWidth<=760?'handy':innerWidth<=1100?'tablet':'pc'));anHit('h_'+p2(Math.floor(berlin().m/60)))}}
+ if(r){AN.src=r;AN.dv=innerWidth<=760?'handy':innerWidth<=1100?'tablet':'pc';anHit('bs');anHit('r_'+r);anHit('dv_'+AN.dv);anHit('h_'+p2(Math.floor(berlin().m/60)))}}
 {const s0=show;show=function(v,a,f){s0(v,a,f);anHit('pv');anHit('s_'+v)}}
 {const l0=lgShow;lgShow=function(k,d){l0(k,d);try{const m=LG.list[LG.i];if(m)anHit('b_'+rk(m))}catch(_){}}}
 document.addEventListener('click',e=>{if(!AN.on)return;const t=e.target.closest&&e.target.closest('a,button');if(!t||t.closest('#adm'))return;const h=t.getAttribute('href')||'';let k='';
@@ -5784,6 +5796,42 @@ document.addEventListener('click',e=>{if(!AN.on)return;const t=e.target.closest&
  if(k)anHit('c_'+k)},true);
 {const f=$('#tf');if(f)f.addEventListener('submit',()=>{if(!$('#tErr').textContent)setTimeout(()=>{if(!$('#tErr').textContent)anHit('c_anfrage')},0)})}
 {const r0=rfResult;rfResult=function(){r0();anHit('c_finderok')}}
+/* ---------- Analyse 2 (Tiry 30.11.2026): Verweildauer, Einstieg/Ausstieg, Scrolltiefe, Technik, Ladezeit, Kampagnen, Anfragen je Herkunft.
+   Weiter ohne Cookies, ohne Speicher im Browser, ohne IP, ohne Kennung: alles nur als Tagessummen. Zeit zählt nur, solange die Seite sichtbar ist (wie „aktive Zeit“ bei GA4).
+   Ein Besuch = ein Aufruf von außen (wie bisher „bs“); innerhalb des Besuchs Bereichswechsel ohne Neuladen. Verteilungen per Umbuchen (alter Topf −1, neuer +1). */
+const AV={on:false,src:'',dv:'',sec:0,sent:0,vs:0,view:'',vt:0,pp:0,eng:0,act:0,cv:0,b:'',x:'',ppb:'',n:0,e:0,sc:{},lcp:0,cls:0,clsOff:0,vit:0,err:0,sr:0,ig:0};
+function anAdd(k,n){if(!AN.on)return;k=String(k).toLowerCase().replace(/[^a-z0-9_]/g,'_').slice(0,60);AN.q[k]=(AN.q[k]||0)+n}
+function anClock(){if(!AV.vs)return;const t=performance.now(),d=Math.max(0,Math.min(1800,(t-AV.vs)/1000));AV.vs=t;AV.sec+=d;if(AV.view)AV.vt+=d}
+function anSt(){const w=Math.floor(AV.vt);if(w>0&&AV.view){anAdd('st_'+AV.view,w);AV.vt-=w}}
+function anFlip(f,v){if(AV[f]===v)return;if(AV[f])anAdd(AV[f],-1);anAdd(v,1);AV[f]=v}
+function anTick(){if(!AN.on)return;const hid=document.visibilityState==='hidden';anClock();if(hid)AV.vs=0;anSt();
+ if(hid&&!AV.vit){AV.vit=1;if(AV.lcp)anAdd('lcp_'+(AV.lcp<=2500?'g':AV.lcp<=4000?'m':'s'),1);anAdd('cls_'+(AV.cls<=.1?'g':AV.cls<=.25?'m':'s'),1)}
+ if(!AV.on)return;const s=Math.min(1800,AV.sec),d=Math.floor(s)-AV.sent;
+ if(!AV.n){AV.n=1;anAdd('t_n',1)}
+ if(d>0){AV.sent+=d;anAdd('t_s',d);anAdd('ts_'+AV.src,d);anAdd('td_'+AV.dv,d)}
+ anFlip('b',s<10?'d0':s<30?'d1':s<60?'d2':s<180?'d3':s<600?'d4':'d5');
+ if(AV.view)anFlip('x','x_'+AV.view);
+ const p=AV.pp;if(p)anFlip('ppb',p<2?'pp1':p<3?'pp2':p<6?'pp3':'pp6');
+ if(!AV.eng&&(s>=10||p>=2||AV.act)){AV.eng=1;anAdd('eng',1)}}
+{const f0=anFlush;anFlush=function(ka){try{anTick()}catch(_){}f0(ka)}}
+addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&AN.on)AV.vs=performance.now()});
+function anScroll(){if(!AN.on||!AV.view||performance.now()<AV.ig)return;const h=document.documentElement.scrollHeight,p=h>0?(scrollY+innerHeight)/h:1;
+ for(const q of [25,50,75,100])if(!AV.sc[q]&&p>=(q===100?.97:q/100)){AV.sc[q]=1;anHit('sc_'+q);if(q===100)anHit('sb_'+AV.view)}}
+if(AN.on){AV.vs=document.visibilityState==='visible'?performance.now():0;
+ addEventListener('scroll',()=>{if(AV.sr)return;AV.sr=1;requestAnimationFrame(()=>{AV.sr=0;anScroll()})},{passive:true});
+ try{new PerformanceObserver(l=>{const e=l.getEntries();if(e.length)AV.lcp=e[e.length-1].startTime}).observe({type:'largest-contentful-paint',buffered:true})}catch(_){}
+ try{new PerformanceObserver(l=>{if(AV.clsOff)return;for(const e of l.getEntries())if(!e.hadRecentInput)AV.cls+=e.value}).observe({type:'layout-shift',buffered:true})}catch(_){}
+ addEventListener('error',e=>{if(AV.err<3&&e&&e.message){AV.err++;anHit('err')}});
+ /* Merkmale des Besuchs (nur grobe Klassen) */
+ if(AN.src){const ua=navigator.userAgent||'';AV.on=true;AV.src=AN.src;AV.dv=AN.dv;
+  anHit('br_'+(/FBAN|FBAV|Instagram|WhatsApp/.test(ua)?'inapp':/SamsungBrowser/.test(ua)?'samsung':/Edg\//.test(ua)?'edge':/OPR\/|Opera/.test(ua)?'opera':/Firefox|FxiOS/.test(ua)?'firefox':/CriOS|Chrome/.test(ua)?'chrome':/Safari/.test(ua)?'safari':'andere'));
+  anHit('os_'+(/iPhone|iPad|iPod/.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1)?'ios':/Android/.test(ua)?'android':/Windows/.test(ua)?'windows':/Mac OS X|Macintosh/.test(ua)?'mac':/CrOS|Linux/.test(ua)?'linux':'andere'));
+  const la=String(navigator.language||'').slice(0,2).toLowerCase();anHit('la_'+(['de','en','fr','nl','it','pl','tr','ru','es'].includes(la)?la:'andere'));
+  try{const u=new URLSearchParams(location.search).get('utm_source');if(u){const c=u.toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,24);if(c)anHit('u_'+c)}}catch(_){}}}
+{const s1=show;show=function(v,a,f){if(AN.on){anClock();anSt()}s1(v,a,f);if(!AN.on)return;if(AV.view)AV.clsOff=1;AV.view=v;AV.vt=0;AV.sc={};AV.pp++;AV.ig=performance.now()+1300;/* Bereichswechsel: Scroll springt kurz, erst danach messen */
+ if(AV.on&&!AV.e){AV.e=1;anHit('e_'+v)}setTimeout(anScroll,1500)}}
+{const h0=anHit;anHit=function(k,n){h0(k,n);if(!AN.on||!/^c_/.test(k))return;AV.act=1;
+ if(AV.on&&!AV.cv&&/^c_(wa|tel|mail|anfrage|probefahrt|anfragerad|route)$/.test(k)){AV.cv=1;h0('cr_'+AV.src);h0('cd_'+AV.dv)}}}
 /* ---------- Analyse: auswerten ---------- */
 async function anLoad(n){const c=AN.c[n];if(c&&Date.now()-c.t<60000)return c.d;if(!ADM.db)return null;const from=dPlus(heuteK(),-(2*n-1));let docs=null;
  try{const q=ADM.db.collection('stats');let s;try{s=await q.where(firebase.firestore.FieldPath.documentId(),'>=',from).get()}catch(_){s=await q.get()}docs=s.docs}catch(_){docs=null}
@@ -5794,16 +5842,84 @@ const ANR={direkt:'Direkt / Lesezeichen',google:'Google',bing:'Bing',suche:'Ande
 const ANSH={wa:'WhatsApp',mail:'E-Mail',sms:'SMS',fb:'Facebook',tg:'Telegram',x:'X',link:'Link kopiert',mehr:'Weitere Apps'};
 const MN=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const anTr=(a,c)=>{if(!c)return a?' <em class="antd up" title="vorher 0">neu</em>':'';const p=Math.round((a-c)/c*100);return ' <em class="antd '+(p>0?'up':p<0?'dn':'')+'" title="vorher '+c+'">'+(p>0?'▲':p<0?'▼':'±')+'</em>'};
-function anCsv(){const L=AN.last;if(!L){admToast('Noch keine Zahlen zum Speichern.');return}const F=['bs','pv','c_wa','c_tel','c_mail','c_anfrage','c_probefahrt','c_anfragerad','c_route','c_finder','c_merk','c_share','dv_handy','dv_tablet','dv_pc'];
- const H=['Tag','Besuche','Seitenaufrufe','WhatsApp','Anrufe','E-Mail','Termin-Formular','Probefahrt','Rad angefragt','Route','E-Bike-Finder','Gemerkt','Geteilt','Handy','Tablet','PC'];
+function anCsv(){const L=AN.last;if(!L){admToast('Noch keine Zahlen zum Speichern.');return}const F=['bs','pv','t_n','t_s','eng','d0','d1','d2','d3','d4','d5','pp1','pp2','pp3','pp6','sc_25','sc_50','sc_75','sc_100','lcp_g','lcp_m','lcp_s','cls_g','cls_m','cls_s','err','c_wa','c_tel','c_mail','c_anfrage','c_probefahrt','c_anfragerad','c_route','c_finder','c_merk','c_share','dv_handy','dv_tablet','dv_pc'];
+ const H=['Tag','Besuche','Seitenaufrufe','Besuche gemessen','Aktive Sekunden','Interessierte Besuche','unter 10 s','10-30 s','30-60 s','1-3 min','3-10 min','über 10 min','1 Bereich','2 Bereiche','3-5 Bereiche','6+ Bereiche','Scroll 25 %','Scroll 50 %','Scroll 75 %','Scroll 100 %','Ladezeit gut','Ladezeit mittel','Ladezeit schlecht','CLS gut','CLS mittel','CLS schlecht','Skript-Fehler','WhatsApp','Anrufe','E-Mail','Termin-Formular','Probefahrt','Rad angefragt','Route','E-Bike-Finder','Gemerkt','Geteilt','Handy','Tablet','PC'];
  const csv='\ufeff'+[H.join(';')].concat(L.cur.map(k=>[k.slice(8,10)+'.'+k.slice(5,7)+'.'+k.slice(0,4)].concat(F.map(f=>(L.D[k]||{})[f]||0)).join(';'))).join('\r\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='homepage-besucher-'+heuteK()+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+/* ---------- Analyse 2: Auswertung (Tiry 30.11.2026) ---------- */
+const ANT={d0:'unter 10 Sekunden',d1:'10 – 30 Sekunden',d2:'30 – 60 Sekunden',d3:'1 – 3 Minuten',d4:'3 – 10 Minuten',d5:'über 10 Minuten'};
+const ANPP={pp1:'1 Bereich',pp2:'2 Bereiche',pp3:'3 – 5 Bereiche',pp6:'6 und mehr'};
+const ANBR={chrome:'Chrome',safari:'Safari',samsung:'Samsung Internet',edge:'Edge',firefox:'Firefox',opera:'Opera',inapp:'In-App (Instagram, Facebook, WhatsApp)',andere:'Andere'};
+const ANOS={android:'Android',ios:'iPhone / iPad',windows:'Windows',mac:'Mac',linux:'Linux / Chromebook',andere:'Andere'};
+const ANLA={de:'Deutsch',en:'Englisch',fr:'Französisch',nl:'Niederländisch',it:'Italienisch',pl:'Polnisch',tr:'Türkisch',ru:'Russisch',es:'Spanisch',andere:'Andere'};
+Object.assign(ANR,{ki:'KI-Suche (ChatGPT, Perplexity …)',youtube:'YouTube',whatsapp:'WhatsApp'});
+const anDur=s=>s==null||!isFinite(s)?'–':s<60?Math.round(s)+' s':Math.floor(s/60)+':'+p2(Math.round(s%60))+' min';
+/* Balken mit eigener Anzeige (Zeit, Quote), feste Reihenfolge möglich */
+function anRb(E,fmt,c1,c2,sort){E=E.filter(e=>e[1]!=null&&isFinite(e[1]));if(sort)E.sort((a,c)=>c[1]-a[1]);if(!E.length||!E.some(e=>e[1]>0))return '<p class="admnote">Noch keine Daten – die Messung läuft seit dem 30.11.2026.</p>';const mx=Math.max(...E.map(e=>e[1]))||1;
+ return '<div class="anbl anw">'+E.map(([l,v,sub])=>'<div class="anb"><span title="'+esc(l)+'">'+esc(l)+'</span><i style="--c1:'+c1+';--c2:'+c2+'"><s style="--w:'+(v/mx*100).toFixed(1)+'%"></s></i><b>'+fmt(v)+(sub?'<small>'+sub+'</small>':'')+'</b></div>').join('')+'</div>'}
+/* Wochentag × Uhrzeit aus den vorhandenen Stunden-Zählern */
+function anHeat(cur,D){const G=[1,2,3,4,5,6,0].map(()=>new Array(24).fill(0));let mx=0;
+ cur.forEach(k=>{const x=D[k];if(!x)return;const wd=new Date(k+'T12:00:00Z').getUTCDay(),r=G[(wd+6)%7];for(let h=0;h<24;h++){const v=x['h_'+p2(h)]||0;r[h]+=v;if(r[h]>mx)mx=r[h]}});
+ if(!mx)return '<p class="admnote">Noch keine Daten.</p>';const H=[];for(let h=6;h<24;h++)H.push(h);
+ return '<div class="anhm" style="--n:'+H.length+'"><span></span>'+H.map(h=>'<em>'+(h%3?'':h)+'</em>').join('')+
+  [1,2,3,4,5,6,0].map((d,ri)=>'<span>'+DN[d].slice(0,2)+'</span>'+H.map(h=>{const v=G[ri][h];return '<i style="--a:'+(v?(.12+.88*v/mx).toFixed(2):0)+'" title="'+DN[d]+', '+h+'–'+(h+1)+' Uhr: '+v+' Besuche"></i>'}).join('')).join('')+'</div>'+
+  '<p class="admnote" style="margin-top:8px">Je dunkler, desto mehr Besuche (Wochentag × Uhrzeit, 6–24 Uhr). Tipp: Social-Media-Beiträge kurz vor den dunklen Feldern posten.</p>'}
+/* alle neuen Zahlen eines Zeitraums */
+function anX(cur,prv,D,sum,agg){const T=ks=>ks.filter(k=>(D[k]||{}).t_n),cT=T(cur),pT=T(prv);
+ const avg=ks=>{const n=sum(ks,'t_n');return n?sum(ks,'t_s')/n:null},a1=avg(cT),a0=avg(pT);
+ const rate=(ks,f)=>{const n=sum(ks,'t_n');return n?sum(ks,f)/n:null},e1=rate(cT,'eng'),e0=rate(pT,'eng');
+ const bk=agg(cT,'d'),bn=['d0','d1','d2','d3','d4','d5'].map(k=>[k,bk[k.slice(1)]||0]);const bt=bn.reduce((s,x)=>s+x[1],0);let med=null;if(bt){let c=0;for(const [k,v] of bn){c+=v;if(c>=bt/2){med=k;break}}}
+ return {cT,pT,a1,a0,e1,e0,bn,bt,med,tot:sum(cT,'t_s'),pv:sum(cT,'pv'),bs:sum(cT,'bs'),n:sum(cT,'t_n')}}
+function anMore(cur,prv,D,sum,agg,bars,X){const {cT,pT,bn,bt}=X,pc=(a,b)=>b?Math.round(a/b*100)+' %':'–';
+ const sO=agg(cT,'s_'),stO=agg(cT,'st_'),secT=Object.keys(stO).map(k=>[ANS[k]||k,sO[k]?stO[k]/sO[k]:null,(sO[k]||0)+' Aufrufe']);
+ const rO=agg(cT,'r_'),tsO=agg(cT,'ts_'),crO=agg(cT,'cr_'),dvO=agg(cT,'dv_'),tdO=agg(cT,'td_'),cdO=agg(cT,'cd_');
+ const srcT=Object.keys(rO).map(k=>[ANR[k]||k,rO[k]?(tsO[k]||0)/rO[k]:null,rO[k]+' Besuche']);
+ const srcC=Object.keys(rO).filter(k=>rO[k]>=3).map(k=>[ANR[k]||k,(crO[k]||0)/rO[k]*100,(crO[k]||0)+' von '+rO[k]]);
+ const dvT=['handy','tablet','pc'].filter(k=>dvO[k]).map(k=>[{handy:'Handy',tablet:'Tablet',pc:'PC / Laptop'}[k],(tdO[k]||0)/dvO[k],dvO[k]+' Besuche']);
+ const dvC=['handy','tablet','pc'].filter(k=>dvO[k]).map(k=>[{handy:'Handy',tablet:'Tablet',pc:'PC / Laptop'}[k],(cdO[k]||0)/dvO[k]*100,(cdO[k]||0)+' Kontakte']);
+ const pv=sum(cT,'pv'),scr=[25,50,75,100].map(q=>[q===100?'bis ganz unten':'mind. '+q+' % der Seite',pv?sum(cT,'sc_'+q)/pv*100:null]);
+ const sbO=agg(cT,'sb_'),sbT=Object.keys(sO).filter(k=>sO[k]>=3).map(k=>[ANS[k]||k,(sbO[k]||0)/sO[k]*100,(sbO[k]||0)+' von '+sO[k]]);
+ const ppO=agg(cT,'pp'),ppT=['1','2','3','6'].map(k=>[ANPP['pp'+k],ppO[k]||0]),ppt=ppT.reduce((s,x)=>s+x[1],0);
+ const xO=agg(cT,'x_'),eO=agg(cT,'e_'),xR=Object.keys(xO).filter(k=>sO[k]>=3).map(k=>[ANS[k]||k,Math.min(100,(xO[k]||0)/sO[k]*100),(xO[k]||0)+' Ausstiege']);
+ const vit=(p)=>{const g=sum(cT,p+'_g'),m=sum(cT,p+'_m'),s=sum(cT,p+'_s'),t=g+m+s;return {g,m,s,t}},L=vit('lcp'),C=vit('cls'),er=sum(cT,'err');
+ const vbar=(o,lab)=>o.t?'<div class="anvt"><b>'+lab+'</b><div class="anvb"><i class="g" style="--w:'+(o.g/o.t*100)+'%" title="gut: '+o.g+'"></i><i class="m" style="--w:'+(o.m/o.t*100)+'%" title="mittel: '+o.m+'"></i><i class="s" style="--w:'+(o.s/o.t*100)+'%" title="langsam: '+o.s+'"></i></div><small>'+Math.round(o.g/o.t*100)+' % gut · '+Math.round(o.m/o.t*100)+' % mittel · '+Math.round(o.s/o.t*100)+' % schlecht</small></div>':'';
+ const noD='<p class="admnote">Noch keine Daten – die Messung läuft seit dem 30.11.2026.</p>';
+ const h4=(t,s)=>'<h4>'+t+'</h4>'+(s?'<p class="admnote ansub">'+s+'</p>':'');
+ return '<section class="acard" style="margin-top:16px">'+h4('Wie lange bleiben die Besucher?','nur sichtbare Zeit, wie „aktive Zeit“ bei Google')+
+   (bt?anRb(bn.map(([k,v])=>[ANT[k],v,pc(v,bt)]),v=>v.toLocaleString('de-DE'),'#FF5A6E','#C8102E'):noD)+'</section>'+
+  '<div class="agrid2" style="margin-top:16px">'+
+  '<section class="acard">'+h4('Ø Zeit je Bereich','je Aufruf')+anRb(secT,anDur,'#F5B83D','#B87333',1)+'</section>'+
+  '<section class="acard">'+h4('Ø Verweildauer je Herkunft')+anRb(srcT,anDur,'#22D3EE','#2563EB',1)+'</section>'+
+  '<section class="acard">'+h4('Welche Herkunft bringt Kunden?','Besuche mit Anruf, WhatsApp, Mail, Anfrage oder Route')+anRb(srcC,v=>v.toLocaleString('de-DE',{maximumFractionDigits:1})+' %','#34D399','#0D9488',1)+'</section>'+
+  '<section class="acard">'+h4('Handy, Tablet oder PC im Vergleich')+anRb(dvT,anDur,'#A78BFA','#7C3AED',0)+'<h4 style="margin-top:14px">Kontakt-Quote je Gerät</h4>'+anRb(dvC,v=>v.toLocaleString('de-DE',{maximumFractionDigits:1})+' %','#34D399','#0D9488',0)+'</section>'+
+  '<section class="acard">'+h4('Wo steigen die Besucher ein?')+bars(eO,k=>ANS[k]||k,10,'#FF5A6E','#B87333',agg(pT,'e_'))+'</section>'+
+  '<section class="acard">'+h4('Wo verlassen sie die Seite?','Anteil der Aufrufe, nach denen Schluss war')+anRb(xR,v=>Math.round(v)+' %','#FB923C','#C8102E',1)+'</section>'+
+  '<section class="acard">'+h4('Wie viele Bereiche pro Besuch?')+(ppt?anRb(ppT.map(([l,v])=>[l,v,pc(v,ppt)]),v=>v.toLocaleString('de-DE'),'#F472B6','#7C3AED',0):noD)+'</section>'+
+  '<section class="acard">'+h4('Wie weit wird gescrollt?','Anteil aller Aufrufe')+anRb(scr,v=>Math.round(v)+' %','#60A5FA','#2563EB',0)+'<h4 style="margin-top:14px">Bis ganz unten gelesen – je Bereich</h4>'+anRb(sbT,v=>Math.round(v)+' %','#60A5FA','#7C3AED',1)+'</section>'+
+  '</div>'+
+  '<section class="acard" style="margin-top:16px"><h4>Wann ist am meisten los?</h4>'+anHeat(cur,D)+'</section>'+
+  '<div class="agrid2" style="margin-top:16px">'+
+  '<section class="acard">'+h4('Browser')+bars(agg(cT,'br_'),k=>ANBR[k]||k,8,'#F5B83D','#EA580C')+'</section>'+
+  '<section class="acard">'+h4('Betriebssystem')+bars(agg(cT,'os_'),k=>ANOS[k]||k,6,'#22D3EE','#0D9488')+'</section>'+
+  '<section class="acard">'+h4('Sprache der Besucher','Browser-Einstellung')+bars(agg(cT,'la_'),k=>ANLA[k]||k,8,'#A78BFA','#DB2777')+'</section>'+
+  '<section class="acard">'+h4('Ladezeit & Stabilität','echte Besucher, Google-Grenzwerte')+(L.t||C.t?vbar(L,'Ladezeit (LCP: gut ≤ 2,5 s, schlecht > 4 s)')+vbar(C,'Ruhiges Bild beim Laden (CLS: gut ≤ 0,1)'):noD)+
+   '<p class="admnote" style="margin-top:10px">'+(er?'<b style="color:#B00D29">'+er+' Skript-Fehler</b> bei Besuchern im Zeitraum – Claude im Admin kann das prüfen.':'Keine Skript-Fehler bei Besuchern im Zeitraum.')+'</p></section>'+
+  '</div>'+
+  '<section class="acard" style="margin-top:16px">'+h4('Kampagnen & QR-Codes','z. B. Flyer, Aufkleber, Newsletter, Anzeige')+bars(agg(cT,'u_'),k=>k,10,'#FB923C','#C8102E',agg(pT,'u_'))+
+   '<div class="anutm"><label>Name der Kampagne<input id="anUtmN" maxlength="24" placeholder="z. B. flyerwinter" autocomplete="off"></label><label>Ziel<select id="anUtmZ">'+[['','Startseite'],['service/','Service'],['lager/','Auf Lager'],['hersteller/','Marken'],['isy-experte/','i:SY Experte'],['e-dreiraeder/','E-Dreiräder'],['kontakt/','Kontakt']].map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join('')+'</select></label><button type="button" class="apill" data-anutm>Link kopieren</button><code id="anUtmL">Erst einen Namen eingeben</code></div>'+
+   '<p class="admnote">Diesen Link auf Flyer, QR-Code oder in den Newsletter setzen – dann steht hier, wie viele Besucher darüber kamen.</p></section>'+
+  '<section class="acard" style="margin-top:16px"><h4>Was wir bewusst nicht messen</h4><p class="admnote">Wiederkehrende Besucher, Wohnort/Stadt, einzelne Besuchsverläufe und „gerade online“ bräuchten Cookies, eine Kennung oder die IP-Adresse. Das lassen wir weg – dafür braucht die Homepage keinen Cookie-Hinweis. Zeiten vor dem 30.11.2026 haben nur die alten Zahlen (Besuche, Bereiche, Klicks, Herkunft, Gerät, Uhrzeit).</p></section>'}
+function anUtmUpd(){const n=$('#anUtmN'),z=$('#anUtmZ'),l=$('#anUtmL');if(!n||!l)return '';const c=n.value.toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,24);const u=c?'https://www.velo-center.de/'+(z?z.value:'')+'?utm_source='+c:'';l.textContent=u||'Erst einen Namen eingeben';return u}
+document.addEventListener('input',e=>{if(e.target&&(e.target.id==='anUtmN'))anUtmUpd()});
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='anUtmZ')anUtmUpd()});
+document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('[data-anutm]');if(!b)return;const u=anUtmUpd();if(!u){admToast('Bitte zuerst einen Namen eingeben.');return}copy(u,b)});
 async function admAnalyse(b){const n=AN.n;b.innerHTML='<div class="anbar">'+[1,7,30,90,365].map(d=>'<button type="button" class="apill'+(d===n?' on':'')+'" data-anr="'+d+'">'+(d===1?'Heute':d===365?'1 Jahr':d+' Tage')+'</button>').join('')+'<span class="sp"></span><button type="button" class="apill" data-ancsv>⤓ Als Tabelle speichern</button><button type="button" class="apill" data-anre>↻ Aktualisieren</button></div><div id="anBody"><p class="admnote">Wird geladen …</p></div>';
  const D=await anLoad(n),B=$('#anBody');if(!B||AN.n!==n)return;AN.last=null;
  if(!D){B.innerHTML='<section class="acard"><div class="anempty"><span class="ic">'+admI('analyse')+'</span><b>Noch keine Besucher-Daten</b><p>Die Zählung läuft auf der echten Homepage (nicht im Prototyp). Die ersten Zahlen erscheinen nach den ersten Besuchen.<br>Gezählt wird ohne Cookies, ohne IP-Adresse und ohne Profile – Admins werden nicht mitgezählt.</p></div></section>'+anGeraet();return}
  const h=heuteK(),cur=Array.from({length:n},(_,i)=>dPlus(h,-(n-1-i))),prv=cur.map(k=>dPlus(k,-n)),sum=(ks,f)=>ks.reduce((s,k)=>s+((D[k]||{})[f]||0),0);
  const agg=(ks,pre)=>{const o={};ks.forEach(k=>{const x=D[k]||{};for(const f in x)if(f.startsWith(pre)&&typeof x[f]==='number')o[f.slice(pre.length)]=(o[f.slice(pre.length)]||0)+x[f]});return o};
  const kon=ks=>sum(ks,'c_wa')+sum(ks,'c_tel')+sum(ks,'c_mail');
+ const X=anX(cur,prv,D,sum,agg);
  const bs=sum(cur,'bs'),pv=sum(cur,'pv'),bs0=sum(prv,'bs'),pv0=sum(prv,'pv'),k1=kon(cur),k0=kon(prv),hatV=prv.some(k=>D[k]);
  const tr=(a,c)=>{if(!hatV)return '<em>kein Vergleich</em>';if(!c)return a?'<em class="up">neu</em>':'<em>±0</em>';const p=Math.round((a-c)/c*100);return '<em class="'+(p>0?'up':p<0?'dn':'')+'">'+(p>0?'▲ +':p<0?'▼ ':'± ')+p+' %</em>'};
  const kp=(l,v,t,c1,c2)=>'<div class="ank" style="--c1:'+c1+';--c2:'+c2+'"><small>'+l+'</small><b>'+v+'</b>'+t+'</div>';
@@ -5826,12 +5942,17 @@ async function admAnalyse(b){const n=AN.n;b.innerHTML='<div class="anbar">'+[1,7
  if(sT)I.push(['#F5B83D','Beliebtester Bereich nach der Startseite: <b>'+esc(ANS[sT[0]]||sT[0])+'</b>.']);
  if(bT)I.push(['#B87333','Meistangesehenes Rad: <b>'+esc(bikeLab(bT[0]))+'</b> ('+bT[1]+'×).']);
  if(bs)I.push(['#0D9488','Jeder <b>'+(k1+anf(cur)?Math.max(1,Math.round(bs/(k1+anf(cur)))):'–')+'.</b> Besuch führt zu einem Kontakt oder einer Anfrage.']);
+ if(X.a1!=null)I.push(['#2563EB','Besucher bleiben im Schnitt <b>'+anDur(X.a1)+'</b>'+(X.a0!=null?' (vorher '+anDur(X.a0)+')':'')+'.']);
+ if(X.e1!=null)I.push(['#0D9488','<b>'+Math.round(X.e1*100)+' %</b> der Besuche sind echtes Interesse (über 10 Sekunden, mehrere Bereiche oder ein Klick).']);
+ {const st=agg(X.cT,'st_'),sv=agg(X.cT,'s_'),e=Object.keys(st).filter(k=>sv[k]>=3).map(k=>[k,st[k]/sv[k]]).sort((a,c)=>c[1]-a[1])[0];if(e)I.push(['#F5B83D','Am längsten gelesen wird <b>'+esc(ANS[e[0]]||e[0])+'</b> (Ø '+anDur(e[1])+').'])}
+ {const r=agg(X.cT,'r_'),c=agg(X.cT,'cr_'),e=Object.keys(r).filter(k=>r[k]>=5).map(k=>[k,(c[k]||0)/r[k]]).sort((a,b)=>b[1]-a[1])[0];if(e&&e[1]>0)I.push(['#34D399','Beste Kunden-Quelle: <b>'+esc(ANR[e[0]]||e[0])+'</b> – '+Math.round(e[1]*100)+' % dieser Besuche melden sich.'])}
+ {const g=sum(X.cT,'lcp_g'),t=g+sum(X.cT,'lcp_m')+sum(X.cT,'lcp_s');if(t>=5)I.push([g/t>=.75?'#34D399':'#FB923C','Ladezeit: <b>'+Math.round(g/t*100)+' %</b> der Besuche laden schnell (Google-Wert „gut“).'])}
  const ins=I.length?'<ul class="anins">'+I.map(([c,t])=>'<li style="--c:'+c+'"><i></i><span>'+t+'</span></li>').join('')+'</ul>':'<p class="admnote">Noch zu wenige Daten.</p>';
  AN.last={cur,D,n};
  B.innerHTML='<div class="ankpis">'+kp('Besuche',bs.toLocaleString('de-DE'),tr(bs,bs0),'#FF5A6E','#C8102E')+kp('Seitenaufrufe',pv.toLocaleString('de-DE'),tr(pv,pv0),'#F5B83D','#B87333')+kp('Seiten pro Besuch',bs?(pv/bs).toLocaleString('de-DE',{maximumFractionDigits:1}):'–','<em>Ø im Zeitraum</em>','#A78BFA','#DB2777')+
   kp('Kontakt-Klicks',k1.toLocaleString('de-DE'),tr(k1,k0),'#34D399','#0D9488')+kp('Kontakt-Quote',pct(k1,bs),'<em>Kontakt-Klicks je Besuch</em>','#22D3EE','#2563EB')+
   kp('Anfragen',anf(cur).toLocaleString('de-DE'),tr(anf(cur),anf(prv)),'#FB923C','#C8102E')+kp('Ø Besuche pro Tag',(bs/n).toLocaleString('de-DE',{maximumFractionDigits:1}),'<em>'+(hatV?'vorher Ø '+(bs0/n).toLocaleString('de-DE',{maximumFractionDigits:1}):'im Zeitraum')+'</em>','#F472B6','#7C3AED')+
-  kp('Bester Tag',best?bsA[best[0]].toLocaleString('de-DE'):'–',best?'<em>'+dKurz(best[1])+'</em>':'<em>noch keiner</em>','#FACC15','#EA580C')+'</div>'+
+  kp('Ø Verweildauer',anDur(X.a1),X.a1!=null&&X.a0!=null?tr(X.a1,X.a0):'<em>aktive Zeit je Besuch</em>','#60A5FA','#2563EB')+kp('Interessierte Besuche',X.e1!=null?Math.round(X.e1*100)+' %':'–','<em>'+(X.e1!=null?Math.round((1-X.e1)*100)+' % springen sofort ab':'ab 10 s, 2 Bereiche oder Klick')+'</em>','#2DD4BF','#0D9488')+kp('Lesezeit gesamt',X.tot?(X.tot>=3600?(X.tot/3600).toLocaleString('de-DE',{maximumFractionDigits:1})+' h':Math.round(X.tot/60)+' min'):'–','<em>alle Besucher zusammen</em>','#C084FC','#7C3AED')+kp('Bester Tag',best?bsA[best[0]].toLocaleString('de-DE'):'–',best?'<em>'+dKurz(best[1])+'</em>':'<em>noch keiner</em>','#FACC15','#EA580C')+'</div>'+
   '<section class="acard" style="margin-bottom:16px"><h4>Auf einen Blick</h4>'+ins+'</section>'+
   '<section class="acard"><h4>Besucher im Verlauf</h4><div class="anlg"><span style="--c:#C8102E"><i></i>Besuche</span><span style="--c:#B87333"><i></i>Seitenaufrufe</span></div>'+anChart(cur,D)+'</section>'+
   '<section class="acard" style="margin-top:16px"><h4>Vom Besuch zur Anfrage</h4><div class="anfun"><div><b>'+bs.toLocaleString('de-DE')+'</b><small>Besuche</small></div><div><b>'+sum(cur,'s_lager').toLocaleString('de-DE')+'</b><small>Lager angesehen</small></div><div><b>'+(k1+sum(cur,'c_anfrage')).toLocaleString('de-DE')+'</b><small>Kontakt & Anfragen</small></div></div></section>'+
@@ -5841,6 +5962,7 @@ async function admAnalyse(b){const n=AN.n;b.innerHTML='<div class="anbar">'+[1,7
   '<h4>Wochentage</h4>'+bars(Object.fromEntries([1,2,3,4,5,6,0].map(d=>[d,wd[d]])),k=>DN[k],7,'#A78BFA','#DB2777')+'</section>'+
   '<section class="acard"><h4>Räder geteilt über</h4>'+bars(agg(cur,'sh_'),k=>ANSH[k]||k,8,'#60A5FA','#7C3AED',agg(prv,'sh_'))+'</section>'+
   '<section class="acard"><h4>Kontaktwege im Vergleich</h4>'+bars({wa:sum(cur,'c_wa'),tel:sum(cur,'c_tel'),mail:sum(cur,'c_mail'),anfrage:sum(cur,'c_anfrage'),probefahrt:sum(cur,'c_probefahrt'),anfragerad:sum(cur,'c_anfragerad')},k=>ANC[k]||k,6,'#34D399','#2563EB',{wa:sum(prv,'c_wa'),tel:sum(prv,'c_tel'),mail:sum(prv,'c_mail'),anfrage:sum(prv,'c_anfrage'),probefahrt:sum(prv,'c_probefahrt'),anfragerad:sum(prv,'c_anfragerad')})+'</section></div>'+
+  anMore(cur,prv,D,sum,agg,bars,X)+
   (n>=90?'<section class="acard" style="margin-top:16px"><h4>Besuche je Monat</h4>'+bars(mon,k=>MN[+k.slice(5,7)-1]+' '+k.slice(0,4),13,'#FF5A6E','#B87333')+'</section>':'')+
   '<section class="acard" style="margin-top:16px"><h4>Tag für Tag'+(n>31?' <small class="admnote">(letzte 31 Tage)</small>':'')+'</h4><div class="antb"><div class="antr anth"><span>Tag</span><span>Besuche</span><span>Seiten</span><span>Kontakt</span><span>Anfragen</span></div>'+
   cur.slice(-31).reverse().map(k=>{const x=D[k]||{};return '<div class="antr'+(x.bs?'':' z')+'"><span>'+dKurz(k)+'</span><span><b>'+(x.bs||0)+'</b></span><span>'+(x.pv||0)+'</span><span>'+kon([k])+'</span><span>'+anf([k])+'</span></div>'}).join('')+'</div></section>'+anGeraet()}
@@ -6080,7 +6202,7 @@ function shOpen(m,url,t){let el=$('#shs');if(!el){el=document.createElement('div
  const o=(k,l,c,href,attr)=>'<a href="'+href+'" '+(attr||'target="_blank" rel="noopener"')+' data-shk="'+k+'"><span class="si" style="--c:'+c+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+SHI[k]+'</svg></span>'+l+'</a>';
  el.innerHTML='<div class="shs-bg" data-shx></div><div class="shs-p" role="dialog" aria-modal="true" aria-labelledby="shsT"><button type="button" class="shs-x" data-shx aria-label="Schließen">×</button>'+
   '<div class="shs-h">'+(img?'<img src="'+esc(img)+'" alt="">':'')+'<div><small>Rad teilen</small><b id="shsT">'+esc(m.marke+' '+m.modell)+'</b></div></div><div class="shs-g">'+
-  o('wa','WhatsApp','#25D366','https://wa.me/?text='+E(txt))+o('mail','E-Mail','#2563EB','mailto:?subject='+E(m.marke+' '+m.modell+' – Velocenter Hessert')+'&body='+E('Schau mal, dieses Rad gibt es beim Velocenter Hessert in Wörth am Rhein:\n\n'+txt),' ')+
+  o('wa','WhatsApp','#25D366','https://wa.me/?text='+E(txt))+o('mail','E-Mail','#2563EB','mailto:?subject='+E(m.marke+' '+m.modell+' – Velocenter Hessert')+'&body='+mB('Schau mal, dieses Rad gibt es beim Velocenter Hessert in Wörth am Rhein:\n\n'+txt),' ')+
   o('sms','SMS','#10B981','sms:?&body='+E(txt),' ')+o('fb','Facebook','#1877F2','https://www.facebook.com/sharer/sharer.php?u='+E(url))+o('tg','Telegram','#229ED9','https://t.me/share/url?url='+E(url)+'&text='+E(t))+
   o('x','X','#111111','https://twitter.com/intent/tweet?text='+E(t)+'&url='+E(url))+'<button type="button" data-shk="link" data-shc><span class="si" style="--c:#1B1E25"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+SHI.link+'</svg></span>Link kopieren</button>'+
   (navigator.share?'<button type="button" data-shk="mehr" data-shm><span class="si" style="--c:#B87333"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">'+SHI.more+'</svg></span>Weitere Apps</button>':'')+
