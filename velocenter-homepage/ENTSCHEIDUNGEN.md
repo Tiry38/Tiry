@@ -715,5 +715,5 @@
 
 ## 30.11.2026 – Keine KI-Nummerierung + sauberes & (Tiry)
 - **Nummern 01/02/03/04 … entfernt** (Tiry: „KI-Elemente, möchte ich nicht auf der Seite“): Startkacheln (`<i>` nur noch Werkstatt/Ausstellung/…), Saison-Kachel, i:SY-Testflotte (`.tfn`-Kreise), „POS 01 · Z“-Schild im Seitenübergang. **Nie wieder Lauf-Nummern als Deko einbauen.**
-- **& in der Überschrift** („Dein E-Bike & …“): Outfit hat ein eigenwilliges & mit abgehacktem Schwanz → jetzt **Sora 700** (klassisches &, gleicher Verlauf, Rand gegen Abschneiden).
+- **& in der Überschrift** („Dein E-Bike & …“, Tiry: „das vorherige & nehmen und perfekt fertig machen“): **Outfit-Original-& (Stärke 900) als Vektor + ergänzter Arm oben rechts** (fehlt in Outfit, wirkte unfertig), gleiche Strichstärke, ein Verlauf über das ganze Zeichen (`userSpaceOnUse`), Arm überlappt den Hauptstrich (keine Naht). „&“ bleibt als unsichtbarer Text (`.ampt`) für Google/Vorleser. Nicht wieder auf Sora oder Schrift-& zurückstellen.
 - Tempo-Regel gemessen und übernommen: **Service + E-Dreiräder** Hauptbild sofort + Vorab-Anforderung (Service −39 %, E-Dreiräder −28 %, Start unverändert). „Daten früh“ und „nur sofort laden“ waren langsamer bzw. ohne Gewinn → nicht übernommen.
