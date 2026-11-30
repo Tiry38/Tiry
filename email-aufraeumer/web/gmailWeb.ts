@@ -14,6 +14,13 @@ let laufend = 0; const schlange: Array<() => void> = [];
 const platz = () => new Promise<void>((r) => { if (laufend < 6) { laufend++; r(); } else schlange.push(() => { laufend++; r(); }); });
 const frei = () => { laufend--; schlange.shift()?.(); };
 
+/** Mail-Text (MIME) → base64url für den JSON-Weg von messages.send. */
+export function textZuBase64url(t: string): string {
+  const b = new TextEncoder().encode(t); let s = '';
+  for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
+  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
 export class AnmeldungAbgelaufen extends Error { constructor() { super('Anmeldung abgelaufen'); } }
 
 export function erzeugeWebGmail(token: () => string | null): GmailPort {
@@ -103,7 +110,15 @@ export function erzeugeWebGmail(token: () => string | null): GmailPort {
       // Upload-Weg (bis 35 MB) statt JSON – so gehen auch Anhänge über 5 MB
       const grenze = `tmw${Date.now().toString(36)}`;
       const body = `--${grenze}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(threadId ? { threadId } : {})}\r\n--${grenze}\r\nContent-Type: message/rfc822\r\n\r\n${raw}\r\n--${grenze}--`;
-      await rufe('/messages/send?uploadType=multipart', { method: 'POST', body, headers: { 'Content-Type': `multipart/related; boundary=${grenze}` } }, 'https://gmail.googleapis.com/upload/gmail/v1/users/me');
+      try {
+        await rufe('/messages/send?uploadType=multipart', { method: 'POST', body, headers: { 'Content-Type': `multipart/related; boundary=${grenze}` } }, 'https://gmail.googleapis.com/upload/gmail/v1/users/me');
+      } catch (e) {
+        // Googles Upload-Adresse schickt bei Fehlern (401, 400 …) keine CORS-Freigabe mit → der Browser meldet nur „Failed to fetch“.
+        // Dann über die normale Adresse senden: die liefert den echten Grund (oder klappt einfach).
+        if (!(e instanceof TypeError)) throw e;
+        if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('Keine Internetverbindung – Mail wurde nicht gesendet.');
+        await rufe('/messages/send', { method: 'POST', body: JSON.stringify({ raw: textZuBase64url(raw), ...(threadId ? { threadId } : {}) }) });
+      }
     },
     async listeOrdner(labelId, q, pageToken, max = 50) {
       const r = await rufe(`/messages?maxResults=${max}${labelId ? `&labelIds=${labelId}` : ''}${q ? `&q=${encodeURIComponent(q)}` : ''}${pageToken ? `&pageToken=${pageToken}` : ''}`);
