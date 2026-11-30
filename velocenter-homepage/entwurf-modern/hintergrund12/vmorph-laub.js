@@ -186,13 +186,17 @@ async function layer(root,cv,o,kind){const dpr=Math.min(2,devicePixelRatio||1),R
  cv.width=Math.round((W+ox+ox2)*dpr);cv.height=Math.round((H+oy+oy2)*dpr);const chk=()=>{if(o.dead&&o.dead())throw new Error('abgelöst')};chk();
  /* Vorbereitung in der Standzeit (o.slow): höchstens ein Arbeitsschritt je Bild, damit der Hintergrund nie stockt */
  const yl=()=>new Promise(r=>o.slow?requestAnimationFrame(()=>setTimeout(r,0)):setTimeout(r,0)).then(chk);const ca=raster(ia,ra,dpr);await yl();texUp(G,G.tex[0],ca);await yl();const cb=raster(ib,rb,dpr);await yl();texUp(G,G.tex[1],cb);await yl();
- const lf=lf0?1:0;const area=Math.max(ra.w*ra.h,rb.w*rb.h);const N=lf?Math.round(Math.min(kind==='bike'?1800:650,Math.max(450,area/(kind==='bike'?115:160)))):Math.round(Math.min(kind==='bike'?28000:11000,Math.max(3000,area/(kind==='bike'?6:10))));
+ const lf=lf0?1:0;const area=Math.max(ra.w*ra.h,rb.w*rb.h);let N=lf?Math.round(Math.min(kind==='bike'?1800:650,Math.max(450,area/(kind==='bike'?115:160)))):Math.round(Math.min(kind==='bike'?28000:11000,Math.max(3000,area/(kind==='bike'?6:10))));
+ /* Laub am Handy (Tiry 30.11.2026: „sieht am Handy billiger aus“): kleines Rad -> Blätter im selben Verhältnis zur Radbreite wie am PC
+   (Rad 4,3 %, Logo 5,7 %), Dichte gleich (Fläche je Blatt wie bisher). Nie unter 16 Gerätepixel je Blatt -> am PC (dpr 1) unverändert. */
+ let ps=lf?Math.min(24,Math.max(12,Math.sqrt(area/N)*1.75)):0;
+ if(lf){const bw=Math.max(ra.w,rb.w),ps2=Math.max(bw*(kind==='bike'?.043:.057),16/dpr);if(ps2<ps){ps=ps2;N=Math.round(Math.min(kind==='bike'?1800:650,Math.max(N,3.06*area/(ps*ps))))}}
  const step=kind==='bike'?1.1:1.4;const A=lf&&pa?ptPts(pa,ra,N,W,H):points(ia,ra,step,N,W,H);await yl();const B=lf&&pb?ptPts(pb,rb,N,W,H):points(ib,rb,step,N,W,H);await yl();
  const dom=P=>{let r=0,g=0,b=0,t=0;for(const q of P){const mx=Math.max(q[2],q[3],q[4]),mn=Math.min(q[2],q[3],q[4]),w=(mx-mn)*(mx-mn)*mx;r+=q[2]*w;g+=q[3]*w;b+=q[4]*w;t+=w}if(t<.5)return[.62,.66,.72];const m=Math.max(r,g,b)/t;const k=Math.min(1.6,.85/Math.max(m,.05));return[r/t*k,g/t*k,b/t*k].map(v=>Math.min(1,v))};const dA=dom(A),dB=dom(B);
  let k0=Infinity,k1=-Infinity;for(const p of A){k0=Math.min(k0,p[5]);k1=Math.max(k1,p[5])}for(const p of B){k0=Math.min(k0,p[5]);k1=Math.max(k1,p[5])}if(k1-k0<.01)k1=k0+.01;
  const f=new Float32Array(N*13);for(let i=0;i<N;i++){const a=A[i],b=B[i],q=i*13;f[q]=a[0];f[q+1]=a[1];f[q+2]=b[0];f[q+3]=b[1];f[q+4]=(a[5]-k0)/(k1-k0);f[q+5]=(b[5]-k0)/(k1-k0);f[q+6]=a[2];f[q+7]=a[3];f[q+8]=a[4];f[q+9]=b[2];f[q+10]=b[3];f[q+11]=b[4];f[q+12]=Math.random()}
  const gl=G.gl;gl.bindBuffer(gl.ARRAY_BUFFER,G.pb);gl.bufferData(gl.ARRAY_BUFFER,f,gl.STATIC_DRAW);
- return{G,N,ra,rb,k0,k1,W,H,dpr,dA,dB,lf,ox,oy,cw:cv.width/dpr,ch:cv.height/dpr,rf:rfP(o.refl),sh:kind==='bike',ps:lf?Math.min(24,Math.max(12,Math.sqrt(area/N)*1.75)):kind==='bike'?1.3:1.6,glow:kind==='bike'?1:.7,refl:!!o.refl&&o.refl!=='none'}}
+ return{G,N,ra,rb,k0,k1,W,H,dpr,dA,dB,lf,ox,oy,cw:cv.width/dpr,ch:cv.height/dpr,rf:rfP(o.refl),sh:kind==='bike',ps:lf?ps:kind==='bike'?1.3:1.6,glow:kind==='bike'?1:.7,refl:!!o.refl&&o.refl!=='none'}}
 function draw(L,T,glow){const{G,N,ra,rb,k0,k1,W,H,dpr}=L,gl=G.gl;gl.viewport(0,0,gl.canvas.width,gl.canvas.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
  const Q=G.q;gl.useProgram(Q.p);gl.bindBuffer(gl.ARRAY_BUFFER,G.quad);gl.enableVertexAttribArray(Q.a.aP);gl.vertexAttribPointer(Q.a.aP,2,gl.FLOAT,false,0,0);

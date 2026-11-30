@@ -687,3 +687,8 @@
 - Reine Schrift im Stil der Hero-Überschrift: „Dienstag, 01.12.“ dunkel + „geschlossen.“ groß in Rot-Metall kursiv, darunter Grund + „Ab … wieder für dich da.“ (**immer Du-Form**).
 - **Verboten (Tiry):** Kacheln/Tafeln/Plaketten dahinter, Nebel-Kasten, Fallblatt-Minikacheln, Türschild – „KI-Elemente“.
 - Animation nur transform/opacity: Buchstaben fallen beim Laden wie Laub, alle 7 s Windstoß durchs Wort.
+
+## 30.11.2026 – Showroom-Laub am Handy feiner (Tiry: „sieht am Handy billiger aus“)
+- Ursache: Blattgröße/-anzahl hingen an Mindestwerten (450 Blätter, ≥ 12 px). Am Handy ist das Rad nur ~236 px breit → jedes Blatt ~7 % der Radbreite (PC ~4 %), Radform zerfiel in grobe Flecken.
+- `vmorph-laub.js` `layer()`: Blatt höchstens 4,3 % (Rad) bzw. 5,7 % (Logo) der Breite, nie unter 16 Gerätepixel; Anzahl so, dass die Dichte gleich bleibt (Handy ~1.150 statt 450 Blätter, ~10 px). PC rechnerisch unverändert (Bedingung greift erst über dem PC-Verhältnis).
+- Live nur die 3 Stellen der Animation in den Seiten getauscht (Live-Stand enthielt Änderungen, die nicht in der Quelle waren).
