@@ -67,7 +67,7 @@ def main():
         kand = []
         for p in SEITEN:
             akt = reg.get('seiten', {}).get(p, {})
-            for opt in ({'eager': 1}, {'eager': 1, 'preload': 1}, None):
+            for opt in ({'eager': 1}, {'eager': 1, 'preload': 1}, {'eager': 1, 'preload': 2}, None):
                 if opt == (akt or None):
                     continue
                 r = copy.deepcopy(reg)
@@ -77,7 +77,7 @@ def main():
                     r['seiten'].pop(p, None)
                 else:
                     r.setdefault('seiten', {})[p] = opt
-                kand.append((p, r, f'{NAME[p]}: ' + ('Regel entfernt' if opt is None else 'Hauptbild ' + ('mit Vorab-Anforderung ' if opt.get('preload') else '') + 'sofort laden')))
+                kand.append((p, r, f'{NAME[p]}: ' + ('Regel entfernt' if opt is None else 'Hauptbild ' + ('mit Vorab-Anforderung ' + ('nach dem Hintergrund ' if opt.get('preload') == 2 else '') if opt.get('preload') else '') + 'sofort laden')))
         r = copy.deepcopy(reg); r['daten'] = not reg.get('daten')
         kand.append((None, r, 'Daten ' + ('früh anfordern' if r['daten'] else 'wieder normal anfordern')))
         best = copy.deepcopy(reg); tat = []

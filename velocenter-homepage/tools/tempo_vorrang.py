@@ -52,6 +52,7 @@ def main():
         if not os.path.isfile(f):
             continue
         s = open(f, encoding='utf-8').read()
+        vorher = s
         if 'data-tempo' in s:
             continue
         kopf = ''
@@ -67,7 +68,14 @@ def main():
             s = s[:pos] + neu + s[pos + len(t):]
             src, ss, sz = attr(t, 'src'), attr(t, 'srcset'), attr(t, 'sizes')
             if r.get('preload'):
-                kopf += '<link rel="preload" as="image" data-tempo href="' + src + '"' + (' imagesrcset="' + ss + '" imagesizes="' + sz + '"' if ss else '') + ' fetchpriority="high">\n'
+                pl = '<link rel="preload" as="image" data-tempo href="' + src + '"' + (' imagesrcset="' + ss + '" imagesizes="' + sz + '"' if ss else '') + ' fetchpriority="high">\n'
+                # preload 2 = erst NACH den Vorab-Anforderungen des Hintergrund-Standbilds (direkt vor dem Favicon).
+                # Startseite (Tiry 30.11.2026): ganz oben nimmt es dem Standbild die Leitung weg → LCP 3,3 → 4,5 s;
+                # nach dem Standbild 3,3 → 2,7 s (Handy, Slow-4G, CPU 4×, je 6 Messungen).
+                if r.get('preload') == 2 and s.count('<link rel="icon"') == 1:
+                    s = s.replace('<link rel="icon"', pl + '<link rel="icon"', 1)
+                else:
+                    kopf += pl
             n += 1
         if REG.get('daten') and fb and fb.get('projectId') and fb.get('apiKey'):
             base = 'https://firestore.googleapis.com/v1/projects/' + fb['projectId'] + '/databases/(default)/documents/'
@@ -83,6 +91,7 @@ def main():
                 s = s.replace(KOPF, KOPF + kopf, 1)
             else:
                 sys.exit('Tempo-Vorrang: <meta charset> fehlt in ' + f)
+        if s != vorher:
             open(f, 'w', encoding='utf-8').write(s)
     print(f'Tempo-Vorrang: {n} Seiten mit sofort geladenem Hauptbild, Daten früh angefordert')
 

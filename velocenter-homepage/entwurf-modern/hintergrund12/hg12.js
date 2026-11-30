@@ -6,7 +6,7 @@
    - Herbstallee: Laub fällt in echter 3D-Tiefe (verschwindet hinter näheren Bäumen), die Maus ist Wind; Lichtstrahlen fallen durch den Dunst.
    - Weinberg: Scrollen = der Tag läuft ab (Morgen → Mittag → Goldene Stunde → Dämmerung), Sonne wandert, Licht färbt sich.
    - Island: Scrollen = es wird Nacht, Sterne gehen auf, rot-weißes Polarlicht wogt über den Bergen.
-   Daten je Szene: <name>-2400/1400.webp, <name>-d.png (R Tiefe, G Himmel, B Wolken/Dunst), <name>-m.png (R Pflanzen, G Wasser, B frei). */
+   Daten je Szene: <name>-2400/1400.webp, <name>-d.webp (verlustfrei; R Tiefe, G Himmel, B Wolken/Dunst), <name>-m.webp (verlustfrei; R Pflanzen, G Wasser, B frei). */
 (function(){
 var MODES=[['herbst','Herbstallee','Laub fällt in 3D, Maus = Wind'],['wein','Weinberg','Scrollen = der Tag vergeht'],['island','Hochland','Scrollen = Polarlicht-Nacht']];
 /* je Szene: ty = Kamera schwenkt beim Scrollen, Fokus (Bild-x, Bild-y von unten), Spiegeln, Fokus-Ebene, Wolken (Stärke, Tempo), Wasser (Weg, Tempo), Sonne (x,y von unten; z = Stärke),
@@ -237,8 +237,8 @@ function focus(e,c,t){var m=e.dm;if(!m||!c.df)return -1;var A=W/H,iA=e.w/e.h,cl=
 function load(k){if(TX[k])return;var e=TX[k]={ok:0};var big=Math.max(screen.width,screen.height)*Math.min(devicePixelRatio||1,2)>1700;
  var n=3;function done(){if(--n===0){e.p=tex(e.ip);e.d=tex(e.id);if(e.ih)e.e=tex(e.ih);e.w=e.ip.naturalWidth;e.h=e.ip.naturalHeight;var c0=CFG[k];if(c0.df||c0.gr){try{e.b=pre(e,c0)}catch(x){e.b=null}if(c0.ld&&!window.HG12_OHNEPW)try{prePw()}catch(x){PW=null}try{e.dm=dmap(e.id)}catch(x){e.dm=null}}e.ok=1}}
  e.ip=new Image();e.ip.decoding='async';e.ip.onload=done;e.ip.src=BASE+k+'-'+(big?2400:1400)+'.webp';
- e.id=new Image();e.id.onload=done;e.id.src=BASE+k+'-d.png';
- e.ih=new Image();e.ih.onload=done;e.ih.src=BASE+k+'-m.png'}
+ e.id=new Image();e.id.onload=done;e.id.src=BASE+k+'-d.webp';
+ e.ih=new Image();e.ih.onload=done;e.ih.src=BASE+k+'-m.webp'}
 /* Qualität passt sich an: ruckelt das Gerät, wird mit weniger Pixeln gerechnet (min. 50 %) */
 var QS=1,FT=16,FN=0,TL=0;
 /* Leistungs-Regler (Tiry 23.11.2026): hält die Seite flüssig, statt den Hintergrund auf Biegen und Brechen mit 60 Bildern zu rechnen.
