@@ -11,23 +11,23 @@ import radTiles from './rad-tiles.json';
 // ===== Fassung 2 (Tiry 29.11.2026): Einleitung „neue Homepage“, „Auf Lager“ als Hauptrolle, ruhiger, mit Überbegriff + Info =====
 // 96 BPM: 1 Takt = 2,5 s = 75 Bilder. Schnitte auf Taktanfänge.
 export const DUR4 = 2100; // 70 s
-const B = (n: number) => n * 75;
+export const B = (n: number) => n * 75;
 export const S4 = {
   bang: [0, B(1)], homepage: [B(1), B(4)], lager: [B(4), B(17)], drei: [B(17), B(19)], treffen: [B(19), B(21)], marken: [B(21), B(23)], termin: [B(23), B(25)], ende: [B(25), DUR4],
 } as const;
-const TAKE_B = B(4) + 525; // 27,5 s: Laub-Übergang von Aufnahme A zu Aufnahme B
-const TAB_START = 6.0; // Sekunde in v4-home.mp4 (Showroom-Verwandlung im Bild)
+export const TAKE_B = B(4) + 525; // 27,5 s: Laub-Übergang von Aufnahme A zu Aufnahme B
+export const TAB_START = 6.0; // Sekunde in v4-home.mp4 (Showroom-Verwandlung im Bild)
 
 export type V4Props = {feed: boolean; bgm: boolean; ton: boolean};
 
-const useFonts = () => {
+export const useFonts = () => {
   const [h] = React.useState(() => delayRender('Schriften'));
   React.useEffect(() => {
     const a = new FontFace('Outfit', `url(${staticFile('marke/outfit-latin.woff2')})`, {weight: '300 900'});
     a.load().then(x => {document.fonts.add(x); continueRender(h);});
   }, [h]);
 };
-const fadeIO = (f: number, a: number, b: number, fi = 12, fo = 12) =>
+export const fadeIO = (f: number, a: number, b: number, fi = 12, fo = 12) =>
   interpolate(f, [a - fi, a, b, b + fo], [0, 1, 1, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
 
 // Live-Herbstallee der Seite als Raum
@@ -48,7 +48,7 @@ const Plate: React.FC<{H: number}> = ({H}) => {
   );
 };
 
-const Cursor: React.FC<{x: number; y: number; o: number; s?: number; down?: number}> = ({x, y, o, s = 1, down = 0}) => (
+export const Cursor: React.FC<{x: number; y: number; o: number; s?: number; down?: number}> = ({x, y, o, s = 1, down = 0}) => (
   <div style={{position: 'absolute', left: x - 3 * s, top: y - 2 * s, opacity: o}}>
     {down > 0 && <div style={{position: 'absolute', left: -26 * s + 3 * s, top: -26 * s + 2 * s, width: 52 * s, height: 52 * s, borderRadius: '50%', border: `${3 * s}px solid ${T.rot}`, transform: `scale(${0.4 + 1.2 * down})`, opacity: 1 - down}} />}
     <svg width={40 * s} height={52 * s} viewBox="0 0 23 30" style={{filter: 'drop-shadow(0 6px 8px rgba(0,0,0,.35))', display: 'block'}}>
@@ -57,13 +57,13 @@ const Cursor: React.FC<{x: number; y: number; o: number; s?: number; down?: numb
   </div>
 );
 
-const Grain: React.FC = () => {
+export const Grain: React.FC = () => {
   const f = useCurrentFrame();
   return <Img src={staticFile(`grain/g${f % 6}.png`)} style={{position: 'absolute', inset: 0, width: '100%', height: '100%', opacity: 0.06, mixBlendMode: 'overlay'}} />;
 };
 
 // Überbegriff + knappe Info-Zeile (ruhig, lange lesbar). Überbegriff fällt wie Laub ein, Info-Zeile gleitet weich nach.
-const Info: React.FC<{titel: string; info: string; from: number; to: number; y: number; k: number; seed: number}> = ({titel, info, from, to, y, k, seed}) => {
+export const Info: React.FC<{titel: string; info: string; from: number; to: number; y: number; k: number; seed: number; x?: number; w?: number}> = ({titel, info, from, to, y, k, seed, x = 64, w = 940}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
   if (f < from - 2 || f > to + 30) return null;
@@ -71,16 +71,16 @@ const Info: React.FC<{titel: string; info: string; from: number; to: number; y: 
   const out = clamp((f - to) / 14);
   return (
     <>
-      <Type lines={[{t: titel, size: 92 * k}]} x={64} y={y} size={92} inF={from} outF={to} seed={seed} light />
-      <div style={{position: 'absolute', left: 68, top: y + 104 * k, width: 940, fontFamily: 'Outfit', fontWeight: 600, fontSize: 44 * k, lineHeight: 1.22, color: '#FFF4E4', letterSpacing: '-0.01em',
+      <Type lines={[{t: titel, size: 92 * k}]} x={x} y={y} size={92} inF={from} outF={to} seed={seed} light />
+      <div style={{position: 'absolute', left: x + 4, top: y + 104 * k, width: w, fontFamily: 'Outfit', fontWeight: 600, fontSize: 44 * k, lineHeight: 1.22, color: '#FFF4E4', letterSpacing: '-0.01em',
         textShadow: '0 2px 4px rgba(0,0,0,.6), 0 8px 28px rgba(0,0,0,.55)', opacity: clamp(sp * 1.4) * (1 - out), transform: `translateY(${(1 - sp) * 26 - out * 20}px)`}}>{info}</div>
     </>
   );
 };
 
 // Desktop-Fläche mit Kamera: Seitenpunkt (fx,fy) liegt auf Bildpunkt (tx,ty), Maßstab s
-type Cam = {t: number; s: number; fx: number; fy: number};
-const camAt = (keys: Cam[], t: number) => {
+export type Cam = {t: number; s: number; fx: number; fy: number};
+export const camAt = (keys: Cam[], t: number) => {
   if (t <= keys[0].t) return keys[0];
   for (let i = 0; i < keys.length - 1; i++) {
     const a = keys[i], b = keys[i + 1];
@@ -88,8 +88,8 @@ const camAt = (keys: Cam[], t: number) => {
   }
   return keys[keys.length - 1];
 };
-const DeskCam: React.FC<{src: string; from: number; to: number; start: number; rate?: number; keys: Cam[]; W0: number; tx: number; ty: number; enter: number; exit: number; maus?: number[][]; klicks?: number[]; crop?: {x: number; y: number}; clipH?: number}> =
-  ({src, from, to, start, rate = 1, keys, W0, tx, ty, enter, exit, maus, klicks = [], crop, clipH = 99999}) => {
+export const DeskCam: React.FC<{W?: number; src: string; from: number; to: number; start: number; rate?: number; keys: Cam[]; W0: number; tx: number; ty: number; enter: number; exit: number; maus?: number[][]; klicks?: number[]; crop?: {x: number; y: number}; clipH?: number}> =
+  ({W = 1080, src, from, to, start, rate = 1, keys, W0, tx, ty, enter, exit, maus, klicks = [], crop, clipH = 99999}) => {
   const f = useCurrentFrame();
   if (f < from - 20 || f > to + 20) return null;
   const t = start + ((f - from) / 30) * rate; // Sekunde in der Aufnahme
@@ -108,7 +108,7 @@ const DeskCam: React.FC<{src: string; from: number; to: number; start: number; r
   const fade = `linear-gradient(180deg, #000 0px, #000 ${clipH - 90}px, transparent ${clipH}px)`;
   return (
     <div style={{position: 'absolute', inset: 0, WebkitMaskImage: fade, maskImage: fade}}>
-      <div style={{position: 'absolute', left: 0, top: 0, width: 1080, height: '100%', perspective: 2600, opacity: enter * (1 - exit)}}>
+      <div style={{position: 'absolute', left: 0, top: 0, width: W, height: '100%', perspective: 2600, opacity: enter * (1 - exit)}}>
         <div style={{position: 'absolute', left: x, top: y + (1 - enter) * 260, width: w, height: h, transform: `rotateY(${ry}deg) rotateX(${rx}deg) scale(${0.9 + 0.1 * enter})`, transformOrigin: `${c.fx * 100}% ${c.fy * 100}%`,
           ...(crop ? {WebkitMaskImage: `linear-gradient(90deg, #000 ${crop.x * 100 - 8}%, transparent ${crop.x * 100}%)`, maskImage: `linear-gradient(90deg, #000 ${crop.x * 100 - 8}%, transparent ${crop.x * 100}%)`} : {})}}>
          <div style={{position: 'absolute', inset: 0, ...(crop ? {WebkitMaskImage: `linear-gradient(180deg, #000 ${crop.y * 100 - 8}%, transparent ${crop.y * 100}%)`, maskImage: `linear-gradient(180deg, #000 ${crop.y * 100 - 8}%, transparent ${crop.y * 100}%)`} : {})}}>
