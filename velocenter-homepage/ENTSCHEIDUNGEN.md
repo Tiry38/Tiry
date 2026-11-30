@@ -698,3 +698,6 @@
 - **Admin → Analyse:** neue Kacheln Ø Verweildauer, Interessierte Besuche, Lesezeit gesamt; Bereiche „Wie lange bleiben die Besucher?“, Ø Zeit je Bereich, Verweildauer + Kunden-Quote je Herkunft, Gerätevergleich, Einstieg/Ausstieg, Bereiche pro Besuch, Scrolltiefe, Heatmap Wochentag × Uhrzeit, Browser/System/Sprache, Ladezeit & Stabilität, Kampagnen mit Link-Baukasten (`?utm_source=` für Flyer/QR), „Was wir bewusst nicht messen“. CSV mit allen neuen Spalten. Datenschutz-Text in `tools/live_bauen.py` ergänzt.
 - **Bewusst nicht:** wiederkehrende Besucher, Ort, Live-Besucher (bräuchten Cookies/Kennung/IP).
 - **Mail-Knöpfe (Termin, Kontakt, Rad anfragen, Teilen):** Text im `mailto:` jetzt mit CRLF (`mB()`, RFC 6068) und zwei Leerzeichen am Zeilenende gegen Outlooks „Zusätzliche Zeilenumbrüche entfernen“ – vorher kam alles in einer Zeile an.
+
+## 30.11.2026 – Terminanfrage: Marken-Auswahl (Tiry)
+- Im Termin-Formular (Service) unter „Um welchen Artikel?“ neue Auswahl **„Welche Marke hat dein Rad?“** mit Logos: KTM, i:SY, QiO, Gudereit, Velo de Ville, Van Raam, Victoria, Stevens, „Andere Marke“ (Textfeld) und „Weiß ich nicht“. Freiwillig. Steht als `Marke: …` in WhatsApp- und Mail-Text. Bei Zubehör ausgeblendet; bei Probefahrt/Verfügbarkeit heißt es „Welche Marke interessiert dich?“. Eigene Liste (`#tMk`, Tastatur ↑↓←→/Enter/Esc), Logos aus `img/marke-*.svg`.

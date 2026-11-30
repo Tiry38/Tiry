@@ -344,6 +344,21 @@ div.srow:hover{padding-left:8px}
 .inp{width:100%;min-height:54px;padding:14px 22px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(7,8,13,.6);color:var(--ink);font:500 16px/1.2 var(--body);transition:border-color .25s,box-shadow .25s}
 textarea.inp{border-radius:26px;min-height:110px;resize:vertical;line-height:1.5}
 .inp:focus{outline:none;border-color:var(--vio);box-shadow:0 0 0 4px rgba(192,132,252,.2)}
+.mksel{position:relative}
+.mkbtn{display:flex;align-items:center;gap:14px;text-align:left;cursor:pointer;color:var(--mut)}
+.mkbtn.set{color:var(--ink);font-weight:600}.mkbtn .mkv{flex:1;display:flex;align-items:center;gap:14px;min-width:0}
+.mkbtn img,.mklist img{width:86px;height:22px;object-fit:contain;object-position:left center;flex:none}
+.mkch{width:20px;height:20px;flex:none;transition:transform .45s var(--spring)}.mkbtn[aria-expanded=true] .mkch{transform:rotate(180deg)}
+.mklist{position:absolute;z-index:40;left:0;right:0;top:calc(100% + 8px);margin:0;padding:6px;list-style:none;background:#fff;border:1px solid rgba(27,30,37,.14);border-radius:14px;
+ box-shadow:0 22px 48px -12px rgba(27,30,37,.28);max-height:min(62vh,440px);overflow:auto;overscroll-behavior:contain;display:grid;grid-template-columns:1fr 1fr;gap:4px;transform-origin:50% 0;animation:mkIn .42s var(--spring)}
+.mklist[hidden]{display:none}
+@keyframes mkIn{from{opacity:0;transform:translateY(-6px) scale(.97)}}
+.mklist li{display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 12px;border-radius:10px;cursor:pointer;font:600 14.5px/1.2 var(--display);color:var(--ink);transition:background .2s}
+.mklist li span{min-width:0}.mklist li.act{background:rgba(27,30,37,.06)}
+.mklist li[aria-selected=true]{background:#2A2D34;color:#fff}.mklist li[aria-selected=true] img{filter:brightness(0) invert(1)}
+.mklist li i{width:86px;flex:none;font:800 20px/1 var(--display);font-style:normal;color:#C8102E}
+#tMkA{margin-top:10px}
+@media(max-width:560px){.mklist{grid-template-columns:1fr}.mkbtn img,.mklist img,.mklist li i{width:74px}}
 .choice{display:flex;flex-wrap:wrap;gap:8px}
 .choice button{min-height:46px;padding:10px 18px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.03);font:600 14.5px/1 var(--display);color:var(--mut);cursor:pointer;transition:all .35s var(--spring)}
 .choice button:hover{color:var(--ink);transform:translateY(-2px)}
@@ -3683,6 +3698,7 @@ m696 -454 c28 -13 46 -31 55 -51 22 -53 -50 -177 -173 -300 -187 -186 -647
    <form class="panel form pre" id="tf" novalidate style="--d:.1s">
     <div class="fl"><span class="flab">Worum geht es?</span><div class="choice" id="tArt"><button type="button" data-v="Probefahrt">Probefahrt</button><button type="button" class="on" data-v="Inspektion">Inspektion</button><button type="button" data-v="Reparatur">Reparatur</button><button type="button" data-v="Verfügbarkeit">Verfügbarkeit</button></div></div>
     <div class="fl"><span class="flab">Um welchen Artikel?</span><div class="choice" id="tRad"><button type="button" data-v="Fahrrad">Fahrrad</button><button type="button" class="on" data-v="E-Bike">E-Bike</button><button type="button" data-v="E-Dreirad">E-Dreirad</button><button type="button" data-v="Zubehör">Zubehör</button></div></div>
+    <div class="fl" id="tMkW"><span class="flab" id="tMkL">Welche Marke hat dein Rad?</span><div class="mksel" id="tMk"><button type="button" class="inp mkbtn" id="tMkB" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="tMkL tMkB"><span class="mkv">Bitte wählen</span><svg class="mkch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><ul class="mklist" id="tMkU" role="listbox" aria-labelledby="tMkL" tabindex="-1" hidden><li role="option" id="tMk0" data-v="KTM" aria-selected="false"><img src="img/marke-ktm.svg" alt="" loading="lazy" decoding="async"><span>KTM</span></li><li role="option" id="tMk1" data-v="i:SY" aria-selected="false"><img src="img/marke-isy.svg" alt="" loading="lazy" decoding="async"><span>i:SY</span></li><li role="option" id="tMk2" data-v="QiO" aria-selected="false"><img src="img/marke-qio.svg" alt="" loading="lazy" decoding="async"><span>QiO</span></li><li role="option" id="tMk3" data-v="Gudereit" aria-selected="false"><img src="img/marke-gudereit.svg" alt="" loading="lazy" decoding="async"><span>Gudereit</span></li><li role="option" id="tMk4" data-v="Velo de Ville" aria-selected="false"><img src="img/marke-vdv.svg" alt="" loading="lazy" decoding="async"><span>Velo de Ville</span></li><li role="option" id="tMk5" data-v="Van Raam" aria-selected="false"><img src="img/marke-vanraam.svg" alt="" loading="lazy" decoding="async"><span>Van Raam</span></li><li role="option" id="tMk6" data-v="Victoria" aria-selected="false"><img src="img/marke-victoria.svg" alt="" loading="lazy" decoding="async"><span>Victoria</span></li><li role="option" id="tMk7" data-v="Stevens" aria-selected="false"><img src="img/marke-stevens.svg" alt="" loading="lazy" decoding="async"><span>Stevens</span></li><li role="option" id="tMk8" data-v="andere" aria-selected="false"><i aria-hidden="true">+</i><span>Andere Marke</span></li><li role="option" id="tMk9" data-v="" aria-selected="false"><i aria-hidden="true">?</i><span>Weiß ich nicht</span></li></ul></div><input class="inp" id="tMkA" maxlength="40" autocomplete="off" placeholder="Welche Marke? z. B. Kalkhoff" aria-label="Andere Marke" hidden></div>
     <div class="r2"><div class="fl"><label for="tName">Name</label><input class="inp" id="tName" autocomplete="name" placeholder="Vor- und Nachname"></div><div class="fl"><label for="tTel">Telefon</label><input class="inp" id="tTel" type="tel" autocomplete="tel" placeholder="Für die Rückmeldung"></div></div>
     <div class="r2"><div class="fl"><label for="tTag">Wunschtag</label><input class="inp" id="tTag" type="date"></div><div class="fl"><span class="flab">Tageszeit</span><div class="choice" id="tZeit"><button type="button" data-v="Vormittag">Vormittag</button><button type="button" data-v="Nachmittag">Nachmittag</button><button type="button" class="on" data-v="egal">Egal</button></div></div></div>
     <div class="fl"><label for="tMsg">Deine Nachricht (optional)</label><textarea class="inp" id="tMsg" placeholder="z. B. Bremse quietscht, Akku lädt nicht, Modell …"></textarea></div>
@@ -4722,13 +4738,32 @@ const val=id=>$('#'+id+' button.on')?.dataset.v||'';
 function preset(t){const m=$('#tMsg');if(/Inspektion/.test(t))$$('#tArt button').forEach(b=>b.classList.toggle('on',b.dataset.v==='Inspektion'));if(/^Probefahrt/.test(t)){$$('#tArt button').forEach(b=>b.classList.toggle('on',b.dataset.v==='Probefahrt'));const n=t.replace(/^Probefahrt\s*/,'');if(m&&!m.value&&n)m.value='Interesse: '+n;return}if(m&&!m.value)m.value=t+': '}
 const tTag=$('#tTag');const tm=new Date();tm.setDate(tm.getDate()+1);tTag.min=tm.toISOString().slice(0,10);
 const fmt=s=>{const[y,m,d]=s.split('-');return d+'.'+m+'.'+y};
+/* Marken-Auswahl im Termin-Formular (Tiry 30.11.2026): Kunde wählt, welches Rad er bringt */
+{const W=$('#tMkW'),B=$('#tMkB'),U=$('#tMkU'),A=$('#tMkA'),L=$$('li',U);let ai=-1;
+ const act=i=>{ai=(i+L.length)%L.length;L.forEach((x,j)=>x.classList.toggle('act',j===ai));U.setAttribute('aria-activedescendant',L[ai].id);L[ai].scrollIntoView({block:'nearest'})};
+ const zu=f=>{U.hidden=true;B.setAttribute('aria-expanded','false');if(f)B.focus()};
+ const auf=()=>{U.hidden=false;B.setAttribute('aria-expanded','true');const s=L.findIndex(x=>x.getAttribute('aria-selected')==='true');U.focus({preventScroll:true});act(s<0?0:s)};
+ const pick=li=>{L.forEach(x=>x.setAttribute('aria-selected',String(x===li)));const v=li.dataset.v,img=$('img',li);
+  $('.mkv',B).innerHTML=(img?'<img src="'+img.getAttribute('src')+'" alt="">':'')+'<span>'+esc(li.textContent)+'</span>';B.classList.add('set');
+  A.hidden=v!=='andere';zu(v!=='andere');if(v==='andere')A.focus()};
+ B.addEventListener('click',()=>U.hidden?auf():zu());
+ B.addEventListener('keydown',e=>{if(/^(ArrowDown|ArrowUp)$/.test(e.key)){e.preventDefault();auf()}});
+ U.addEventListener('click',e=>{const li=e.target.closest('li');if(li)pick(li)});
+ U.addEventListener('mousemove',e=>{const li=e.target.closest('li');if(li&&L.indexOf(li)!==ai)act(L.indexOf(li))});
+ U.addEventListener('keydown',e=>{const k=e.key,c=getComputedStyle(U).gridTemplateColumns.split(' ').length;
+  if(k==='Escape'||k==='Tab'){zu(k==='Escape');return}e.preventDefault();
+  if(k==='ArrowDown')act(ai+c);else if(k==='ArrowUp')act(ai-c);else if(k==='ArrowRight')act(ai+1);else if(k==='ArrowLeft')act(ai-1);else if(k==='Home')act(0);else if(k==='End')act(L.length-1);else if(k==='Enter'||k===' ')pick(L[ai])});
+ document.addEventListener('pointerdown',e=>{if(!U.hidden&&!e.target.closest('#tMk'))zu()});
+ const upd=()=>{const z=val('tRad')==='Zubehör';W.hidden=z;if(z)zu();$('#tMkL').textContent=/Probefahrt|Verfügbarkeit/.test(val('tArt'))?'Welche Marke interessiert dich?':'Welche Marke hat dein Rad?'};
+ $('#tRad').addEventListener('click',upd);$('#tArt').addEventListener('click',upd);upd()}
+const tMarke=()=>{if($('#tMkW').hidden)return '';const s=$('#tMkU li[aria-selected=true]');if(!s)return '';return s.dataset.v==='andere'?$('#tMkA').value.trim():s.dataset.v};
 let tVia='wa';$$('#tf button[type=submit]').forEach(b=>b.addEventListener('click',()=>tVia=b.dataset.via));
 $('#tf').addEventListener('submit',e=>{e.preventDefault();const err=$('#tErr');err.textContent='';const viaWa=tVia!=='mail';tVia='wa';
  const name=$('#tName').value.trim(),tel=$('#tTel').value.trim(),tag=tTag.value,msg=$('#tMsg').value.trim();
  if(!name){err.textContent='Bitte gib deinen Namen ein.';$('#tName').focus();return}
  if(!tel&&!viaWa){err.textContent='Bitte gib eine Telefonnummer für die Rückmeldung ein.';$('#tTel').focus();return}
  if(tag){const wd=new Date(tag+'T12:00:00').getDay();if(wd===3||wd===0){err.textContent='Mittwoch und Sonntag haben wir geschlossen. Bitte wähle einen anderen Tag.';tTag.focus();return}if(tag<tTag.min){err.textContent='Bitte wähle einen Tag ab morgen.';tTag.focus();return}}
- const pf=val('tArt')==='Probefahrt';const txt='Hallo Velocenter,\n'+(pf?'ich möchte eine Probefahrt vereinbaren.':/Inspektion|Reparatur/.test(val('tArt'))?'ich möchte einen Werkstatt-Termin anfragen.':'ich habe eine Anfrage.')+'\n\nAnliegen: '+val('tArt')+'\nArtikel: '+val('tRad')+'\nWunschtag: '+(tag?DN[new Date(tag+'T12:00:00').getDay()]+', '+fmt(tag):'egal')+'\nTageszeit: '+val('tZeit')+(msg?'\nInfo: '+msg:'')+'\n\nName: '+name+(tel?'\nTelefon: '+tel:'');
+ const pf=val('tArt')==='Probefahrt';const txt='Hallo Velocenter,\n'+(pf?'ich möchte eine Probefahrt vereinbaren.':/Inspektion|Reparatur/.test(val('tArt'))?'ich möchte einen Werkstatt-Termin anfragen.':'ich habe eine Anfrage.')+'\n\nAnliegen: '+val('tArt')+'\nArtikel: '+val('tRad')+(tMarke()?'\nMarke: '+tMarke():'')+'\nWunschtag: '+(tag?DN[new Date(tag+'T12:00:00').getDay()]+', '+fmt(tag):'egal')+'\nTageszeit: '+val('tZeit')+(msg?'\nInfo: '+msg:'')+'\n\nName: '+name+(tel?'\nTelefon: '+tel:'');
  $('#tTxt').textContent=txt;$('#tWa').href='https://wa.me/'+WA+'?text='+encodeURIComponent(txt);
  $('#tMail').href='mailto:info@velo-center.de?subject='+encodeURIComponent('Terminanfrage: '+val('tArt')+' ('+name+')')+'&body='+mB(txt);
  if(viaWa)waOpen(txt);else location.href=$('#tMail').href;
