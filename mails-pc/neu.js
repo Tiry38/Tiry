@@ -1,6 +1,9 @@
 // „Was ist neu“ – wie bei SparRadar: nach jeder Aktualisierung einmal kurz zeigen, was sich geändert hat.
 // Pflege: Bei jeder Änderung, die Tiry merkt, oben einen Eintrag mit der nächsthöheren Nummer ergänzen (einfaches Deutsch).
 export const NEU = [
+    { nr: 12, datum: '30.11.2026', texte: [
+            'Handy: Senden bricht nicht mehr mit „Failed to fetch“ ab – klappt der schnelle Weg nicht, geht die Mail automatisch über den normalen Weg raus. Gibt es wirklich ein Problem, steht der echte Grund da.',
+        ] },
     { nr: 11, datum: '29.11.2026', texte: [
             'Mail-Design: Der See oben und „KONTAKT“ unten laufen jetzt fließend in den Hintergrund aus – keine sichtbare Bildkante mehr.',
         ] },
