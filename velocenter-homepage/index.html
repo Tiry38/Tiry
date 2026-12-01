@@ -339,6 +339,8 @@ div.srow:hover{padding-left:8px}
 .panel::before{content:"";position:absolute;inset:-1px;border-radius:inherit;padding:1px;background:linear-gradient(140deg,rgba(244,114,182,.6),transparent 35%,transparent 65%,rgba(96,165,250,.6));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
 .form{display:flex;flex-direction:column;gap:18px}
 .r2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+/* Termin: Marke + Anzahl Räder nebeneinander (Tiry 01.12.2026); nur eins sichtbar = volle Breite */
+.tmk2.solo{grid-template-columns:1fr}.tmk2>[hidden]{display:none}
 .fl{display:flex;flex-direction:column;gap:8px;min-width:0}
 .fl label,.flab{font:700 12.5px/1 var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--mut)}
 .inp{width:100%;min-height:54px;padding:14px 22px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(7,8,13,.6);color:var(--ink);font:500 16px/1.2 var(--body);transition:border-color .25s,box-shadow .25s}
@@ -1141,6 +1143,7 @@ html body main>section.view.vk[hidden]{display:block!important;content-visibilit
 .lgchips button.on i{background:rgba(255,255,255,.15);color:#fff}
 .lgrow2{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
 .lgrow2 .lgchips{flex:1 1 auto}
+@media (min-width:761px){.lgrow2 .lggr{flex-wrap:wrap;overflow:visible}}.lgrow2{min-width:0;max-width:100%}.lgrow2 .lgchips{min-width:0;max-width:100%}.lgrow2 .lggr{flex:1 0 100%;order:-1}.lggr:not(:empty)::before{content:"Rahmengröße";flex:none;align-self:center;font:600 12px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:var(--dim);padding-right:4px}
 .lgtog{display:inline-flex;align-items:center;gap:10px;font:600 14px/1 var(--display);cursor:pointer;min-height:44px}
 .lgtog input{position:absolute;opacity:0;pointer-events:none}
 .lgtog span{width:42px;height:24px;border-radius:12px;background:rgba(27,30,37,.18);position:relative;transition:background .25s}
@@ -3704,7 +3707,7 @@ m696 -454 c28 -13 46 -31 55 -51 22 -53 -50 -177 -173 -300 -187 -186 -647
    <form class="panel form pre" id="tf" novalidate style="--d:.1s">
     <div class="fl"><span class="flab">Worum geht es?</span><div class="choice" id="tArt"><button type="button" data-v="Probefahrt">Probefahrt</button><button type="button" class="on" data-v="Inspektion">Inspektion</button><button type="button" data-v="Reparatur">Reparatur</button><button type="button" data-v="Verfügbarkeit">Verfügbarkeit</button></div></div>
     <div class="fl"><span class="flab">Um welchen Artikel?</span><div class="choice" id="tRad"><button type="button" data-v="Fahrrad">Fahrrad</button><button type="button" class="on" data-v="E-Bike">E-Bike</button><button type="button" data-v="E-Dreirad">E-Dreirad</button><button type="button" data-v="Zubehör">Zubehör</button></div></div>
-    <div class="fl" id="tMkW"><span class="flab" id="tMkL">Welche Marke hat dein Rad?</span><div class="mksel" id="tMk"><button type="button" class="inp mkbtn" id="tMkB" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="tMkL tMkB"><span class="mkv">Bitte wählen</span><svg class="mkch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><ul class="mklist" id="tMkU" role="listbox" aria-labelledby="tMkL" tabindex="-1" hidden><li role="option" id="tMk0" data-v="KTM" aria-selected="false"><img src="img/marke-ktm.svg" alt="" loading="lazy" decoding="async"><span>KTM</span></li><li role="option" id="tMk1" data-v="i:SY" aria-selected="false"><img src="img/marke-isy.svg" alt="" loading="lazy" decoding="async"><span>i:SY</span></li><li role="option" id="tMk2" data-v="QiO" aria-selected="false"><img src="img/marke-qio.svg" alt="" loading="lazy" decoding="async"><span>QiO</span></li><li role="option" id="tMk3" data-v="Gudereit" aria-selected="false"><img src="img/marke-gudereit.svg" alt="" loading="lazy" decoding="async"><span>Gudereit</span></li><li role="option" id="tMk4" data-v="Velo de Ville" aria-selected="false"><img src="img/marke-vdv.svg" alt="" loading="lazy" decoding="async"><span>Velo de Ville</span></li><li role="option" id="tMk5" data-v="Van Raam" aria-selected="false"><img src="img/marke-vanraam.svg" alt="" loading="lazy" decoding="async"><span>Van Raam</span></li><li role="option" id="tMk6" data-v="Victoria" aria-selected="false"><img src="img/marke-victoria.svg" alt="" loading="lazy" decoding="async"><span>Victoria</span></li><li role="option" id="tMk7" data-v="Stevens" aria-selected="false"><img src="img/marke-stevens.svg" alt="" loading="lazy" decoding="async"><span>Stevens</span></li><li role="option" id="tMk8" data-v="andere" aria-selected="false"><i aria-hidden="true">+</i><span>Andere Marke</span></li><li role="option" id="tMk9" data-v="" aria-selected="false"><i aria-hidden="true">?</i><span>Weiß ich nicht</span></li></ul></div><input class="inp" id="tMkA" maxlength="40" autocomplete="off" placeholder="Welche Marke? z. B. Kalkhoff" aria-label="Andere Marke" hidden></div>
+    <div class="r2 tmk2" id="tMkR"><div class="fl" id="tMkW"><span class="flab" id="tMkL">Welche Marke hat dein Rad?</span><div class="mksel" id="tMk"><button type="button" class="inp mkbtn" id="tMkB" aria-haspopup="listbox" aria-expanded="false" aria-labelledby="tMkL tMkB"><span class="mkv">Bitte wählen</span><svg class="mkch" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button><ul class="mklist" id="tMkU" role="listbox" aria-labelledby="tMkL" tabindex="-1" hidden><li role="option" id="tMk0" data-v="KTM" aria-selected="false"><img src="img/marke-ktm.svg" alt="" loading="lazy" decoding="async"><span>KTM</span></li><li role="option" id="tMk1" data-v="i:SY" aria-selected="false"><img src="img/marke-isy.svg" alt="" loading="lazy" decoding="async"><span>i:SY</span></li><li role="option" id="tMk2" data-v="QiO" aria-selected="false"><img src="img/marke-qio.svg" alt="" loading="lazy" decoding="async"><span>QiO</span></li><li role="option" id="tMk3" data-v="Gudereit" aria-selected="false"><img src="img/marke-gudereit.svg" alt="" loading="lazy" decoding="async"><span>Gudereit</span></li><li role="option" id="tMk4" data-v="Velo de Ville" aria-selected="false"><img src="img/marke-vdv.svg" alt="" loading="lazy" decoding="async"><span>Velo de Ville</span></li><li role="option" id="tMk5" data-v="Van Raam" aria-selected="false"><img src="img/marke-vanraam.svg" alt="" loading="lazy" decoding="async"><span>Van Raam</span></li><li role="option" id="tMk6" data-v="Victoria" aria-selected="false"><img src="img/marke-victoria.svg" alt="" loading="lazy" decoding="async"><span>Victoria</span></li><li role="option" id="tMk7" data-v="Stevens" aria-selected="false"><img src="img/marke-stevens.svg" alt="" loading="lazy" decoding="async"><span>Stevens</span></li><li role="option" id="tMk8" data-v="andere" aria-selected="false"><i aria-hidden="true">+</i><span>Andere Marke</span></li><li role="option" id="tMk9" data-v="" aria-selected="false"><i aria-hidden="true">?</i><span>Weiß ich nicht</span></li></ul></div><input class="inp" id="tMkA" maxlength="40" autocomplete="off" placeholder="Welche Marke? z. B. Kalkhoff" aria-label="Andere Marke" hidden></div><div class="fl" id="tAnzW"><span class="flab" id="tAnzL">Wie viele Räder?</span><div class="choice" id="tAnz" role="group" aria-labelledby="tAnzL"><button type="button" class="on" data-v="1">1 Rad</button><button type="button" data-v="2">2 Räder</button><button type="button" data-v="3 oder mehr">3+</button></div></div></div>
     <div class="r2"><div class="fl"><label for="tName">Name</label><input class="inp" id="tName" autocomplete="name" placeholder="Vor- und Nachname"></div><div class="fl"><label for="tTel">Telefon</label><input class="inp" id="tTel" type="tel" autocomplete="tel" placeholder="Für die Rückmeldung"></div></div>
     <div class="r2"><div class="fl"><label for="tTag">Wunschtag</label><input class="inp" id="tTag" type="date"></div><div class="fl"><span class="flab">Tageszeit</span><div class="choice" id="tZeit"><button type="button" data-v="Vormittag">Vormittag</button><button type="button" data-v="Nachmittag">Nachmittag</button><button type="button" class="on" data-v="egal">Egal</button></div></div></div>
     <div class="fl"><label for="tMsg">Deine Nachricht (optional)</label><textarea class="inp" id="tMsg" placeholder="z. B. Bremse quietscht, Akku lädt nicht, Modell …"></textarea></div>
@@ -4251,6 +4254,7 @@ m696 -454 c28 -13 46 -31 55 -51 22 -53 -50 -177 -173 -300 -187 -186 -647
    <button type="button" class="lgfbtn" id="lgFbtn" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span>Filter</span><b id="lgFn" hidden></b></button>
    <div class="lgrow2">
     <div class="lgchips" id="lgRf" role="group" aria-label="Rahmenform"></div>
+    <div class="lgchips lggr" id="lgGr" role="group" aria-label="Rahmengröße"></div>
     <label class="lgtog"><input type="checkbox" id="lgNur"><span></span>Nur sofort verfügbar</label>
     <label class="lgsort">Sortieren <select id="lgSort"><option value="neu">Empfohlen</option><option value="pa">Preis aufsteigend</option><option value="pd">Preis absteigend</option><option value="mk">Marke A–Z</option></select></label>
    </div>
@@ -4760,8 +4764,13 @@ const fmt=s=>{const[y,m,d]=s.split('-');return d+'.'+m+'.'+y};
   if(k==='Escape'||k==='Tab'){zu(k==='Escape');return}e.preventDefault();
   if(k==='ArrowDown')act(ai+c);else if(k==='ArrowUp')act(ai-c);else if(k==='ArrowRight')act(ai+1);else if(k==='ArrowLeft')act(ai-1);else if(k==='Home')act(0);else if(k==='End')act(L.length-1);else if(k==='Enter'||k===' ')pick(L[ai])});
  document.addEventListener('pointerdown',e=>{if(!U.hidden&&!e.target.closest('#tMk'))zu()});
- const upd=()=>{const z=val('tRad')==='Zubehör';W.hidden=z;if(z)zu();$('#tMkL').textContent=/Probefahrt|Verfügbarkeit/.test(val('tArt'))?'Welche Marke interessiert dich?':'Welche Marke hat dein Rad?'};
- $('#tRad').addEventListener('click',upd);$('#tArt').addEventListener('click',upd);upd()}
+ /* Anzahl Räder (Tiry 01.12.2026): nur bei Inspektion/Reparatur, Standard 1 Rad – ein Tipp genügt */
+ const upd=()=>{const z=val('tRad')==='Zubehör',ws=/Inspektion|Reparatur/.test(val('tArt'))&&!z,n=+val('tAnz')>1||val('tAnz')==='3 oder mehr',AW=$('#tAnzW'),R=$('#tMkR');W.hidden=z;if(z)zu();AW.hidden=!ws;R.hidden=z&&!ws;R.classList.toggle('solo',W.hidden!==AW.hidden);
+  $('#tMkL').textContent=/Probefahrt|Verfügbarkeit/.test(val('tArt'))?'Welche Marke interessiert dich?':ws&&n?'Marke deiner Räder?':'Welche Marke hat dein Rad?'};
+ $('#tRad').addEventListener('click',upd);$('#tArt').addEventListener('click',upd);$('#tAnz').addEventListener('click',upd);upd()}
+const tAnz=()=>$('#tAnzW').hidden?'':val('tAnz');
+/* Vorbelegung (Knöpfe, Newsletter-Links) ändert das Anliegen → Marke/Anzahl neu anpassen */
+{const ev=()=>$('#tArt').dispatchEvent(new Event('click'));const p0=preset;preset=function(t){p0(t);ev()};const q0=tmPre;tmPre=function(t){q0(t);ev()}}
 const tMarke=()=>{if($('#tMkW').hidden)return '';const s=$('#tMkU li[aria-selected=true]');if(!s)return '';return s.dataset.v==='andere'?$('#tMkA').value.trim():s.dataset.v};
 let tVia='wa';$$('#tf button[type=submit]').forEach(b=>b.addEventListener('click',()=>tVia=b.dataset.via));
 $('#tf').addEventListener('submit',e=>{e.preventDefault();const err=$('#tErr');err.textContent='';const viaWa=tVia!=='mail';tVia='wa';
@@ -4769,7 +4778,7 @@ $('#tf').addEventListener('submit',e=>{e.preventDefault();const err=$('#tErr');e
  if(!name){err.textContent='Bitte gib deinen Namen ein.';$('#tName').focus();return}
  if(!tel&&!viaWa){err.textContent='Bitte gib eine Telefonnummer für die Rückmeldung ein.';$('#tTel').focus();return}
  if(tag){const wd=new Date(tag+'T12:00:00').getDay();if(wd===3||wd===0){err.textContent='Mittwoch und Sonntag haben wir geschlossen. Bitte wähle einen anderen Tag.';tTag.focus();return}if(tag<tTag.min){err.textContent='Bitte wähle einen Tag ab morgen.';tTag.focus();return}}
- const pf=val('tArt')==='Probefahrt';const txt='Hallo Velocenter,\n'+(pf?'ich möchte eine Probefahrt vereinbaren.':/Inspektion|Reparatur/.test(val('tArt'))?'ich möchte einen Werkstatt-Termin anfragen.':'ich habe eine Anfrage.')+'\n\nAnliegen: '+val('tArt')+'\nArtikel: '+val('tRad')+(tMarke()?'\nMarke: '+tMarke():'')+'\nWunschtag: '+(tag?DN[new Date(tag+'T12:00:00').getDay()]+', '+fmt(tag):'egal')+'\nTageszeit: '+val('tZeit')+(msg?'\nInfo: '+msg:'')+'\n\nName: '+name+(tel?'\nTelefon: '+tel:'');
+ const pf=val('tArt')==='Probefahrt';const txt='Hallo Velocenter,\n'+(pf?'ich möchte eine Probefahrt vereinbaren.':/Inspektion|Reparatur/.test(val('tArt'))?'ich möchte einen Werkstatt-Termin anfragen.':'ich habe eine Anfrage.')+'\n\nAnliegen: '+val('tArt')+'\nArtikel: '+val('tRad')+(tAnz()?'\nAnzahl: '+(tAnz()==='1'?'1 Rad':tAnz()+' Räder'):'')+(tMarke()?'\nMarke: '+tMarke():'')+'\nWunschtag: '+(tag?DN[new Date(tag+'T12:00:00').getDay()]+', '+fmt(tag):'egal')+'\nTageszeit: '+val('tZeit')+(msg?'\nInfo: '+msg:'')+'\n\nName: '+name+(tel?'\nTelefon: '+tel:'');
  $('#tTxt').textContent=txt;$('#tWa').href='https://wa.me/'+WA+'?text='+encodeURIComponent(txt);
  $('#tMail').href='mailto:info@velo-center.de?subject='+encodeURIComponent('Terminanfrage: '+val('tArt')+' ('+name+')')+'&body='+mB(txt);
  if(viaWa)waOpen(txt);else location.href=$('#tMail').href;
@@ -4779,7 +4788,7 @@ let via='wa';$$('#kf button[type=submit]').forEach(b=>b.addEventListener('click'
 $('#kf').addEventListener('submit',e=>{e.preventDefault();const err=$('#kErr');err.textContent='';err.style.color='';const n=$('#kName').value.trim(),c=$('#kTel').value.trim(),m=$('#kMsg').value.trim();
  if(!n||!m){err.textContent='Bitte Name und Nachricht ausfüllen.';return}
  const txt='Hallo Velocenter,\n'+m+'\n\n'+n+(c?'\n'+c:'');
- const a=document.createElement('a');a.href=via==='wa'?'https://wa.me/'+WA+'?text='+encodeURIComponent(txt):'mailto:info@velo-center.de?subject='+encodeURIComponent('Anfrage von '+n)+'&body='+mB(txt);if(via==='wa'){a.target='_blank';a.rel='noopener'}document.body.append(a);a.click();a.remove();
+ const a=document.createElement('a');a.href=via==='wa'?'https://wa.me/'+WA+'?text='+encodeURIComponent(txt):'mailto:info@velo-center.de?subject='+encodeURIComponent('Anfrage von '+n)+'&body='+mB(txt);a.dataset.noan='1';if(via==='wa'){a.target='_blank';a.rel='noopener'}document.body.append(a);a.click();a.remove();
  err.style.color='#059669';err.textContent=via==='wa'?'WhatsApp wird geöffnet. Bitte dort auf Senden tippen.':'Dein E-Mail-Programm wird geöffnet. Bitte dort auf Senden klicken.'});
 function copy(t,b){const ok=()=>{const o=b.textContent;b.textContent='Kopiert ✓';setTimeout(()=>b.textContent=o,1600)};try{navigator.clipboard.writeText(t).then(ok,()=>{b.textContent=t})}catch(_){b.textContent=t}}
 $$('[data-copy]').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();copy(b.dataset.copy,b)}));
@@ -4829,7 +4838,7 @@ fRender();
  const bq=berlin(),{d,m}=bq,q=$('#qkHours'),TD=slotsAt(bq.y,bq.mo,bq.dd,d);if(q){const op=TD.some(([a,b])=>m>=a&&m<b);q.innerHTML='<i class="qd'+(op?' on':'')+'"></i>'+(op?'Jetzt geöffnet':'Heute: '+(TD.length?TD.map(([a,b])=>hm(a)+'–'+hm(b)).join(' · '):'geschlossen'))}})();
 
 /* ================= AUF LAGER (Modelle mit Varianten, ohne Stückzahlen) ================= */
-const LG={M:[],list:[],ok:false,load:null,f:{q:'',mk:'',rf:'',nur:false,deal:false,sort:'neu'},i:-1,vi:0};
+const LG={M:[],list:[],ok:false,load:null,f:{q:'',mk:'',rf:'',gr:'',nur:false,deal:false,sort:'neu'},i:-1,vi:0};
 const BRK=[[/i:?\s?sy/i,'isy'],[/ktm/i,'ktm'],[/qio/i,'qio'],[/velo\s*de\s*ville|vdv/i,'vdv'],[/van\s*raam/i,'vanraam'],[/gudereit/i,'gudereit'],[/victoria/i,'victoria'],[/stevens/i,'stevens']];
 const lgBrand=m=>{const x=BRK.find(([re])=>re.test(m||''));return x?BR.find(b=>b.k===x[1]):null};
 const lgMkName=r=>(lgBrand(r.marke)||{n:r.marke}).n;
@@ -4872,6 +4881,8 @@ function lgNorm1(d){let R=d.raeder;
    jahr:js.length>1?js[0]+'–'+js[js.length-1]:(js[0]||''),grs:r.gr?[r.gr]:[],fs:[...new Map(v.filter(x=>x.farbe).map(x=>[x.farbe.toLowerCase(),x.farbe])).values()]})})}
 /* Ein Modell = eine Karte: alle Größen, Rahmenformen und Farben als Auswahl im Detail (gebraucht/Vorführrad bleiben eigene Karten) */
 const lgGrN=g=>{const n=parseFloat(String(g||'').replace(',','.').replace(/^[^\d]*/,''));return isFinite(n)?n:999};
+/* Größe vereinheitlicht für den Filter: "XL / 53 cm", "H 53", "53 cm" -> "53 cm"; Zoll bleibt Zoll */
+const lgGrK=g=>{g=String(g||'').trim();if(!g)return '';if(/"|''|zoll/i.test(g)){const n=g.match(/\d+(?:[.,]\d+)?/);return n?n[0]+'"':g}const n=g.match(/\d+(?:[.,]\d+)?/g);return n?n[n.length-1]+' cm':g.toUpperCase()};
 const lgSz=x=>[x.gr,x.rahmen].filter(Boolean).join(' · ');
 function lgNorm(d){const C=lgNorm1(d),G=new Map(),n=t=>String(t||'').toLowerCase().replace(/[^a-z0-9+]/g,'');
  C.forEach(c=>{const k=[n(c.marke),n(c.modell),c.gebraucht?'g':'',c.vorfuehr?'v':''].join('|');const g=G.get(k);if(g)g.push(c);else G.set(k,[c])});
@@ -4917,9 +4928,12 @@ function lgChips(){const mk=[...new Set(LG.M.map(lgMkName))].sort((a,b)=>a.local
  $('#lgMk').innerHTML=(LG.f.deal?'<button type="button" class="dealx" data-dealx title="Sonderangebote-Filter ausschalten">% Nur Angebote <span aria-hidden="true">✕</span></button>':'')+'<button type="button" data-mk="" class="'+(LG.f.mk?'':'on')+'">Alle Marken</button>'+mk.map(n=>{const b=BR.find(x=>x.n===n);return '<button type="button" data-mk="'+esc(n)+'" title="'+esc(n)+'" class="'+(LG.f.mk===n?'on':'')+((b||LG_LOGO[n])?' lgo':'')+'">'+((b||LG_LOGO[n])?'<img src="'+(b?b.logo:LG_LOGO[n])+'" alt="'+esc(n)+'">':'<span>'+esc(n)+'</span>')+'</button>'}).join('');
  const rf=[...new Set(LG.M.flatMap(m=>m.rfs||[]))];
  $('#lgRf').innerHTML=rf.length>1?'<button type="button" data-rf="" class="'+(LG.f.rf?'':'on')+'">Alle Rahmen</button>'+rf.map(x=>'<button type="button" data-rf="'+esc(x)+'" class="'+(LG.f.rf===x?'on':'')+'">'+esc(x)+'</button>').join(''):'';
+ const gr=[...new Set(LG.M.flatMap(m=>m.v.filter(x=>x.status!=='bestellt').map(x=>lgGrK(x.gr)).filter(Boolean)))].sort((a,b)=>(/"/.test(a)-/"/.test(b))||lgGrN(a)-lgGrN(b)||a.localeCompare(b));
+ if(LG.f.gr&&!gr.includes(LG.f.gr))LG.f.gr='';
+ $('#lgGr').innerHTML=gr.length>1?'<button type="button" data-gr="" class="'+(LG.f.gr?'':'on')+'">Alle Größen</button>'+gr.map(x=>'<button type="button" data-gr="'+esc(x)+'" class="'+(LG.f.gr===x?'on':'')+'">'+esc(x)+'</button>').join(''):'';
  const d=$('#lgDeals');d.classList.toggle('on',LG.f.deal);d.setAttribute('aria-pressed',String(LG.f.deal));$('#lgDealsT').textContent=LG.f.deal?'Alle Räder zeigen':'Sonderangebote';$('#lgDealsK').textContent=LG.f.deal?'Sonderangebote aktiv':'Nur solange vorrätig';}
 function lgFilter(){const f=LG.f,q=f.q.toLowerCase().trim().split(/\s+/).filter(Boolean);
- let L=LG.M.filter(m=>(!f.mk||lgMkName(m)===f.mk)&&(!f.rf||(m.rfs||[]).includes(f.rf))&&(!f.nur||m.lager)&&(!f.deal||m.deal)&&q.every(w=>[m.marke,m.modell,m.rahmen,m.jahr,...m.grs,...m.fs].join(' ').toLowerCase().includes(w)));
+ let L=LG.M.filter(m=>(!f.mk||lgMkName(m)===f.mk)&&(!f.rf||(m.rfs||[]).includes(f.rf))&&(!f.gr||m.v.some(x=>x.status!=='bestellt'&&lgGrK(x.gr)===f.gr&&(!f.rf||x.rahmen===f.rf)))&&(!f.nur||m.lager)&&(!f.deal||m.deal)&&q.every(w=>[m.marke,m.modell,m.rahmen,m.jahr,...m.grs,...m.fs].join(' ').toLowerCase().includes(w)));
  if(f.sort==='pa')L.sort((a,b)=>(a.minP||9e9)-(b.minP||9e9));else if(f.sort==='pd')L.sort((a,b)=>(b.minP||0)-(a.minP||0));else if(f.sort==='mk')L.sort((a,b)=>(a.marke+a.modell).localeCompare(b.marke+b.modell,'de'));
  else L.sort((a,b)=>(!b.lager-!a.lager)*-1||(b.deal-a.deal)||a._i-b._i);
  return L}
@@ -4953,7 +4967,7 @@ function lgInfo(){const m=LG.list[LG.i],v=m.v[LG.vi]||m.v[0];const row=(l,x,h)=>
   '<div class="r2"><div class="fl"><label for="lgN">Name</label><input class="inp" id="lgN" autocomplete="name"></div><div class="fl"><label for="lgT">Telefon</label><input class="inp" id="lgT" type="tel" autocomplete="tel"></div></div>'+
   '<div class="fl"><label for="lgMsg">Nachricht (optional)</label><textarea class="inp" id="lgMsg" placeholder="z. B. Körpergröße, Wunschtermin …"></textarea></div><div class="err" id="lgE" role="alert"></div>'+
   '<div class="row"><button type="submit" class="cta wa" data-via="wa"><svg><use href="#i-chat"/></svg>Per WhatsApp senden</button><button type="submit" class="ghost" data-via="mail">Per E-Mail</button></div><p class="note">Oder anrufen: 07271 78033</p></form>'}
-function lgShow(k,dir){const L=LG.list;if(!L.length)return;LG.i=(k+L.length)%L.length;const m=L[LG.i];LG.vi=Math.max(0,m.v.findIndex(x=>LG.f.deal?x.angebot:x.status!=='bestellt'));
+function lgShow(k,dir){const L=LG.list;if(!L.length)return;LG.i=(k+L.length)%L.length;const m=L[LG.i];LG.vi=Math.max(0,m.v.findIndex(x=>LG.f.gr?x.status!=='bestellt'&&lgGrK(x.gr)===LG.f.gr&&(!LG.f.rf||x.rahmen===LG.f.rf):LG.f.deal?x.angebot:x.status!=='bestellt'));
  const b=lgBrand(m.marke),M=$('#lgm'),st=$('#lgmStage');M.style.setProperty('--ac',b?b.c:'#8C9097');
  lgStage();
  st.classList.remove('go-l','go-r');void st.offsetWidth;st.classList.add(dir<0?'go-r':'go-l');
@@ -4963,10 +4977,11 @@ function lgStage(){const m=LG.list[LG.i],b=lgBrand(m.marke),im=lgImg(m,LG.vi),st
  const bk=$('#lgmBk'),rf=$('#lgmRf'),wl=$('#lgmWl');bk.src=im||'';rf.src=im||'';bk.alt=m.marke+' '+m.modell;wl.src=b?b.logo:'';wl.hidden=!b;bk.hidden=rf.hidden=!im;
  let ph=$('.phm',st);if(!im){if(!ph){ph=document.createElement('div');ph.className='phm';st.append(ph)}ph.innerHTML=(b?'<img src="'+b.logo+'" alt="">':'<b>'+esc(m.marke)+'</b>')+'<small>Foto folgt</small>';ph.hidden=false;wl.hidden=true}else if(ph)ph.hidden=true}
 function lgClose(){if(location.hash.startsWith('#rad='))history.replaceState(null,'',location.pathname+location.search+'#lager');const m=$('#lgm');m.classList.remove('on');document.body.style.overflow='';clearTimeout(LG.ht);LG.ht=setTimeout(()=>{m.hidden=true},320)}
-$('#lgGrid').addEventListener('click',e=>{if(e.target.closest('#lgReset')){LG.f={q:'',mk:'',rf:'',nur:false,deal:false,sort:LG.f.sort};$('#lgQ').value='';$('#lgNur').checked=false;lgChips();lgRender();return}const c=e.target.closest('.lgc');if(c)lgShow(+c.dataset.k,1)});
+$('#lgGrid').addEventListener('click',e=>{if(e.target.closest('#lgReset')){LG.f={q:'',mk:'',rf:'',gr:'',nur:false,deal:false,sort:LG.f.sort};$('#lgQ').value='';$('#lgNur').checked=false;lgChips();lgRender();return}const c=e.target.closest('.lgc');if(c)lgShow(+c.dataset.k,1)});
 $('#lgGrid').addEventListener('keydown',e=>{const c=e.target.closest('.lgc');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();lgShow(+c.dataset.k,1)}});
 $('#lgMk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-dealx')){LG.f.deal=false;lgChips();lgRender();return}LG.f.mk=b.dataset.mk;lgChips();lgRender()});
 $('#lgRf').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;LG.f.rf=b.dataset.rf;lgChips();lgRender()});
+$('#lgGr').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;LG.f.gr=b.dataset.gr;lgChips();lgRender();const o=$('#lgGr .on');o&&o.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'})});
 $('#lgDeals').addEventListener('click',()=>{LG.f.deal=!LG.f.deal;lgChips();lgRender();$('#lgBar').scrollIntoView({behavior:'smooth',block:'start'})});
 $('#lgQ').addEventListener('input',e=>{LG.f.q=e.target.value;lgRender()});
 $('#lgNur').addEventListener('change',e=>{LG.f.nur=e.target.checked;lgRender()});
@@ -4985,7 +5000,7 @@ $('#lgm').addEventListener('submit',e=>{e.preventDefault();const m=LG.list[LG.i]
  const a=document.createElement('a');a.href=lgVia==='wa'?'https://wa.me/'+WA+'?text='+encodeURIComponent(txt):'mailto:info@velo-center.de?subject='+encodeURIComponent(w+': '+m.marke+' '+m.modell)+'&body='+mB(txt);if(lgVia==='wa'){a.target='_blank';a.rel='noopener'}document.body.append(a);a.click();a.remove();
  E.style.color='#059669';E.textContent=lgVia==='wa'?'WhatsApp wird geöffnet. Bitte dort auf Senden tippen.':'Dein E-Mail-Programm wird geöffnet. Bitte dort auf Senden klicken.'});
 (()=>{let sx=0;const st=$('#lgmStage');st.addEventListener('pointerdown',e=>sx=e.clientX);st.addEventListener('pointerup',e=>{const d=e.clientX-sx;if(Math.abs(d)>50)lgShow(LG.i+(d<0?1:-1),d<0?1:-1)})})();
-document.addEventListener('click',e=>{const a=e.target.closest('[data-brand]');if(a){LG.f.mk=a.dataset.brand;LG.f.rf='';LG.f.q='';LG.f.deal=false}},true);
+document.addEventListener('click',e=>{const a=e.target.closest('[data-brand]');if(a){LG.f.mk=a.dataset.brand;LG.f.rf='';LG.f.gr='';LG.f.q='';LG.f.deal=false}},true);
 lgLoad();
 /* ===== Velocenter Admin (versteckt) =====
    Öffnen: #admin an die Adresse hängen oder 5× schnell auf „© … Velocenter Hessert“ tippen.
@@ -5311,7 +5326,7 @@ function admHash(){if(location.hash==='#admin')admOpen()}addEventListener('hashc
   if(!mini&&y<top-40)set(true);else if(mini&&y>top+40)set(false)};
  addEventListener('scroll',()=>{if(!tk)tk=requestAnimationFrame(chk)},{passive:true});addEventListener('resize',()=>{if(mini){set(false);chk()}});
  fb.addEventListener('click',()=>{const o=!bar.classList.contains('open');bar.classList.toggle('open',o);fb.setAttribute('aria-expanded',String(o));fit()});
- const cnt=()=>{const n=(LG.f.rf?1:0)+(LG.f.nur?1:0)+(LG.f.sort&&LG.f.sort!=='neu'?1:0),b=$('#lgFn');b.hidden=!n;b.textContent=n};
+ const cnt=()=>{const n=(LG.f.rf?1:0)+(LG.f.gr?1:0)+(LG.f.nur?1:0)+(LG.f.sort&&LG.f.sort!=='neu'?1:0),b=$('#lgFn');b.hidden=!n;b.textContent=n};
  ['click','change'].forEach(t=>bar.addEventListener(t,()=>setTimeout(cnt,0)));})();
 /* Endlos-Animationen (Hintergrund, Glanz, Schweben) 25 % ruhiger – einmalige Effekte bleiben unverändert */
 (function calm(){try{document.getAnimations().forEach(a=>{const t=a.effect&&a.effect.getTiming&&a.effect.getTiming();if(t&&t.iterations===Infinity&&!a._calm){a.playbackRate=.75;a._calm=1}})}catch(e){}if((calm.n=(calm.n||0)+1)<7)setTimeout(calm,2500)})();
@@ -5345,7 +5360,7 @@ function admHash(){if(location.hash==='#admin')admOpen()}addEventListener('hashc
 document.documentElement.lang='de';
 const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{if(v==null)localStorage.removeItem(k);else localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5s-7.6-4.6-9.4-9.4C1.2 7.4 3.6 4 7.1 4c2 0 3.6 1.1 4.9 2.8C13.3 5.1 14.9 4 16.9 4c3.5 0 5.9 3.4 4.5 7.1-1.8 4.8-9.4 9.4-9.4 9.4z"/></svg>';
-function waOpen(txt){const a=document.createElement('a');a.href='https://wa.me/'+WA+'?text='+encodeURIComponent(txt);a.target='_blank';a.rel='noopener';document.body.append(a);a.click();a.remove()}
+function waOpen(txt){const a=document.createElement('a');a.dataset.noan='1';/* nicht als WhatsApp-Klick zählen: Formular/Probefahrt zählen selbst (Tiry 01.12.2026) */a.href='https://wa.me/'+WA+'?text='+encodeURIComponent(txt);a.target='_blank';a.rel='noopener';document.body.append(a);a.click();a.remove()}
 /* Detailfenster auch mit fremder Liste (Finder, Merkliste) öffnen – danach gilt wieder die Lagerliste */
 function lgOpenList(list,i){if(!list.length)return;LG.list=list;LG.ext=1;lgShow(i,1)}
 const lgClose0=lgClose;lgClose=function(){lgClose0();if(LG.ext){LG.ext=0;if(LG.ok)LG.list=lgFilter()}};
@@ -5832,7 +5847,7 @@ if(AN.on){let r='direkt';try{const u=document.referrer?new URL(document.referrer
  if(r){AN.src=r;AN.dv=innerWidth<=760?'handy':innerWidth<=1100?'tablet':'pc';anHit('bs');anHit('r_'+r);anHit('dv_'+AN.dv);anHit('h_'+p2(Math.floor(berlin().m/60)))}}
 {const s0=show;show=function(v,a,f){s0(v,a,f);anHit('pv');anHit('s_'+v)}}
 {const l0=lgShow;lgShow=function(k,d){l0(k,d);try{const m=LG.list[LG.i];if(m)anHit('b_'+rk(m))}catch(_){}}}
-document.addEventListener('click',e=>{if(!AN.on)return;const t=e.target.closest&&e.target.closest('a,button');if(!t||t.closest('#adm'))return;const h=t.getAttribute('href')||'';let k='';
+document.addEventListener('click',e=>{if(!AN.on)return;const t=e.target.closest&&e.target.closest('a,button');if(!t||t.closest('#adm')||t.dataset.noan)return;const h=t.getAttribute('href')||'';let k='';
  if(h.startsWith('tel:'))k='tel';else if(h.includes('wa.me/'+WA))k='wa';else if(h.startsWith('mailto:'))k='mail';else if(/google\.[a-z.]+\/maps|maps\.app|maps\.google/.test(h))k='route';
  else if(/g\.page|search\.google.*review/.test(h))k='bewertung';else if(/instagram\.com|facebook\.com\/velo/.test(h))k='social';else if(t.matches('[data-pf]'))k='probefahrt';else if(t.matches('[data-ask]'))k='anfragerad';
  else if(t.matches('[data-merk]'))k='merk';else if(h==='#finder')k='finder';else if(h==='#dienstrad')k='rechner';else if(t.matches('[data-pre]')||h==='#termin')k='termin';
@@ -5874,19 +5889,44 @@ if(AN.on){AV.vs=document.visibilityState==='visible'?performance.now():0;
 {const s1=show;show=function(v,a,f){if(AN.on){anClock();anSt()}s1(v,a,f);if(!AN.on)return;if(AV.view)AV.clsOff=1;AV.view=v;AV.vt=0;AV.sc={};AV.pp++;AV.ig=performance.now()+1300;/* Bereichswechsel: Scroll springt kurz, erst danach messen */
  if(AV.on&&!AV.e){AV.e=1;anHit('e_'+v)}setTimeout(anScroll,1500)}}
 {const h0=anHit;anHit=function(k,n){h0(k,n);if(!AN.on||!/^c_/.test(k))return;AV.act=1;
- if(AV.on&&!AV.cv&&/^c_(wa|tel|mail|anfrage|probefahrt|anfragerad|route)$/.test(k)){AV.cv=1;h0('cr_'+AV.src);h0('cd_'+AV.dv)}}}
+ if(AV.on&&!AV.cv&&/^c_(wa|tel|mail|anfrage|probefahrt|anfragerad|route|kontaktform)$/.test(k)){AV.cv=1;h0('cr_'+AV.src);h0('cd_'+AV.dv)}}}
+/* ---------- Analyse 3 (Tiry 01.12.2026: „richtig ausführlich“): Termin-Formular, Kontakt wann/wo, Kampagnen-Erfolg, verweisende Seiten, Direktlinks, Technik.
+   Weiter nur Tagessummen – keine Cookies, keine Kennung, keine IP, keine Inhalte aus Formularen (nur die angetippten Auswahl-Knöpfe). */
+const anCl=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,24);
+AV.u='';try{AV.u=anCl(new URLSearchParams(location.search).get('utm_source'))}catch(_){}
+if(AN.on&&AV.on){
+ try{const c=navigator.connection;anHit('net_'+(c&&c.effectiveType?anCl(c.effectiveType):'unbek'))}catch(_){}
+ try{const m=navigator.deviceMemory;anHit('mem_'+(!m?'unbek':m<=2?'2':m<=4?'4':'8'))}catch(_){}
+ try{const c=navigator.hardwareConcurrency;anHit('cpu_'+(!c?'unbek':c<=2?'2':c<=4?'4':c<=8?'8':'16'))}catch(_){}
+ try{anHit('th_'+(matchMedia('(prefers-color-scheme: dark)').matches?'dunkel':'hell'))}catch(_){}
+ try{const u=document.referrer?new URL(document.referrer):null;if(u&&u.host!==location.host)anHit('rf_'+u.hostname.toLowerCase().replace(/^www\./,'').replace(/[^a-z0-9.-]/g,'').replace(/[.-]/g,'_').slice(0,40))}catch(_){}
+ if(/^#termin=/.test(location.hash))anHit('dl_termin');else if(/^#rad=/.test(location.hash))anHit('dl_rad');else if(location.hash.length>1)anHit('dl_bereich');
+ if(AV.u)anHit('ud_'+AV.dv)}
+/* Kontakt: Uhrzeit, Bereich, Zeit bis zum ersten Kontakt, Kampagne */
+{const h1=anHit;anHit=function(k,n){const was=AV.cv;h1(k,n);if(!AN.on||!/^c_(wa|tel|mail|anfrage|probefahrt|anfragerad|route|kontaktform)$/.test(k))return;
+ h1('ch_'+p2(Math.floor(berlin().m/60)));if(AV.view)h1('ck_'+AV.view);
+ if(AV.on&&!was&&AV.cv){anClock();const t=AV.sec;h1('tk_'+(t<30?'0':t<60?'1':t<180?'2':t<600?'3':'4'));if(AV.u)h1('cu_'+AV.u)}}}
+/* Lesezeit je Kampagne */
+{const t0=anTick;anTick=function(){const b=AV.sent;t0();if(AV.u&&AV.sent>b)anAdd('tu_'+AV.u,AV.sent-b)}}
+/* Termin-Formular: begonnen → abgeschickt, mit Anliegen, Radart, Marke, Zeitwunsch (nur die Knöpfe, keine Texte) */
+{let fs=0,ks=0;document.addEventListener('focusin',e=>{if(!AN.on||!e.target.closest)return;if(!fs&&e.target.closest('#tf')){fs=1;anHit('fs_termin')}if(!ks&&e.target.closest('#kf')){ks=1;anHit('fs_kontakt')}});
+ document.addEventListener('click',e=>{if(!AN.on||fs||!e.target.closest||!e.target.closest('#tf button:not([type=submit])'))return;fs=1;anHit('fs_termin')},true);
+ const tf=$('#tf');if(tf)tf.addEventListener('submit',()=>setTimeout(()=>{if(!AN.on||$('#tErr').textContent)return;
+  const a=anCl(val('tArt'))||'ohne',r=anCl(val('tRad'))||'ohne';let m='';try{m=tMarke()}catch(_){}const ml=['gudereit','ktm','qio','stevens','vanraam','velodeville','victoria','isy','kalkhoff','cube'];m=anCl(m);
+  anHit('fa_'+a);anHit('fr_'+r);anHit('fm_'+(!m?'ohne':ml.includes(m)?m:'andere'));anHit('fz_'+(anCl(val('tZeit'))||'egal'));{const n=tAnz();if(n)anHit('fn_'+(n==='1'?'1':n==='2'?'2':'3'))}},0));
+ const kf=$('#kf');if(kf)kf.addEventListener('submit',()=>setTimeout(()=>{if(AN.on&&$('#kErr').style.color)anHit('c_kontaktform')},0))}
 /* ---------- Analyse: auswerten ---------- */
 async function anLoad(n){const c=AN.c[n];if(c&&Date.now()-c.t<60000)return c.d;if(!ADM.db)return null;const from=dPlus(heuteK(),-(2*n-1));let docs=null;
  try{const q=ADM.db.collection('stats');let s;try{s=await q.where(firebase.firestore.FieldPath.documentId(),'>=',from).get()}catch(_){s=await q.get()}docs=s.docs}catch(_){docs=null}
  if(!docs)return null;const D={};docs.forEach(x=>{if(x.id>=from)D[x.id]=x.data()});const d=Object.keys(D).length?D:null;AN.c[n]={t:Date.now(),d};return d}
 const ANS={start:'Startseite',lager:'Lager / Räder',service:'Werkstatt & Service',marken:'Marken',isy:'i:SY Experte',treffen:'i:SY-Treffen',dreirad:'E-Dreiräder',kontakt:'Kontakt',impressum:'Impressum',datenschutz:'Datenschutz',warum:'Infos'};
-const ANC={wa:'WhatsApp geöffnet',tel:'Anruf angetippt',mail:'E-Mail angetippt',anfrage:'Termin-Formular abgeschickt',termin:'„Termin anfragen“ angetippt',probefahrt:'Probefahrt per WhatsApp',anfragerad:'Rad angefragt',route:'Route / Karte',finder:'E-Bike-Finder geöffnet',finderok:'Finder bis zum Ergebnis',merk:'Rad gemerkt',share:'Rad geteilt',rechner:'Dienstrad-Rechner',bewertung:'Google-Bewertung',social:'Instagram / Facebook'};
+const ANC={wa:'WhatsApp geöffnet',tel:'Anruf angetippt',mail:'E-Mail angetippt',anfrage:'Termin-Formular abgeschickt',kontaktform:'Kontakt-Formular abgeschickt',termin:'„Termin anfragen“ angetippt',probefahrt:'Probefahrt per WhatsApp',anfragerad:'Rad angefragt',route:'Route / Karte',finder:'E-Bike-Finder geöffnet',finderok:'Finder bis zum Ergebnis',merk:'Rad gemerkt',share:'Rad geteilt',rechner:'Dienstrad-Rechner',bewertung:'Google-Bewertung',social:'Instagram / Facebook'};
 const ANR={direkt:'Direkt / Lesezeichen',google:'Google',bing:'Bing',suche:'Andere Suchmaschine',facebook:'Facebook',instagram:'Instagram',altseite:'Alte Homepage',andere:'Andere Webseiten'};
 const ANSH={wa:'WhatsApp',mail:'E-Mail',sms:'SMS',fb:'Facebook',tg:'Telegram',x:'X',link:'Link kopiert',mehr:'Weitere Apps'};
 const MN=['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
 const anTr=(a,c)=>{if(!c)return a?' <em class="antd up" title="vorher 0">neu</em>':'';const p=Math.round((a-c)/c*100);return ' <em class="antd '+(p>0?'up':p<0?'dn':'')+'" title="vorher '+c+'">'+(p>0?'▲':p<0?'▼':'±')+'</em>'};
-function anCsv(){const L=AN.last;if(!L){admToast('Noch keine Zahlen zum Speichern.');return}const F=['bs','pv','t_n','t_s','eng','d0','d1','d2','d3','d4','d5','pp1','pp2','pp3','pp6','sc_25','sc_50','sc_75','sc_100','lcp_g','lcp_m','lcp_s','cls_g','cls_m','cls_s','err','c_wa','c_tel','c_mail','c_anfrage','c_probefahrt','c_anfragerad','c_route','c_finder','c_merk','c_share','dv_handy','dv_tablet','dv_pc'];
- const H=['Tag','Besuche','Seitenaufrufe','Besuche gemessen','Aktive Sekunden','Interessierte Besuche','unter 10 s','10-30 s','30-60 s','1-3 min','3-10 min','über 10 min','1 Bereich','2 Bereiche','3-5 Bereiche','6+ Bereiche','Scroll 25 %','Scroll 50 %','Scroll 75 %','Scroll 100 %','Ladezeit gut','Ladezeit mittel','Ladezeit schlecht','CLS gut','CLS mittel','CLS schlecht','Skript-Fehler','WhatsApp','Anrufe','E-Mail','Termin-Formular','Probefahrt','Rad angefragt','Route','E-Bike-Finder','Gemerkt','Geteilt','Handy','Tablet','PC'];
+function anCsv(){const L=AN.last;if(!L){admToast('Noch keine Zahlen zum Speichern.');return}const F=['bs','pv','t_n','t_s','eng','d0','d1','d2','d3','d4','d5','pp1','pp2','pp3','pp6','sc_25','sc_50','sc_75','sc_100','lcp_g','lcp_m','lcp_s','cls_g','cls_m','cls_s','err','c_wa','c_tel','c_mail','c_anfrage','c_probefahrt','c_anfragerad','c_route','c_finder','c_merk','c_share','dv_handy','dv_tablet','dv_pc','fs_termin','c_kontaktform','fs_kontakt','dl_termin','dl_rad'];
+ const H=['Tag','Besuche','Seitenaufrufe','Besuche gemessen','Aktive Sekunden','Interessierte Besuche','unter 10 s','10-30 s','30-60 s','1-3 min','3-10 min','über 10 min','1 Bereich','2 Bereiche','3-5 Bereiche','6+ Bereiche','Scroll 25 %','Scroll 50 %','Scroll 75 %','Scroll 100 %','Ladezeit gut','Ladezeit mittel','Ladezeit schlecht','CLS gut','CLS mittel','CLS schlecht','Skript-Fehler','WhatsApp','Anrufe','E-Mail','Termin-Formular','Probefahrt','Rad angefragt','Route','E-Bike-Finder','Gemerkt','Geteilt','Handy','Tablet','PC','Termin-Formular begonnen','Kontakt-Formular abgeschickt','Kontakt-Formular begonnen','Termin-Direktlink','Rad-Direktlink'];
  const csv='\ufeff'+[H.join(';')].concat(L.cur.map(k=>[k.slice(8,10)+'.'+k.slice(5,7)+'.'+k.slice(0,4)].concat(F.map(f=>(L.D[k]||{})[f]||0)).join(';'))).join('\r\n');
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='homepage-besucher-'+heuteK()+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
 /* ---------- Analyse 2: Auswertung (Tiry 30.11.2026) ---------- */
@@ -5909,19 +5949,24 @@ function anHeat(cur,D){const G=[1,2,3,4,5,6,0].map(()=>new Array(24).fill(0));le
   '<p class="admnote" style="margin-top:8px">Je dunkler, desto mehr Besuche (Wochentag × Uhrzeit, 6–24 Uhr). Tipp: Social-Media-Beiträge kurz vor den dunklen Feldern posten.</p>'}
 /* alle neuen Zahlen eines Zeitraums */
 function anX(cur,prv,D,sum,agg){const T=ks=>ks.filter(k=>(D[k]||{}).t_n),cT=T(cur),pT=T(prv);
+ /* Korrektur (Tiry 01.12.2026): An Tagen, an denen die Zeitmessung erst später startete (30.11. ab 16:25), werden Nenner wie Besuche je Herkunft/Gerät/Bereich
+    auf den gemessenen Teil umgerechnet (Anteil t_n/bs) – sonst wären Zeiten und Quoten zu klein. Volle Tage: Faktor 1. */
+ const fac=k=>{const x=D[k]||{};return x.bs&&x.t_n<x.bs*.9?x.t_n/x.bs:1};
+ const aggF=(ks,pre)=>{const o={};ks.forEach(k=>{const x=D[k]||{},f=fac(k);for(const q in x)if(q.startsWith(pre)&&typeof x[q]==='number')o[q.slice(pre.length)]=(o[q.slice(pre.length)]||0)+x[q]*f});return o};
+ const sumF=(ks,f)=>ks.reduce((s,k)=>s+((D[k]||{})[f]||0)*fac(k),0);
  const avg=ks=>{const n=sum(ks,'t_n');return n?sum(ks,'t_s')/n:null},a1=avg(cT),a0=avg(pT);
  const rate=(ks,f)=>{const n=sum(ks,'t_n');return n?sum(ks,f)/n:null},e1=rate(cT,'eng'),e0=rate(pT,'eng');
  const bk=agg(cT,'d'),bn=['d0','d1','d2','d3','d4','d5'].map(k=>[k,bk[k.slice(1)]||0]);const bt=bn.reduce((s,x)=>s+x[1],0);let med=null;if(bt){let c=0;for(const [k,v] of bn){c+=v;if(c>=bt/2){med=k;break}}}
- return {cT,pT,a1,a0,e1,e0,bn,bt,med,tot:sum(cT,'t_s'),pv:sum(cT,'pv'),bs:sum(cT,'bs'),n:sum(cT,'t_n')}}
-function anMore(cur,prv,D,sum,agg,bars,X){const {cT,pT,bn,bt}=X,pc=(a,b)=>b?Math.round(a/b*100)+' %':'–';
- const sO=agg(cT,'s_'),stO=agg(cT,'st_'),secT=Object.keys(stO).map(k=>[ANS[k]||k,sO[k]?stO[k]/sO[k]:null,(sO[k]||0)+' Aufrufe']);
- const rO=agg(cT,'r_'),tsO=agg(cT,'ts_'),crO=agg(cT,'cr_'),dvO=agg(cT,'dv_'),tdO=agg(cT,'td_'),cdO=agg(cT,'cd_');
- const srcT=Object.keys(rO).map(k=>[ANR[k]||k,rO[k]?(tsO[k]||0)/rO[k]:null,rO[k]+' Besuche']);
- const srcC=Object.keys(rO).filter(k=>rO[k]>=3).map(k=>[ANR[k]||k,(crO[k]||0)/rO[k]*100,(crO[k]||0)+' von '+rO[k]]);
- const dvT=['handy','tablet','pc'].filter(k=>dvO[k]).map(k=>[{handy:'Handy',tablet:'Tablet',pc:'PC / Laptop'}[k],(tdO[k]||0)/dvO[k],dvO[k]+' Besuche']);
+ return {aggF,sumF,cT,pT,a1,a0,e1,e0,bn,bt,med,tot:sum(cT,'t_s'),pv:sum(cT,'pv'),bs:sum(cT,'bs'),n:sum(cT,'t_n')}}
+function anMore(cur,prv,D,sum,agg,bars,X){const {cT,pT,bn,bt,aggF,sumF}=X,pc=(a,b)=>b?Math.round(a/b*100)+' %':'–';
+ const sO=aggF(cT,'s_'),stO=agg(cT,'st_'),secT=Object.keys(stO).map(k=>[ANS[k]||k,sO[k]?stO[k]/sO[k]:null,Math.round(sO[k]||0)+' Aufrufe']);
+ const rO=aggF(cT,'r_'),tsO=agg(cT,'ts_'),crO=agg(cT,'cr_'),dvO=aggF(cT,'dv_'),tdO=agg(cT,'td_'),cdO=agg(cT,'cd_');
+ const srcT=Object.keys(rO).map(k=>[ANR[k]||k,rO[k]?(tsO[k]||0)/rO[k]:null,Math.round(rO[k])+' Besuche']);
+ const srcC=Object.keys(rO).filter(k=>rO[k]>=3).map(k=>[ANR[k]||k,(crO[k]||0)/rO[k]*100,(crO[k]||0)+' von '+Math.round(rO[k])]);
+ const dvT=['handy','tablet','pc'].filter(k=>dvO[k]).map(k=>[{handy:'Handy',tablet:'Tablet',pc:'PC / Laptop'}[k],(tdO[k]||0)/dvO[k],Math.round(dvO[k])+' Besuche']);
  const dvC=['handy','tablet','pc'].filter(k=>dvO[k]).map(k=>[{handy:'Handy',tablet:'Tablet',pc:'PC / Laptop'}[k],(cdO[k]||0)/dvO[k]*100,(cdO[k]||0)+' Kontakte']);
- const pv=sum(cT,'pv'),scr=[25,50,75,100].map(q=>[q===100?'bis ganz unten':'mind. '+q+' % der Seite',pv?sum(cT,'sc_'+q)/pv*100:null]);
- const sbO=agg(cT,'sb_'),sbT=Object.keys(sO).filter(k=>sO[k]>=3).map(k=>[ANS[k]||k,(sbO[k]||0)/sO[k]*100,(sbO[k]||0)+' von '+sO[k]]);
+ const pv=sumF(cT,'pv'),scr=[25,50,75,100].map(q=>[q===100?'bis ganz unten':'mind. '+q+' % der Seite',pv?sum(cT,'sc_'+q)/pv*100:null]);
+ const sbO=agg(cT,'sb_'),sbT=Object.keys(sO).filter(k=>sO[k]>=3).map(k=>[ANS[k]||k,(sbO[k]||0)/sO[k]*100,(sbO[k]||0)+' von '+Math.round(sO[k])]);
  const ppO=agg(cT,'pp'),ppT=['1','2','3','6'].map(k=>[ANPP['pp'+k],ppO[k]||0]),ppt=ppT.reduce((s,x)=>s+x[1],0);
  const xO=agg(cT,'x_'),eO=agg(cT,'e_'),xR=Object.keys(xO).filter(k=>sO[k]>=3).map(k=>[ANS[k]||k,Math.min(100,(xO[k]||0)/sO[k]*100),(xO[k]||0)+' Ausstiege']);
  const vit=(p)=>{const g=sum(cT,p+'_g'),m=sum(cT,p+'_m'),s=sum(cT,p+'_s'),t=g+m+s;return {g,m,s,t}},L=vit('lcp'),C=vit('cls'),er=sum(cT,'err');
@@ -5929,7 +5974,9 @@ function anMore(cur,prv,D,sum,agg,bars,X){const {cT,pT,bn,bt}=X,pc=(a,b)=>b?Math
  const vbar=(o,lab)=>o.t?'<div class="anvt"><b>'+lab+vu(o)+'</b><div class="anvb"><i class="g" style="--w:'+(o.g/o.t*100)+'%" title="gut: '+o.g+'"></i><i class="m" style="--w:'+(o.m/o.t*100)+'%" title="mittel: '+o.m+'"></i><i class="s" style="--w:'+(o.s/o.t*100)+'%" title="langsam: '+o.s+'"></i></div><small>'+Math.round(o.g/o.t*100)+' % gut · '+Math.round(o.m/o.t*100)+' % mittel · '+Math.round(o.s/o.t*100)+' % schlecht</small></div>':'';
  const noD='<p class="admnote">Noch keine Daten – die Messung läuft seit dem 30.11.2026.</p>';
  const h4=(t,s)=>'<h4>'+t+'</h4>'+(s?'<p class="admnote ansub">'+s+'</p>':'');
- return '<section class="acard" style="margin-top:16px">'+h4('Wie lange bleiben die Besucher?','nur sichtbare Zeit, wie „aktive Zeit“ bei Google')+
+ /* Grundlage offen zeigen (Tiry 01.12.2026): Zeit, Scrolltiefe, Ladezeit & Co. werden erst seit 30.11.2026 16:25 Uhr gemessen – vorher nur Besuche/Klicks */
+ const nT=sum(cT,'t_n'),nB=sum(cur,'bs'),basis=nB&&nT<nB*.9?'<div class="acard anbasis" style="margin-top:16px;border-left:4px solid #FB923C"><p class="admnote" style="margin:0"><b>Grundlage der folgenden Karten: '+nT.toLocaleString('de-DE')+' von '+nB.toLocaleString('de-DE')+' Besuchen.</b> Verweildauer, Scrolltiefe, Ein-/Ausstieg, Ladezeit, Technik und Kampagnen messen wir erst seit <b>30.11.2026, 16:25 Uhr</b>. Besuche davor (z. B. der Newsletter-Ansturm am Vormittag) zählen oben bei Besuchen und Klicks, haben aber keine Zeitmessung. Quoten und Durchschnitte rechnen wir für den 30.11. auf den gemessenen Teil um, damit sie nicht zu klein ausfallen.</p></div>':'';
+ return basis+'<section class="acard" style="margin-top:16px">'+h4('Wie lange bleiben die Besucher?','nur sichtbare Zeit, wie „aktive Zeit“ bei Google · '+bt.toLocaleString('de-DE')+' Besuche mit Zeitmessung')+
    (bt?anRb(bn.map(([k,v])=>[ANT[k],v,pc(v,bt)]),v=>v.toLocaleString('de-DE'),'#FF5A6E','#C8102E'):noD)+'</section>'+
   '<div class="agrid2" style="margin-top:16px">'+
   '<section class="acard">'+h4('Ø Zeit je Bereich','je Aufruf')+anRb(secT,anDur,'#F5B83D','#B87333',1)+'</section>'+
@@ -5949,10 +5996,66 @@ function anMore(cur,prv,D,sum,agg,bars,X){const {cT,pT,bn,bt}=X,pc=(a,b)=>b?Math
   '<section class="acard">'+h4('Ladezeit & Stabilität','echte Besucher · Google-Maßstab: bestanden, wenn mind. 75 % der Besuche „gut“ sind')+(L.t||C.t?anVerdikt(L,C)+vbar(L,'Ladezeit (LCP: gut ≤ 2,5 s, schlecht > 4 s)')+vbar(C,'Ruhiges Bild beim Laden (CLS: gut ≤ 0,1)'):noD)+
    '<div id="anTempo" class="antw"></div><p class="admnote" style="margin-top:10px">'+(er?'<b style="color:#B00D29">'+er+' Skript-Fehler</b> bei Besuchern im Zeitraum – Claude im Admin kann das prüfen.':'Keine Skript-Fehler bei Besuchern im Zeitraum.')+'</p></section>'+
   '</div>'+
-  '<section class="acard" style="margin-top:16px">'+h4('Kampagnen & QR-Codes','z. B. Flyer, Aufkleber, Newsletter, Anzeige')+bars(agg(cT,'u_'),k=>k,10,'#FB923C','#C8102E',agg(pT,'u_'))+
+  anMore3(cur,cT,D,sum,agg,bars,X)+
+  '<section class="acard" style="margin-top:16px">'+h4('Kampagnen & QR-Codes','z. B. Flyer, Aufkleber, Newsletter, Anzeige – Besuche, Kontakte und Lesezeit je Kampagne')+anKamp(cur,agg,pT)+
    '<div class="anutm"><label>Name der Kampagne<input id="anUtmN" maxlength="24" placeholder="z. B. flyerwinter" autocomplete="off"></label><label>Ziel<select id="anUtmZ">'+[['','Startseite'],['service/','Service'],['lager/','Auf Lager'],['hersteller/','Marken'],['isy-experte/','i:SY Experte'],['e-dreiraeder/','E-Dreiräder'],['kontakt/','Kontakt']].map(([v,l])=>'<option value="'+v+'">'+l+'</option>').join('')+'</select></label><button type="button" class="apill" data-anutm>Link kopieren</button><code id="anUtmL">Erst einen Namen eingeben</code></div>'+
    '<p class="admnote">Diesen Link auf Flyer, QR-Code oder in den Newsletter setzen – dann steht hier, wie viele Besucher darüber kamen.</p></section>'+
   '<section class="acard" style="margin-top:16px"><h4>Was wir bewusst nicht messen</h4><p class="admnote">Wiederkehrende Besucher, Wohnort/Stadt, einzelne Besuchsverläufe und „gerade online“ bräuchten Cookies, eine Kennung oder die IP-Adresse. Das lassen wir weg – dafür braucht die Homepage keinen Cookie-Hinweis. Zeiten vor dem 30.11.2026 haben nur die alten Zahlen (Besuche, Bereiche, Klicks, Herkunft, Gerät, Uhrzeit).</p></section>'}
+/* ---------- Analyse 3: Auswertung (Tiry 01.12.2026) ---------- */
+const ANFA={inspektion:'Inspektion',reparatur:'Reparatur',probefahrt:'Probefahrt',verfgbarkeit:'Verfügbarkeit',ohne:'nicht gewählt'};
+const ANFR={ebike:'E-Bike',edreirad:'E-Dreirad',fahrrad:'Fahrrad',zubehr:'Zubehör',ohne:'nicht gewählt'};
+const ANFM={gudereit:'Gudereit',ktm:'KTM',qio:'QiO',stevens:'Stevens',vanraam:'Van Raam',velodeville:'Velo de Ville',victoria:'Victoria',isy:'i:SY',kalkhoff:'Kalkhoff',cube:'Cube',andere:'andere Marke',ohne:'keine Angabe'};
+const ANFZ={vormittag:'Vormittag',nachmittag:'Nachmittag',egal:'egal'};
+const ANTK={0:'unter 30 Sekunden',1:'30 – 60 Sekunden',2:'1 – 3 Minuten',3:'3 – 10 Minuten',4:'über 10 Minuten'};
+const ANNET={'4g':'4G / WLAN schnell','3g':'3G (langsam)','2g':'2G (sehr langsam)',slow2g:'sehr langsames Netz',unbek:'unbekannt (iPhone, Firefox)'};
+const ANMEM={2:'bis 2 GB (schwach)',4:'4 GB',8:'8 GB und mehr',unbek:'unbekannt (iPhone, Firefox)'};
+const ANCPU={2:'1–2 Kerne (schwach)',4:'3–4 Kerne',8:'5–8 Kerne',16:'mehr als 8 Kerne',unbek:'unbekannt'};
+const ANDL={termin:'Termin-Link (#termin=…)',rad:'Rad-Link (#rad=…)',bereich:'Bereichs-Link (z. B. #service)'};
+function anKamp(cur,agg,pT){const u=agg(cur,'u_'),c=agg(cur,'cu_'),t=agg(cur,'tu_'),u0=agg(pT||[],'u_'),K=Object.keys(u).filter(k=>u[k]>0).sort((a,b)=>u[b]-u[a]).slice(0,15);
+ if(!K.length)return '<p class="admnote">Noch keine Kampagnen-Besuche im Zeitraum. Unten einen Link erstellen und im Newsletter, auf Flyern oder QR-Codes verwenden.</p>';
+ return '<div class="antb"><div class="antr anth"><span>Kampagne</span><span>Besuche</span><span>Kontakte</span><span>Ø Zeit</span></div>'+K.map(k=>'<div class="antr"><span><b>'+esc(k)+'</b>'+(u0[k]!=null?anTr(u[k],u0[k]||0):'')+'</span><span>'+u[k]+'</span><span>'+(c[k]||0)+' <small>('+Math.round((c[k]||0)/u[k]*100)+' %)</small></span><span>'+anDur((t[k]||0)/u[k])+'</span></div>').join('')+'</div>'+
+  '<p class="admnote" style="margin-top:8px">Kontakte = Besuche mit Anruf, WhatsApp, Mail, Anfrage oder Route (ab 01.12.2026 gezählt). Ø Zeit = aktive Lesezeit je Besuch.</p>'}
+function anMore3(cur,cT,D,sum,agg,bars,X){
+ const noD3='<p class="admnote">Wird seit 01.12.2026 gemessen – erste Zahlen kommen mit den nächsten Besuchen.</p>',has=o=>Object.values(o).some(v=>v>0);
+ const B3=(o,lab,lim,c1,c2)=>has(o)?bars(o,lab,lim,c1,c2):noD3,tot=o=>Object.values(o).reduce((s,v)=>s+v,0),pc=(a,b)=>b?Math.round(a/b*100)+' %':'–';
+ /* Termin-Formular */
+ const fs=sum(cur,'fs_termin'),fa=sum(cur,'c_anfrage'),ks=sum(cur,'fs_kontakt'),ka=sum(cur,'c_kontaktform');
+ const form=fs||ka?'<div class="anfun"><div><b>'+fs+'</b><small>Termin-Formular begonnen</small></div><div><b>'+fa+'</b><small>abgeschickt</small></div><div><b>'+pc(Math.min(fa,fs),fs)+'</b><small>Abschluss-Quote</small></div><div><b>'+Math.max(0,fs-fa)+'</b><small>abgebrochen</small></div></div>'+
+  (ks?'<p class="admnote" style="margin-top:8px">Kontakt-Formular: '+ks+'× begonnen, '+ka+'× abgeschickt ('+pc(Math.min(ka,ks),ks)+').</p>':''):noD3;
+ /* Öffnungszeiten (aus den Stunden-Zählern + eingestellten Zeiten inkl. Feiertage/Ausnahmen; Stunde zählt als offen, wenn mind. 30 Min. geöffnet) */
+ let op=0,cl=0,cop=0,ccl=0;cur.forEach(k=>{const x=D[k];if(!x)return;const [y,mo,d]=k.split('-').map(Number),S=slotsAt(y,mo,d,new Date(k+'T12:00:00Z').getUTCDay())||[];
+  for(let h=0;h<24;h++){const ov=S.reduce((s,[a,e])=>s+Math.max(0,Math.min(e,h*60+60)-Math.max(a,h*60)),0)>=30,v=x['h_'+p2(h)]||0,c=x['ch_'+p2(h)]||0;if(ov){op+=v;cop+=c}else{cl+=v;ccl+=c}}});
+ const oz=op+cl?'<div class="anfun"><div><b>'+pc(op,op+cl)+'</b><small>Besuche, während der Laden offen ist</small></div><div><b>'+pc(cl,op+cl)+'</b><small>Besuche, wenn der Laden zu ist</small></div>'+(cop+ccl?'<div><b>'+pc(ccl,cop+ccl)+'</b><small>der Kontakte außerhalb der Öffnungszeiten</small></div>':'')+'</div><p class="admnote" style="margin-top:8px">'+(cl>op?'Die meisten Besucher kommen, wenn der Laden <b>geschlossen</b> ist – WhatsApp und Termin-Formular sind dann der einzige Weg zu uns.':'Die meisten Besucher kommen während der Öffnungszeiten – Anrufe werden dann direkt angenommen.')+' (berechnet mit den eingestellten Öffnungszeiten, Feiertagen und Ausnahmen)</p>':'<p class="admnote">Noch keine Daten.</p>';
+ /* Werktag gegen Wochenende */
+ let wk=[0,0],we=[0,0];cur.forEach(k=>{const x=D[k];if(!x)return;const w=new Date(k+'T12:00:00Z').getUTCDay();(w===0||w===6?we:wk)[0]+=x.bs||0;(w===0||w===6?we:wk)[1]++});
+ const wkH=wk[1]||we[1]?'<div class="anfun"><div><b>'+(wk[1]?(wk[0]/wk[1]).toLocaleString('de-DE',{maximumFractionDigits:1}):'–')+'</b><small>Ø Besuche je Werktag</small></div><div><b>'+(we[1]?(we[0]/we[1]).toLocaleString('de-DE',{maximumFractionDigits:1}):'–')+'</b><small>Ø Besuche je Wochenend-Tag</small></div></div>':'';
+ /* Marken-Interesse aus den angesehenen Rädern */
+ const bO=agg(cur,'b_'),mk={};Object.keys(bO).forEach(k=>{const m=(LG.M||[]).find(x=>rk(x).replace(/[^a-z0-9_]/g,'_')===k);const n=m?m.marke:'nicht mehr im Bestand';mk[n]=(mk[n]||0)+bO[k]});
+ /* Kontakt: wann, wo, wie schnell */
+ const ch=agg(cur,'ch_'),chE=Object.keys(ch).sort().map(h=>[(+h)+'–'+(+h+1)+' Uhr',ch[h],ch[h]+' Kontakte']);
+ const ck=agg(cur,'ck_'),tk=agg(cur,'tk_'),tkT=tot(tk);
+ /* Technik */
+ const net=agg(cT,'net_'),mem=agg(cT,'mem_'),cpu=agg(cT,'cpu_'),th=agg(cT,'th_'),rf=agg(cur,'rf_'),dl=agg(cur,'dl_'),ud=agg(cur,'ud_');
+ const weak=(mem['2']||0)+(cpu['2']||0)?'<p class="admnote" style="margin-top:8px">'+(mem['2']||0)+' Besuche mit schwachem Speicher – die Homepage drosselt Effekte dort automatisch.</p>':'';
+ return '<h3 class="anh3" style="margin:28px 0 4px;font-size:18px">Noch genauer hingeschaut</h3><p class="admnote" style="margin:0 0 4px">Formular, Kontakt-Zeitpunkt, Öffnungszeiten, Marken, Technik und Verweis-Seiten. Alles ohne Cookies, nur Tagessummen.</p>'+
+  '<section class="acard" style="margin-top:16px">'+'<h4>Termin-Formular: begonnen → abgeschickt</h4>'+form+'</section>'+
+  '<div class="agrid2" style="margin-top:16px">'+
+  '<section class="acard"><h4>Anliegen im Termin-Formular</h4>'+B3(agg(cur,'fa_'),k=>ANFA[k]||k,8,'#FF5A6E','#C8102E')+'</section>'+
+  '<section class="acard"><h4>Welche Marke bringen die Kunden?</h4>'+B3(agg(cur,'fm_'),k=>ANFM[k]||k,12,'#F5B83D','#B87333')+'</section>'+
+  '<section class="acard"><h4>Wie viele Räder pro Werkstatt-Anfrage?</h4>'+B3(agg(cur,'fn_'),k=>({1:'1 Rad',2:'2 Räder',3:'3 oder mehr'})[k]||k,3,'#FB923C','#C8102E')+'</section>'+
+  '<section class="acard"><h4>Rad-Art im Formular</h4>'+B3(agg(cur,'fr_'),k=>ANFR[k]||k,6,'#22D3EE','#2563EB')+'<h4 style="margin-top:14px">Wunsch-Tageszeit</h4>'+B3(agg(cur,'fz_'),k=>ANFZ[k]||k,4,'#A78BFA','#7C3AED')+'</section>'+
+  '<section class="acard"><h4>Interesse je Marke</h4><p class="admnote ansub">aus den geöffneten Rädern im Lager</p>'+(has(mk)?bars(mk,k=>k,12,'#B87333','#C8102E'):'<p class="admnote">Noch keine Daten.</p>')+'</section>'+
+  '</div>'+
+  '<section class="acard" style="margin-top:16px"><h4>Öffnungszeiten und Besuche</h4>'+oz+wkH+'</section>'+
+  '<div class="agrid2" style="margin-top:16px">'+
+  '<section class="acard"><h4>Wann melden sich Kunden?</h4><p class="admnote ansub">Kontakt-Klicks nach Uhrzeit</p>'+(chE.length?anRb(chE,v=>v.toLocaleString('de-DE'),'#34D399','#0D9488',0):noD3)+'</section>'+
+  '<section class="acard"><h4>Wo melden sich Kunden?</h4><p class="admnote ansub">Bereich, in dem der Kontakt angetippt wurde</p>'+B3(ck,k=>ANS[k]||k,10,'#34D399','#0D9488')+
+   '<h4 style="margin-top:14px">Wie schnell?</h4><p class="admnote ansub">Zeit bis zum ersten Kontakt im Besuch</p>'+(tkT?anRb(['0','1','2','3','4'].map(k=>[ANTK[k],tk[k]||0,pc(tk[k]||0,tkT)]),v=>v.toLocaleString('de-DE'),'#22D3EE','#0D9488',0):noD3)+'</section>'+
+  '<section class="acard"><h4>Von welchen Webseiten?</h4><p class="admnote ansub">verweisende Adressen (nur die Domain)</p>'+B3(rf,k=>k.replace(/_/g,'.'),12,'#60A5FA','#2563EB')+'</section>'+
+  '<section class="acard"><h4>Direktlinks aus Newsletter & Co.</h4>'+B3(dl,k=>ANDL[k]||k,4,'#FB923C','#C8102E')+'<h4 style="margin-top:14px">Kampagnen-Besuche nach Gerät</h4>'+B3(ud,k=>({handy:'Handy',tablet:'Tablet',pc:'PC / Laptop'})[k]||k,3,'#F472B6','#7C3AED')+'</section>'+
+  '<section class="acard"><h4>Internet der Besucher</h4>'+B3(net,k=>ANNET[k]||k,5,'#22D3EE','#2563EB')+'<h4 style="margin-top:14px">Hell- oder Dunkel-Modus</h4>'+B3(th,k=>k==='dunkel'?'Dunkel-Modus':'Hell-Modus',2,'#475569','#0F172A')+'</section>'+
+  '<section class="acard"><h4>Wie stark sind die Geräte?</h4><p class="admnote ansub">Arbeitsspeicher</p>'+B3(mem,k=>ANMEM[k]||k,4,'#A78BFA','#7C3AED')+'<h4 style="margin-top:14px">Prozessor</h4>'+B3(cpu,k=>ANCPU[k]||k,5,'#F5B83D','#EA580C')+weak+'</section>'+
+  '</div>'}
 function anUtmUpd(){const n=$('#anUtmN'),z=$('#anUtmZ'),l=$('#anUtmL');if(!n||!l)return '';const c=n.value.toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,24);const u=c?'https://www.velo-center.de/'+(z?z.value:'')+'?utm_source='+c:'';l.textContent=u||'Erst einen Namen eingeben';return u}
 document.addEventListener('input',e=>{if(e.target&&(e.target.id==='anUtmN'))anUtmUpd()});
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='anUtmZ')anUtmUpd()});
@@ -5983,7 +6086,7 @@ async function admAnalyse(b){const n=AN.n;b.innerHTML='<div class="anbar">'+[1,7
  const bikeLab=k=>{const m=(LG.M||[]).find(x=>rk(x).replace(/[^a-z0-9_]/g,'_')===k);return m?m.marke+' '+m.modell:k.replace(/_/g,' ')};
  const dv=agg(cur,'dv_'),hr=agg(cur,'h_'),hmx=Math.max(1,...Object.values(hr));
  const wd=[0,0,0,0,0,0,0];cur.forEach(k=>{wd[new Date(k+'T12:00:00Z').getUTCDay()]+=((D[k]||{}).bs||0)});
- const anf=ks=>sum(ks,'c_anfrage')+sum(ks,'c_probefahrt')+sum(ks,'c_anfragerad'),bsA=cur.map(k=>(D[k]||{}).bs||0);
+ const anf=ks=>sum(ks,'c_anfrage')+sum(ks,'c_probefahrt')+sum(ks,'c_anfragerad')+sum(ks,'c_kontaktform'),bsA=cur.map(k=>(D[k]||{}).bs||0);
  let best=null;bsA.forEach((v,i)=>{if(v&&(!best||v>=bsA[best[0]]))best=[i,cur[i]]});
  const mon={};cur.forEach(k=>{const m=k.slice(0,7);mon[m]=(mon[m]||0)+((D[k]||{}).bs||0)});
  const top=o=>{const e=Object.entries(o).filter(x=>x[1]>0).sort((a,c)=>c[1]-a[1])[0];return e||null},tot=o=>Object.values(o).reduce((s,v)=>s+v,0);
@@ -5995,11 +6098,11 @@ async function admAnalyse(b){const n=AN.n;b.innerHTML='<div class="anbar">'+[1,7
  if(tot(dv))I.push(['#C8102E','<b>'+Math.round((dv.handy||0)/tot(dv)*100)+' %</b> der Besucher sind mit dem Handy unterwegs.']);
  if(sT)I.push(['#F5B83D','Beliebtester Bereich nach der Startseite: <b>'+esc(ANS[sT[0]]||sT[0])+'</b>.']);
  if(bT)I.push(['#B87333','Meistangesehenes Rad: <b>'+esc(bikeLab(bT[0]))+'</b> ('+bT[1]+'×).']);
- if(bs)I.push(['#0D9488','Jeder <b>'+(k1+anf(cur)?Math.max(1,Math.round(bs/(k1+anf(cur)))):'–')+'.</b> Besuch führt zu einem Kontakt oder einer Anfrage.']);
+ if(bs&&k1+anf(cur))I.push(['#0D9488','Auf <b>'+Math.max(1,Math.round(bs/(k1+anf(cur))))+' Besuche</b> kommt ein Kontakt-Klick oder eine Anfrage.']);
  if(X.a1!=null)I.push(['#2563EB','Besucher bleiben im Schnitt <b>'+anDur(X.a1)+'</b>'+(X.a0!=null?' (vorher '+anDur(X.a0)+')':'')+'.']);
  if(X.e1!=null)I.push(['#0D9488','<b>'+Math.round(X.e1*100)+' %</b> der Besuche sind echtes Interesse (über 10 Sekunden, mehrere Bereiche oder ein Klick).']);
  {const st=agg(X.cT,'st_'),sv=agg(X.cT,'s_'),e=Object.keys(st).filter(k=>sv[k]>=3).map(k=>[k,st[k]/sv[k]]).sort((a,c)=>c[1]-a[1])[0];if(e)I.push(['#F5B83D','Am längsten gelesen wird <b>'+esc(ANS[e[0]]||e[0])+'</b> (Ø '+anDur(e[1])+').'])}
- {const r=agg(X.cT,'r_'),c=agg(X.cT,'cr_'),e=Object.keys(r).filter(k=>r[k]>=5).map(k=>[k,(c[k]||0)/r[k]]).sort((a,b)=>b[1]-a[1])[0];if(e&&e[1]>0)I.push(['#34D399','Beste Kunden-Quelle: <b>'+esc(ANR[e[0]]||e[0])+'</b> – '+Math.round(e[1]*100)+' % dieser Besuche melden sich.'])}
+ {const r=X.aggF(X.cT,'r_'),c=agg(X.cT,'cr_'),e=Object.keys(r).filter(k=>r[k]>=5).map(k=>[k,(c[k]||0)/r[k]]).sort((a,b)=>b[1]-a[1])[0];if(e&&e[1]>0)I.push(['#34D399','Beste Kunden-Quelle: <b>'+esc(ANR[e[0]]||e[0])+'</b> – '+Math.round(e[1]*100)+' % dieser Besuche melden sich.'])}
  {const g=sum(X.cT,'lcp_g'),t=g+sum(X.cT,'lcp_m')+sum(X.cT,'lcp_s');if(t>=5)I.push([g/t>=.75?'#34D399':'#FB923C','Ladezeit: <b>'+Math.round(g/t*100)+' %</b> der Besuche laden schnell (Google-Wert „gut“).'])}
  const ins=I.length?'<ul class="anins">'+I.map(([c,t])=>'<li style="--c:'+c+'"><i></i><span>'+t+'</span></li>').join('')+'</ul>':'<p class="admnote">Noch zu wenige Daten.</p>';
  AN.last={cur,D,n};
