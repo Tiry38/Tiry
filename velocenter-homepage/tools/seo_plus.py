@@ -12,6 +12,8 @@ import json, os, re, html
 
 BASIS = 'https://www.velo-center.de/'
 INDEXNOW_KEY = '6ea55a949eb25b0b0f28a6068a5d060b'  # öffentlich gewollt (liegt als Datei auf der Seite)
+GEO = ('<meta name="geo.region" content="DE-RP">\n<meta name="geo.placename" content="Wörth am Rhein">\n'
+       '<meta name="geo.position" content="49.05512;8.26684">\n<meta name="ICBM" content="49.05512, 8.26684">\n')
 PFAD = {'start': '', 'service': 'service/', 'marken': 'hersteller/', 'lager': 'lager/', 'isy': 'isy-experte/',
         'treffen': 'isy-treffen/', 'dreirad': 'e-dreiraeder/', 'kontakt': 'kontakt/'}
 ORTE = ['Wörth am Rhein', 'Maximiliansau', 'Schaidt', 'Büchelberg', 'Jockgrim', 'Hagenbach', 'Kandel', 'Rheinzabern',
@@ -83,15 +85,67 @@ def _lager(s, ziel):
             k = (r['marke'], r['modell'])
             p = v.get('angebot') or v.get('preis')
             e = M.setdefault(k, {'marke': r['marke'], 'modell': r['modell'], 'typ': v.get('typ') or r.get('typ') or '', 'preis': None,
-                                 'uvp': None, 'gr': set(), 'rahmen': set(), 'bild': '', 'motor': v.get('motor', ''), 'akku': v.get('akku', '')})
+                                 'uvp': None, 'gr': set(), 'rahmen': set(), 'bild': '', 'motor': v.get('motor', ''), 'akku': v.get('akku', ''),
+                                 'sku': '', 'farben': set(), 'var': []})
+            if p:
+                e['var'].append({'id': str(v.get('id') or ''), 'farbe': v.get('farbe', ''), 'jahr': v.get('jahr', ''), 'gr': r.get('gr', ''),
+                                 'rahmen': re.sub(r'\bDiamant\b', 'Herren', r.get('rahmen', '')), 'preis': v.get('preis'), 'angebot': v.get('angebot'),
+                                 'typ': v.get('typ') or r.get('typ') or '', 'motor': v.get('motor', ''), 'akku': v.get('akku', ''),
+                                 'schaltung': v.get('schaltung', ''), 'bild': v.get('bild', '') if v.get('bild') and os.path.isfile(os.path.join(ziel, v['bild'])) else ''})
+            if v.get('farbe'): e['farben'].add(v['farbe'])
             if p and (e['preis'] is None or p < e['preis']):
-                e['preis'], e['uvp'] = p, (v.get('preis') if v.get('angebot') else None)
+                e['preis'], e['uvp'], e['sku'] = p, (v.get('preis') if v.get('angebot') else None), str(v.get('id') or '')
             if r.get('gr'): e['gr'].add(r['gr'])
             if r.get('rahmen'): e['rahmen'].add(re.sub(r'\bDiamant\b', 'Herren', r['rahmen']))
             b = v.get('bild') or ''
             if b and not e['bild'] and os.path.isfile(os.path.join(ziel, b)):
                 e['bild'] = b
     return sorted(M.values(), key=lambda e: (e['marke'].lower(), e['modell'].lower()))
+
+
+def _beschr(e):
+    t = [f"{e['marke']} {e['modell']}"]
+    if e['typ']: t.append(e['typ'])
+    if e['rahmen']: t.append('Rahmen ' + ' / '.join(sorted(e['rahmen'])))
+    if e['gr']: t.append('Größe ' + ', '.join(sorted(e['gr'])))
+    if e['motor']: t.append(e['motor'])
+    if e['akku']: t.append('Akku ' + e['akku'])
+    return ' · '.join(t) + ' – neu, sofort verfügbar bei Velocenter Hessert in Wörth am Rhein (Südpfalz, bei Karlsruhe). Probefahrt, Beratung, Leasing und 0 % Finanzierung.'
+
+
+def _feed(ziel, L, st):
+    """Produkt-Datei für Google Merchant Center (kostenlose Einträge in Shopping/Maps „in der Nähe verfügbar“).
+    Reine Datendatei, auf der Seite nicht verlinkt und nicht sichtbar. Eine Zeile je Rad (Veloport-Nr. = id)."""
+    x = lambda t: html.escape(str(t), quote=False)
+    it = []
+    for e in L:
+        for v in e['var']:
+            if not v['id'] or not v['preis']:
+                continue
+            bild = v['bild'] or e['bild']
+            if not bild:
+                continue
+            titel = ' '.join(t for t in (e['marke'], e['modell'], v['typ'] if v['typ'] and v['typ'] not in e['modell'] else '', v['rahmen'], v['gr'], v['farbe']) if t)
+            besch = ' · '.join(t for t in (f"{e['marke']} {e['modell']}", v['typ'], v['rahmen'] and 'Rahmen ' + v['rahmen'], v['gr'] and 'Größe ' + v['gr'],
+                                         v['farbe'] and 'Farbe ' + v['farbe'], v['motor'], v['akku'] and 'Akku ' + v['akku'], v['schaltung'],
+                                         v['jahr'] and 'Modelljahr ' + v['jahr']) if t)
+            besch += ' – neu, sofort verfügbar im Laden von Velocenter Hessert, Hartmannstraße 25, 76744 Wörth am Rhein. Probefahrt, Beratung, Dienstrad-Leasing und 0 % Finanzierung.'
+            z = [f'<g:id>{x(v["id"])}</g:id>', f'<g:title>{x(titel[:150])}</g:title>', f'<g:description>{x(besch)}</g:description>',
+                 f'<g:link>{BASIS}lager/</g:link>', f'<g:image_link>{x(BASIS + bild)}</g:image_link>',
+                 '<g:availability>in_stock</g:availability>', '<g:condition>new</g:condition>', f'<g:brand>{x(e["marke"])}</g:brand>',
+                 f'<g:price>{v["preis"]:.2f} EUR</g:price>', '<g:identifier_exists>no</g:identifier_exists>',
+                 '<g:google_product_category>Sporting Goods &gt; Outdoor Recreation &gt; Cycling &gt; Bicycles</g:google_product_category>',
+                 f'<g:product_type>{x("Fahrräder > " + (v["typ"] or "Fahrrad") + " > " + e["marke"])}</g:product_type>',
+                 f'<g:item_group_id>{x(e["marke"] + " " + e["modell"])}</g:item_group_id>']
+            if v['angebot'] and v['angebot'] < v['preis']: z.append(f'<g:sale_price>{v["angebot"]:.2f} EUR</g:sale_price>')
+            if v['farbe']: z.append(f'<g:color>{x(v["farbe"][:100])}</g:color>')
+            if v['gr']: z.append(f'<g:size>{x(v["gr"])}</g:size>')
+            it.append('<item>' + ''.join(z) + '</item>')
+    open(os.path.join(ziel, 'produkte.xml'), 'w', encoding='utf-8').write(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<rss version="2.0" xmlns:g="http://base.google.com/ns/1.0"><channel>'
+        f'<title>Velocenter Hessert – E-Bikes im Laden</title><link>{BASIS}</link><description>Lagerbestand Velocenter Hessert, Stand {x(st)}</description>\n'
+        + '\n'.join(it) + '\n</channel></rss>\n')
+    return len(it)
 
 
 def _eur(p):
@@ -145,15 +199,27 @@ def dateien(ziel, s):
 ## E-Bikes und Fahrräder aktuell im Laden (Stand {st}, Preise inkl. MwSt., Zwischenverkauf vorbehalten)
 """ + '\n'.join(zeilen) + '\n'
     open(os.path.join(ziel, 'llms-full.txt'), 'w', encoding='utf-8').write(voll)
+    print('Merchant-Center-Datei produkte.xml:', _feed(ziel, L, st), 'Räder')
     # Produktliste ins HTML von /lager/ (Google kann die Räder so direkt lesen)
     lp = os.path.join(ziel, 'lager', 'index.html')
     if os.path.isfile(lp):
         items = []
         for i, e in enumerate([e for e in L if e['preis']], 1):
+            ps = [x['angebot'] or x['preis'] for x in e['var']] or [e['preis']]
+            if min(ps) != max(ps):
+                of = {'@type': 'AggregateOffer', 'lowPrice': min(ps), 'highPrice': max(ps), 'offerCount': len(ps), 'priceCurrency': 'EUR'}
+            else:
+                of = {'@type': 'Offer', 'price': e['preis'], 'priceCurrency': 'EUR'}
+            of.update({'availability': 'https://schema.org/InStock', 'itemCondition': 'https://schema.org/NewCondition', 'url': BASIS + 'lager/',
+                       'seller': {'@id': BASIS + '#store'}, 'availableAtOrFrom': {'@id': BASIS + '#store'}})
             pr = {'@type': 'Product', 'name': f"{e['marke']} {e['modell']}", 'brand': {'@type': 'Brand', 'name': e['marke']},
-                  'category': e['typ'] or 'Fahrrad',
-                  'offers': {'@type': 'Offer', 'price': e['preis'], 'priceCurrency': 'EUR', 'availability': 'https://schema.org/InStock',
-                             'itemCondition': 'https://schema.org/NewCondition', 'url': BASIS + 'lager/', 'seller': {'@id': BASIS + '#store'}}}
+                  'category': e['typ'] or 'Fahrrad', 'description': _beschr(e), 'offers': of}
+            if e['sku']: pr['sku'] = e['sku']
+            if e['farben']: pr['color'] = ', '.join(sorted(e['farben']))
+            eig = [(n, e[k]) for n, k in (('Motor', 'motor'), ('Akku', 'akku')) if e[k]]
+            if e['rahmen']: eig.append(('Rahmenform', ' / '.join(sorted(e['rahmen']))))
+            if e['gr']: eig.append(('Rahmengröße', ', '.join(sorted(e['gr']))))
+            if eig: pr['additionalProperty'] = [{'@type': 'PropertyValue', 'name': n, 'value': w} for n, w in eig]
             if e['bild']: pr['image'] = BASIS + e['bild']
             items.append({'@type': 'ListItem', 'position': i, 'item': pr})
         ld = {'@context': 'https://schema.org', '@type': 'ItemList', 'name': 'E-Bikes sofort verfügbar in Wörth am Rhein', 'numberOfItems': len(items), 'itemListElement': items}
@@ -174,7 +240,7 @@ def dateien(ziel, s):
         k = re.search(r'<link rel="canonical"[^>]*>\n?', h)
         if not k:
             continue
-        tag = '<link rel="alternate" type="text/markdown" href="/llms.txt" title="Velocenter Hessert für KI-Assistenten">\n'
+        tag = GEO + '<link rel="alternate" type="text/markdown" href="/llms.txt" title="Velocenter Hessert für KI-Assistenten">\n'
         if pf:
             bc = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
                 {'@type': 'ListItem', 'position': 1, 'name': 'Velocenter Hessert', 'item': BASIS},
