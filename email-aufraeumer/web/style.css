@@ -116,10 +116,12 @@ body.blitz .spur::after { animation: blitz 1.2s cubic-bezier(.2, 1.3, .35, 1); }
 .mehr { height: 64px; display: grid; place-items: center; color: var(--text-3); font-size: 14px; }
 
 /* ---------- Dock unten ---------- */
-.dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(3, 1fr) 96px; gap: 4px; align-items: stretch;
+.dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) 88px; gap: 2px; align-items: stretch;
   padding: 8px 10px calc(8px + var(--unten)); background: var(--grund); border-top: 1px solid var(--linie); }
 .dock button { min-height: 56px; border: 0; border-radius: 14px; background: transparent; display: grid; place-items: center; gap: 2px; padding: 6px 0 4px; font-size: 12px; font-weight: 700; color: var(--text-2); position: relative; }
 .dock button:active { background: var(--flaeche); }
+.dock button[aria-current='page'] { color: var(--text); }
+.dock button[aria-current='page']::after { content: ''; position: absolute; top: -9px; left: 30%; right: 30%; height: 3px; border-radius: 0 0 3px 3px; background: var(--spektrum, var(--akzent)); }
 .dock .schreiben { background: var(--akzent); color: var(--tinte); font-size: 13px; }
 .dock .schreiben:active { background: oklch(0.8 0.16 92); }
 .dock .zahl { position: absolute; top: 4px; left: calc(50% + 8px); min-width: 20px; height: 20px; padding: 0 5px; border-radius: 7px; background: var(--c-muell); color: var(--tinte); font-size: 12px; line-height: 20px; }

@@ -18,6 +18,7 @@ const DEMO = new URLSearchParams(location.search).has('demo');
 const app = $('#app');
 
 const I = {
+  post: '<path d="M3 6h18v12H3zM3 7l9 6 9-6"/>',
   ordner: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   suche: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
   stift: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>',
@@ -222,13 +223,19 @@ function listeGeruest() {
     <div class="mehr" id="mehr"></div>
   </section>
   <nav class="dock" aria-label="Hauptmenü">
+    <button id="d-post" aria-current="page">${ik('post')}Postfach</button>
     <button id="d-ordner">${ik('ordner')}Ordner</button>
-    <button id="d-aufr">${ik('sortieren')}Aufräumer</button>
+    <button id="d-aufr">${ik('sortieren')}Aufräumen</button>
     <button id="d-suche">${ik('suche')}Suchen</button>
     <button class="schreiben" id="d-schreiben">${ik('stift')}Schreiben</button>
   </nav>`;
   balkenSetzen(balkenStand);
   $('#d-ordner').addEventListener('click', ordnerBogen);
+  // Postfach: zurück zum Posteingang bzw. nach oben – dieselbe Leiste wie im Aufräumer
+  $('#d-post').addEventListener('click', () => {
+    if (ordner === 'INBOX' && !suche) { scrollTo({ top: 0, behavior: RUHIG.matches ? 'auto' : 'smooth' }); return; }
+    ordner = 'INBOX'; suche = ''; $('#suchform').hidden = true; titelSetzen(); scrollTo(0, 0); void laden(true);
+  });
   $('#d-aufr').addEventListener('click', () => void zumAufraeumer());
   const sucheAuf = () => { $('#suchform').hidden = false; $<HTMLInputElement>('#suchfeld').focus(); };
   $('#d-suche').addEventListener('click', sucheAuf); $('#suchen').addEventListener('click', sucheAuf);
@@ -990,6 +997,12 @@ async function start() {
   await ordnerLaden();
   await laden(true);
   balkenStoss(0.8);
+  // Aus der Leiste im Aufräumer: Ordner, Suchen oder Schreiben direkt öffnen
+  const wunsch = location.hash.slice(1);
+  if (wunsch) {
+    history.replaceState(null, '', location.pathname + location.search);
+    if (wunsch === 'ordner') ordnerBogen(); else if (wunsch === 'suche') $('#d-suche').click(); else if (wunsch === 'schreiben') schreiben({});
+  }
   setInterval(abgleich, DEMO ? 4000 : 8000);
   // Live vom PC: alle 2 s den Stand lesen – laufende Arbeiten sofort zeigen, bei jeder PC-Aktion die Liste gleich nachziehen
   if (!DEMO) { setInterval(() => void liveVomPc(), 2000); void liveVomPc(); }
