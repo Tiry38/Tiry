@@ -4924,16 +4924,22 @@ function lgApply(){const d=admMerge(admBase());LG.M=lgNorm(d);LG.ok=true;
  const q=$('#qkLager');if(q)q.textContent='Jetzt auf Lager ansehen';
  if(!QL.p.length)qlFill();
  lgChips()}
-function lgChips(){const mk=[...new Set(LG.M.map(lgMkName))].sort((a,b)=>a.localeCompare(b,'de'));
+function lgChips(){const F=LG.f,pr=F.rf||F.gr,mk=[...new Set(LG.M.filter(m=>!pr||lgMkName(m)===F.mk||lgOk(m,Object.assign({},F,{mk:'',q:''}))).map(lgMkName))].sort((a,b)=>a.localeCompare(b,'de'));
  $('#lgMk').innerHTML=(LG.f.deal?'<button type="button" class="dealx" data-dealx title="Sonderangebote-Filter ausschalten">% Nur Angebote <span aria-hidden="true">✕</span></button>':'')+'<button type="button" data-mk="" class="'+(LG.f.mk?'':'on')+'">Alle Marken</button>'+mk.map(n=>{const b=BR.find(x=>x.n===n);return '<button type="button" data-mk="'+esc(n)+'" title="'+esc(n)+'" class="'+(LG.f.mk===n?'on':'')+((b||LG_LOGO[n])?' lgo':'')+'">'+((b||LG_LOGO[n])?'<img src="'+(b?b.logo:LG_LOGO[n])+'" alt="'+esc(n)+'">':'<span>'+esc(n)+'</span>')+'</button>'}).join('');
  const rf=[...new Set(LG.M.flatMap(m=>m.rfs||[]))];
  $('#lgRf').innerHTML=rf.length>1?'<button type="button" data-rf="" class="'+(LG.f.rf?'':'on')+'">Alle Rahmen</button>'+rf.map(x=>'<button type="button" data-rf="'+esc(x)+'" class="'+(LG.f.rf===x?'on':'')+'">'+esc(x)+'</button>').join(''):'';
- const gr=[...new Set(LG.M.flatMap(m=>m.v.filter(x=>x.status!=='bestellt').map(x=>lgGrK(x.gr)).filter(Boolean)))].sort((a,b)=>(/"/.test(a)-/"/.test(b))||lgGrN(a)-lgGrN(b)||a.localeCompare(b));
+ const gr=[...new Set(LG.M.flatMap(m=>m.v.filter(x=>x.status!=='bestellt'&&(!F.rf||x.rahmen===F.rf)).map(x=>lgGrK(x.gr)).filter(Boolean)))].sort((a,b)=>(/"/.test(a)-/"/.test(b))||lgGrN(a)-lgGrN(b)||a.localeCompare(b));
  if(LG.f.gr&&!gr.includes(LG.f.gr))LG.f.gr='';
  $('#lgGr').innerHTML=gr.length>1?'<button type="button" data-gr="" class="'+(LG.f.gr?'':'on')+'">Alle Größen</button>'+gr.map(x=>'<button type="button" data-gr="'+esc(x)+'" class="'+(LG.f.gr===x?'on':'')+'">'+esc(x)+'</button>').join(''):'';
  const d=$('#lgDeals');d.classList.toggle('on',LG.f.deal);d.setAttribute('aria-pressed',String(LG.f.deal));$('#lgDealsT').textContent=LG.f.deal?'Alle Räder zeigen':'Sonderangebote';$('#lgDealsK').textContent=LG.f.deal?'Sonderangebote aktiv':'Nur solange vorrätig';}
-function lgFilter(){const f=LG.f,q=f.q.toLowerCase().trim().split(/\s+/).filter(Boolean);
- let L=LG.M.filter(m=>(!f.mk||lgMkName(m)===f.mk)&&(!f.rf||(m.rfs||[]).includes(f.rf))&&(!f.gr||m.v.some(x=>x.status!=='bestellt'&&lgGrK(x.gr)===f.gr&&(!f.rf||x.rahmen===f.rf)))&&(!f.nur||m.lager)&&(!f.deal||m.deal)&&q.every(w=>[m.marke,m.modell,m.rahmen,m.jahr,...m.grs,...m.fs].join(' ').toLowerCase().includes(w)));
+/* Ein Modell passt zu den Filtern f? (Tiry 01.12.2026: Rahmenform und Größe gehen vor Marke) */
+function lgOk(m,f){const q=String(f.q||'').toLowerCase().trim().split(/\s+/).filter(Boolean);
+ return (!f.mk||lgMkName(m)===f.mk)&&(!f.rf||(m.rfs||[]).includes(f.rf))&&(!f.gr||m.v.some(x=>x.status!=='bestellt'&&lgGrK(x.gr)===f.gr&&(!f.rf||x.rahmen===f.rf)))&&(!f.nur||m.lager)&&(!f.deal||m.deal)&&q.every(w=>[m.marke,m.modell,m.rahmen,m.jahr,...m.grs,...m.fs].join(' ').toLowerCase().includes(w))}
+const lgAny=f=>LG.M.some(m=>lgOk(m,f));
+/* Kunde wählt Rahmenform/Größe: passt die andere Angabe nicht dazu, fällt sie weg; passt die Marke nicht, fällt die Marke weg */
+function lgPrim(k){const f=LG.f,o=k==='rf'?'gr':'rf';if(f[o]&&!lgAny(Object.assign({},f,{mk:'',q:''})))f[o]='';if(f.mk&&!lgAny(f))f.mk=''}
+function lgFilter(){const f=LG.f;
+ let L=LG.M.filter(m=>lgOk(m,f));
  if(f.sort==='pa')L.sort((a,b)=>(a.minP||9e9)-(b.minP||9e9));else if(f.sort==='pd')L.sort((a,b)=>(b.minP||0)-(a.minP||0));else if(f.sort==='mk')L.sort((a,b)=>(a.marke+a.modell).localeCompare(b.marke+b.modell,'de'));
  else L.sort((a,b)=>(!b.lager-!a.lager)*-1||(b.deal-a.deal)||a._i-b._i);
  return L}
@@ -4980,8 +4986,8 @@ function lgClose(){if(location.hash.startsWith('#rad='))history.replaceState(nul
 $('#lgGrid').addEventListener('click',e=>{if(e.target.closest('#lgReset')){LG.f={q:'',mk:'',rf:'',gr:'',nur:false,deal:false,sort:LG.f.sort};$('#lgQ').value='';$('#lgNur').checked=false;lgChips();lgRender();return}const c=e.target.closest('.lgc');if(c)lgShow(+c.dataset.k,1)});
 $('#lgGrid').addEventListener('keydown',e=>{const c=e.target.closest('.lgc');if(c&&(e.key==='Enter'||e.key===' ')){e.preventDefault();lgShow(+c.dataset.k,1)}});
 $('#lgMk').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-dealx')){LG.f.deal=false;lgChips();lgRender();return}LG.f.mk=b.dataset.mk;lgChips();lgRender()});
-$('#lgRf').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;LG.f.rf=b.dataset.rf;lgChips();lgRender()});
-$('#lgGr').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;LG.f.gr=b.dataset.gr;lgChips();lgRender();const o=$('#lgGr .on');o&&o.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'})});
+$('#lgRf').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;LG.f.rf=b.dataset.rf;lgPrim('rf');lgChips();lgRender()});
+$('#lgGr').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;LG.f.gr=b.dataset.gr;lgPrim('gr');lgChips();lgRender();const o=$('#lgGr .on');o&&o.scrollIntoView({block:'nearest',inline:'center',behavior:'smooth'})});
 $('#lgDeals').addEventListener('click',()=>{LG.f.deal=!LG.f.deal;lgChips();lgRender();$('#lgBar').scrollIntoView({behavior:'smooth',block:'start'})});
 $('#lgQ').addEventListener('input',e=>{LG.f.q=e.target.value;lgRender()});
 $('#lgNur').addEventListener('change',e=>{LG.f.nur=e.target.checked;lgRender()});
