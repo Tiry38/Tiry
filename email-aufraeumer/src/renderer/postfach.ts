@@ -41,7 +41,13 @@ function ruhigAbgleichen(ul: HTMLElement, teile: Array<{ k: string; html: string
   });
   const kinder = ul.children;
   if (neu.length === kinder.length && neu.every((e, i) => kinder[i] === e)) return;
-  ul.replaceChildren(...neu);
+  // Nur ändern, was sich geändert hat (kein Austausch der ganzen Liste) – sonst springt die Liste nach dem Löschen nach oben
+  const scroller = [ul.closest<HTMLElement>('.pf-liste'), ul.closest<HTMLElement>('main'), document.scrollingElement as HTMLElement | null].find((e) => e && e.scrollTop > 0) ?? null;
+  const oben = scroller?.scrollTop ?? 0;
+  const bleibt = new Set(neu);
+  for (const c of Array.from(kinder)) if (!bleibt.has(c as HTMLElement)) c.remove();
+  neu.forEach((e, i) => { if (kinder[i] !== e) ul.insertBefore(e, kinder[i] ?? null); });
+  if (scroller && scroller.scrollTop !== oben) scroller.scrollTop = oben;
 }
 
 export class PostfachUI {
@@ -75,6 +81,7 @@ export class PostfachUI {
           <aside class="pf-ordner" aria-label="Ordner">
             <button class="knopf voll gross pf-neu" data-pf="neu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Neue Mail</button>
             <label class="pf-osuche"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg><span class="unsichtbar">Ordner suchen</span><input type="search" id="pf-osuche" placeholder="Ordner suchen" autocomplete="off"></label>
+            <div class="pf-wahlchip" id="pf-wahlchip" role="status" hidden></div>
             <nav id="pf-ordnerliste"></nav>
           </aside>
           <section class="pf-liste" aria-label="Mails">
@@ -111,6 +118,11 @@ export class PostfachUI {
       this.wurzel.querySelector('[data-pf="neu"]')!.addEventListener('click', () => this.schreiben({}));
       $('#pf-alles', this.wurzel).addEventListener('click', () => void this.allesEinordnen());
       $('#pf-gelesen', this.wurzel).addEventListener('click', () => void this.alleGelesen());
+      // Esc hebt eine Ordner-Auswahl auf (nicht, wenn gerade ein Fenster oder das Schreiben offen ist)
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape' || !this.wahlModus || document.querySelector('dialog[open], .tm-schreiben') || this.wurzel.closest('[hidden]')) return;
+        this.auswahlAufheben();
+      });
       $('#pf-osuche', this.wurzel).addEventListener('input', () => this.ordnerFiltern());
       $('#pf-osuche', this.wurzel).addEventListener('keydown', (e) => {
         // Enter öffnet den ersten Treffer
@@ -157,8 +169,7 @@ export class PostfachUI {
     for (const b of this.wurzel.querySelectorAll<HTMLButtonElement>('button[data-ordner]')) {
       b.addEventListener('click', (ev) => {
         // im Auswahl-Modus: Antippen des Ordners setzt/entfernt den Haken
-        const haken = this.wahlModus ? b.parentElement?.querySelector<HTMLInputElement>('[data-owahl]') : null;
-        if (haken) { haken.checked = !haken.checked; haken.dispatchEvent(new Event('change')); return; }
+        // auch im Auswahl-Modus öffnet der Name den Ordner – nur das Kästchen setzt den Haken
         // Klick auf die Zahl: genau die ungelesenen Mails dieses Ordners zeigen
         const zahl = (ev.target as Element).closest('b');
         const feld = this.wurzel.querySelector<HTMLInputElement>('#pf-suche');
@@ -366,9 +377,23 @@ export class PostfachUI {
   }
 
   // Auswahl bleibt erhalten – auch nach einem Fehler oder dem Neustart fürs Update
-  private gewaehlt = new Set<string>((() => { try { return JSON.parse(localStorage.getItem('ordnerAuswahl') ?? '[]') as string[]; } catch { return []; } })());
+  // Auswahl gilt nur, solange man damit arbeitet – nach einem Neustart ist sie weg (alte gespeicherte Auswahl wird gelöscht)
+  private gewaehlt = new Set<string>((() => { try { localStorage.removeItem('ordnerAuswahl'); } catch { /* egal */ } return []; })());
   private wahlModus = this.gewaehlt.size > 0;
-  private auswahlMerken() { try { localStorage.setItem('ordnerAuswahl', JSON.stringify([...this.gewaehlt])); } catch { /* egal */ } }
+  private auswahlMerken() { this.wahlChip(); }
+  /** Schmale Zeile oben über den Ordnern – nur bei aktiver Auswahl: „3 ausgewählt · Abwählen“. */
+  private wahlChip() {
+    const c = this.wurzel.querySelector<HTMLElement>('#pf-wahlchip'); if (!c) return;
+    const n = this.gewaehlt.size;
+    c.hidden = !this.wahlModus;
+    c.innerHTML = `<span>${n ? `<b>${n}</b> ausgewählt` : 'Auswahl aktiv'}</span><button data-abwaehlen title="Auswahl aufheben (Esc)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>${n ? 'Abwählen' : 'Beenden'}</button>`;
+    c.querySelector('[data-abwaehlen]')!.addEventListener('click', () => this.auswahlAufheben());
+  }
+  /** Alle Haken weg und Auswahl-Modus aus – ein Klick (oder Esc). */
+  auswahlAufheben() {
+    if (!this.wahlModus && !this.gewaehlt.size) return;
+    this.gewaehlt.clear(); this.wahlModus = false; void this.ordnerLaden();
+  }
 
   /** Leiste unten in der Ordner-Spalte: „3 Ordner löschen“. */
   private wahlLeiste() {

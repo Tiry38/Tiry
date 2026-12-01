@@ -764,6 +764,15 @@ body.handy [data-nur-pc], body.handy #update { display: none !important; }
 .pf-ohaken input:checked::after { content: '✓'; color: var(--dunkel); font: 800 13px/1 var(--sans); }
 .pf-ohaken input:focus-visible { outline: 3px solid var(--c-newsletter); outline-offset: 2px; }
 .pf-oli:has(.pf-ohaken input:checked) > button[data-ordner] { background: oklch(0.68 0.2 30 / .16); }
+.pf-wahlchip { display: flex; align-items: center; justify-content: space-between; gap: 8px; white-space: nowrap; margin: 2px 0 8px; padding: 6px 6px 6px 12px;
+  border-left: 3px solid var(--champagner, #ecc98f); border-radius: var(--rund, 8px); background: rgba(236, 201, 143, .07); font-size: 13px; color: var(--text-2); }
+.pf-wahlchip[hidden] { display: none; }
+.pf-wahlchip b { color: var(--champagner, #ecc98f); font-weight: 700; }
+.pf-wahlchip button { all: unset; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border-radius: 6px; cursor: pointer;
+  font: 700 13px/1 var(--sans); color: var(--text); }
+.pf-wahlchip button:hover { background: rgba(255, 255, 255, .06); }
+.pf-wahlchip button:focus-visible { outline: 2px solid var(--akzent); outline-offset: 1px; }
+.pf-wahlchip svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .pf-wahl-leiste { position: sticky; bottom: 0; display: grid; gap: 8px; padding: 12px; margin: 8px; border-radius: 16px; background: var(--flaeche-2); box-shadow: 0 -8px 24px oklch(0 0 0 / .35); }
 .pf-wahl-leiste span { font-size: 13px; color: var(--text-2); }
 .pf-wahl-leiste .knopf { width: 100%; }
