@@ -248,6 +248,22 @@ export class Postfach {
     return n;
   }
 
+  /** Ganzen Spam-Ordner in den Papierkorb legen (Mails mit Stern bleiben). „Rückgängig“ legt alles zurück in den Spam. */
+  async spamLeeren(fortschritt: (erledigt: number, gesamt: number) => void = () => {}): Promise<number> {
+    const ids = await this.alleIds('SPAM', '-is:starred');
+    let i = 0, fertig = 0;
+    await Promise.all(Array.from({ length: Math.min(4, ids.length) }, async () => {
+      while (i < ids.length) {
+        const id = ids[i++];
+        try { await this.gmail.trash(id); } catch (e) { if (!nichtGefunden(e)) throw e; }
+        this.cache.delete(id); this.volle.delete(id);
+        fertig++; if (fertig % 10 === 0 || fertig === ids.length) fortschritt(fertig, ids.length);
+      }
+    }));
+    this.letzte = ids.map((id) => ({ id, vorher: ['SPAM'], groesse: 0 }));
+    return ids.length;
+  }
+
   /** Wie viele Mails liegen in einem Ordner (für die Rückfrage vor dem Löschen)? */
   async ordnerInhalt(id: string): Promise<{ name: string; gesamt: number; stern: number; fehlt?: boolean }> {
     if (!this.labelNamen.size) await this.ordner();

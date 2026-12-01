@@ -389,3 +389,8 @@ body::before {
 }
 .titel h1, .bogen h2, .lesen-kopf h1, .lesen-kopf h2 { color: var(--champagner); }
 .dock { background: rgba(6, 8, 11, .96); }
+
+/* Spam leeren – nur im Spam-Ordner sichtbar */
+.spam-weg { justify-self: start; margin-top: 8px; min-height: 44px; padding: 0 16px; color: var(--c-muell); }
+.spam-weg[hidden] { display: none; }
+.spam-weg svg { width: 20px; height: 20px; }

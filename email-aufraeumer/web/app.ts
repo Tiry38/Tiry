@@ -216,7 +216,8 @@ function listeGeruest() {
   document.body.dataset.ansicht = 'liste';
   app.innerHTML = `<section class="liste-ansicht">
     <header class="kopf">${marke()}<button class="ikon" id="suchen" aria-label="Suchen">${ik('suche')}</button><button class="ikon" id="konto" aria-label="Konto">${ik('abmelden')}</button></header>
-    <div class="titel"><h1 id="titel"></h1><p><span class="live" id="live"></span><span id="unter"></span></p></div>
+    <div class="titel"><h1 id="titel"></h1><p><span class="live" id="live"></span><span id="unter"></span></p>
+      <button class="knopf spam-weg" id="spam-weg" hidden>${ik('muell')}Alles löschen</button></div>
     <form class="suche" id="suchform" role="search" hidden><input id="suchfeld" type="search" enterkeyhint="search" placeholder="Absender, Betreff, Text" aria-label="Suchen"><button class="ikon" type="button" id="suche-zu" aria-label="Suche schließen">${ik('zu')}</button></form>
     <div class="live-band" id="live-band" role="status" hidden></div>
     <div class="zug" aria-hidden="true"><span class="zug-text" id="zug-text">Loslassen zum Aktualisieren</span></div>
@@ -232,6 +233,15 @@ function listeGeruest() {
   </nav>`;
   balkenSetzen(balkenStand);
   $('#d-ordner').addEventListener('click', ordnerBogen);
+  // Spam leeren: alles in den Papierkorb (30 Tage zurückholbar), mit Rückgängig
+  $('#spam-weg').addEventListener('click', async () => {
+    if (!confirm('Alle Mails im Spam in den Papierkorb legen? Dort kannst du sie noch 30 Tage zurückholen. Mails mit Stern bleiben.')) return;
+    arbeitet(true);
+    const n = await sicher(() => post.spamLeeren());
+    if (n === undefined) return;
+    toast(n ? `${n.toLocaleString('de-DE')} Spam-Mails im Papierkorb.` : 'Im Spam war nichts.', n ? async () => { arbeitet(true); await sicher(() => post.rueckgaengig()); await laden(true, true); } : undefined);
+    blitz(); void laden(true, true);
+  });
   // Postfach: zurück zum Posteingang bzw. nach oben – dieselbe Leiste wie im Aufräumer
   $('#d-post').addEventListener('click', () => {
     if (ordner === 'INBOX' && !suche) { scrollTo({ top: 0, behavior: RUHIG ? 'auto' : 'smooth' }); return; }
@@ -255,6 +265,7 @@ function titelSetzen() {
   t.textContent = suche ? `„${suche}“` : o?.name ?? 'Posteingang';
   const u = o?.id === 'INBOX' && o.ungelesen ? `${o.ungelesen.toLocaleString('de-DE')} ungelesen · live` : 'live mit Gmail';
   $('#unter').textContent = DEMO ? `${u} · Vorschau` : u;
+  const sw = document.getElementById('spam-weg'); if (sw) sw.hidden = ordner !== 'SPAM' || !!suche;
 }
 
 function zeileHtml(z: Zeile) {
