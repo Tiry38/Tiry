@@ -764,6 +764,15 @@ body.handy [data-nur-pc], body.handy #update { display: none !important; }
 .pf-ohaken input:checked::after { content: '✓'; color: var(--dunkel); font: 800 13px/1 var(--sans); }
 .pf-ohaken input:focus-visible { outline: 3px solid var(--c-newsletter); outline-offset: 2px; }
 .pf-oli:has(.pf-ohaken input:checked) > button[data-ordner] { background: oklch(0.68 0.2 30 / .16); }
+.pf-wahlchip { display: flex; align-items: center; justify-content: space-between; gap: 8px; white-space: nowrap; margin: 2px 0 8px; padding: 6px 6px 6px 12px;
+  border-left: 3px solid var(--champagner, #ecc98f); border-radius: var(--rund, 8px); background: rgba(236, 201, 143, .07); font-size: 13px; color: var(--text-2); }
+.pf-wahlchip[hidden] { display: none; }
+.pf-wahlchip b { color: var(--champagner, #ecc98f); font-weight: 700; }
+.pf-wahlchip button { all: unset; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border-radius: 6px; cursor: pointer;
+  font: 700 13px/1 var(--sans); color: var(--text); }
+.pf-wahlchip button:hover { background: rgba(255, 255, 255, .06); }
+.pf-wahlchip button:focus-visible { outline: 2px solid var(--akzent); outline-offset: 1px; }
+.pf-wahlchip svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .pf-wahl-leiste { position: sticky; bottom: 0; display: grid; gap: 8px; padding: 12px; margin: 8px; border-radius: 16px; background: var(--flaeche-2); box-shadow: 0 -8px 24px oklch(0 0 0 / .35); }
 .pf-wahl-leiste span { font-size: 13px; color: var(--text-2); }
 .pf-wahl-leiste .knopf { width: 100%; }
@@ -951,7 +960,7 @@ main::-webkit-scrollbar-thumb, textarea::-webkit-scrollbar-thumb { background: #
 .handy-dock { display: none; }
 @media (max-width: 760px) {
   body.handy { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
-  body.handy .schiene { flex-wrap: wrap; row-gap: 6px; padding-bottom: 0; background: rgba(6, 8, 11, .96); border-bottom: 1px solid var(--linie); z-index: 20; }
+  body.handy .schiene { flex-wrap: wrap; row-gap: 6px; padding-bottom: 0; background: #06080b; border-bottom: 1px solid var(--linie); z-index: 20; }
   body.handy .schiene nav { position: static; flex: 1 0 100%; order: 9; background: transparent; border: 0; padding: 0; margin: 0 -16px; width: calc(100% + 32px); }
   body.handy .nav { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; padding: 0 6px; }
   body.handy .nav li:has([data-ziel="postfach"]), body.handy .nav .nav-trenner { display: none; }
@@ -974,4 +983,20 @@ main::-webkit-scrollbar-thumb, textarea::-webkit-scrollbar-thumb { background: #
     background: linear-gradient(90deg, #5fd38a, #4fc3b8, #f6c945, #f59a3c, #ec5a3f); }
   .handy-dock .schreiben { background: #f6c945; color: #14110d; font-size: 13px; }
   body.handy .update, body.handy .meldung { bottom: calc(92px + env(safe-area-inset-bottom)); }
+}
+
+/* Ordner-Gedächtnis („Gelernt aus deinem Verschieben“): Sicherheit als feiner Spektrum-Faden unter der Zeile */
+.gelernt-erklaer { margin: -4px 0 12px; max-width: 64ch; color: var(--text-2); font-size: 15px; line-height: 1.55; }
+.regel.gelernt { position: relative; }
+.regel.gelernt[hidden] { display: none; }
+.gelernt-stand { font-size: 13px; font-weight: 700; color: var(--text-3); white-space: nowrap; }
+.gelernt-stand.sicher { color: var(--c-wichtig); }
+.gelernt-balken { position: absolute; left: 0; bottom: -1px; height: 2px; width: var(--sicher, 0%); border-radius: 2px;
+  background: linear-gradient(90deg, #5fd38a, #4fc3b8 25%, #f6c945 50%, #f59a3c 75%, #ec5a3f); background-size: 100vw 100%; opacity: .75; }
+@media (max-width: 760px) {
+  .regel.gelernt { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 14px 0; }
+  .regel.gelernt .satz { grid-column: 1 / -1; font-size: 17px; }
+  .regel.gelernt .gelernt-stand { grid-column: 1; grid-row: 2; align-self: center; }
+  .regel.gelernt .loeschen { grid-column: 2; grid-row: 2; justify-self: end; min-height: 44px; padding: 0 4px; }
+  .regel.gelernt .meta { grid-column: 1 / -1; grid-row: 3; }
 }
