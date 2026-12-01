@@ -83,6 +83,7 @@ async function dienstStarten(gmail: GmailPort) {
   const d = dienst;
   postfach = new Postfach(gmail, (id) => (db.db.prepare('SELECT kategorie FROM protokoll WHERE mail_id = ? ORDER BY id DESC LIMIT 1').get(id) as any)?.kategorie ?? null, () => d.email || 'ich');
   postfach.platz = (b) => db.platzMerken(b);
+  postfach.nachAktion = (vorher, a) => void d.lerneAusAktion(vorher, a).catch(() => {});
   // Sicherung: viele Meldungen in kurzer Zeit (z. B. Nachsortieren nach dem Start) → eine Sammelmeldung statt Flut
   let fenster0 = 0, anzahl = 0, sammel: ReturnType<typeof setTimeout> | null = null;
   const aktionWeiter = (d: unknown) => {
@@ -221,6 +222,8 @@ const API: Record<string, Fn> = {
   regeln: () => ({ regeln: db.regeln(), kandidaten: dienst?.filterKandidaten().map((r) => r.id) ?? [] }),
   regelSchalten: (id, an) => dienst!.regelSchalten(id, an),
   regelLoeschen: (id) => dienst!.regelLoeschen(id),
+  gedaechtnis: () => dienst?.gedaechtnisUebersicht() ?? [],
+  gedaechtnisVergessen: (wer, art) => dienst!.gedaechtnisVergessen(wer, art),
   regelAnlegen: async (art, feld, wert, kat) => { db.regelMerken(art, feld, wert, kat ?? null); await dienst?.filterExport(); },
   speichereEinstellungen: (teil) => {
     const neu = db.speichereEinstellungen(teil);

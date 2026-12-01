@@ -2,6 +2,7 @@
 //  - PC → Handy: Verlauf, Regeln, Absender, Kontakte, „Du entscheidest“, Einstellungen, Statistik.
 //    Das Handy übernimmt das als Grundlage und sieht damit alles, was der PC schon aufgeräumt hat.
 //  - Handy → PC: was am Handy neu passiert ist (Verlauf, gelernte Regeln, Entscheidungen) – der PC fügt es ein.
+import { beobachte, leer, type MailMerkmale, type Gedaechtnis } from './gedaechtnis';
 import type { Speicher } from './db';
 import { bytesZuBase64 } from './mime';
 
@@ -13,10 +14,12 @@ export interface PcDaten {
   v: 1; zeit: number; protokoll: Zeile[]; regeln: Zeile[]; absender: Zeile[]; kontakte: Zeile[]; pruefen: Zeile[]; verarbeitet: Zeile[];
   kv: Record<string, unknown>;
 }
-export interface HandyDaten { v: 1; zeit: number; protokoll: Zeile[]; regeln: Zeile[]; pruefen: Zeile[]; verarbeitet: Zeile[] }
+/** Am Handy Gelerntes (Verschieben in/aus Ordnern) – der PC übernimmt es in sein Ordner-Gedächtnis. */
+export interface GelerntEreignis { m: MailMerkmale; ordner: string | null; aus?: string; zeit: number }
+export interface HandyDaten { v: 1; zeit: number; protokoll: Zeile[]; regeln: Zeile[]; pruefen: Zeile[]; verarbeitet: Zeile[]; gelernt?: GelerntEreignis[] }
 
 /** Einstellungen & Zähler, die das Handy vom PC übernimmt (nicht: historyId, Entwurf-IDs, Probelauf-Zustand des Handys …). */
-const KV_VOM_PC = ['einstellungen', 'platz', 'autoFilter', 'ordnerAus', 'kontakteStand', 'kiVerbrauch'];
+const KV_VOM_PC = ['einstellungen', 'platz', 'autoFilter', 'ordnerAus', 'kontakteStand', 'kiVerbrauch', 'ordnerGedaechtnis'];
 
 const alle = (db: Speicher, sql: string, ...a: unknown[]) => db.db.prepare(sql).all(...a) as Zeile[];
 
@@ -47,7 +50,7 @@ export function pcExport(db: Speicher, jetzt = Date.now()): PcDaten {
 export function pcFingerabdruck(db: Speicher): string {
   const n = (sql: string) => JSON.stringify(db.db.prepare(sql).get());
   return [n('SELECT MAX(id) m, COUNT(*) c FROM protokoll'), n('SELECT COUNT(*) c, SUM(bestaetigt) b, SUM(aktiv) a FROM regeln'),
-    n('SELECT COUNT(*) c FROM pruefen WHERE erledigt IS NULL'), JSON.stringify(db.get('einstellungen', null)), n('SELECT COUNT(*) c FROM kontakte')].join('|');
+    n('SELECT COUNT(*) c FROM pruefen WHERE erledigt IS NULL'), JSON.stringify(db.get('einstellungen', null)), n('SELECT COUNT(*) c FROM kontakte'), String(JSON.stringify(db.get('ordnerGedaechtnis', null)).length)].join('|');
 }
 
 /** Handy übernimmt den PC-Stand. Eigene Einträge des Handys, die neuer sind als der PC-Stand, bleiben erhalten. */
@@ -83,8 +86,9 @@ export function handyExport(db: Speicher, jetzt = Date.now()): HandyDaten | null
   const pruefen = alle(db, 'SELECT * FROM pruefen WHERE erledigt IS NOT NULL AND erledigt > ?', seit);
   const regeln = alle(db, 'SELECT art, feld, wert, kategorie, aktiv, bestaetigt, erstellt FROM regeln');
   const verarbeitet = alle(db, 'SELECT * FROM verarbeitet WHERE zeit > ?', seit);
-  if (!protokoll.length && !pruefen.length && !verarbeitet.length && regeln.length === db.get<number>('regelnBeiImport', -1)) return null;
-  return { v: 1, zeit: jetzt, protokoll, regeln, pruefen, verarbeitet };
+  const gelernt = db.get<GelerntEreignis[]>('gelerntNeu', []);
+  if (!protokoll.length && !pruefen.length && !verarbeitet.length && !gelernt.length && regeln.length === db.get<number>('regelnBeiImport', -1)) return null;
+  return { v: 1, zeit: jetzt, protokoll, regeln, pruefen, verarbeitet, gelernt };
 }
 
 /** PC fügt die Handy-Änderungen ein (doppelte Einträge werden erkannt). */
@@ -108,6 +112,14 @@ export function handyImport(db: Speicher, d: HandyDaten): number {
     db.db.exec('COMMIT');
   } catch (e) { db.db.exec('ROLLBACK'); throw e; }
   db.set('handyStand', d.zeit);
+  // Am Handy Gelerntes ins Ordner-Gedächtnis des PCs (jedes Ereignis nur einmal)
+  const bis = db.get<number>('handyGelerntBis', 0);
+  const frisch = (d.gelernt ?? []).filter((x) => x.zeit > bis);
+  if (frisch.length) {
+    const g = db.get<Gedaechtnis>('ordnerGedaechtnis', leer());
+    for (const x of frisch) beobachte(g, x.m, x.ordner, x.zeit, { aus: x.aus });
+    db.set('ordnerGedaechtnis', g); db.set('handyGelerntBis', Math.max(...frisch.map((x) => x.zeit)));
+  }
   return neu;
 }
 

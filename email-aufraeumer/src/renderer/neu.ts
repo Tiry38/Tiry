@@ -2,6 +2,13 @@
 // Pflege: Bei jeder Änderung, die Tiry merkt, oben einen Eintrag mit der nächsthöheren Nummer ergänzen (einfaches Deutsch).
 
 export const NEU: Array<{ nr: number; datum: string; texte: string[] }> = [
+  { nr: 16, datum: '01.12.2026', texte: [
+    'Neu: Ordner-Gedächtnis. Legst du eine Mail in einen deiner Ordner, merke ich mir das – ähnliche Mails vom selben Absender kommen künftig von selbst dorthin. Schickt eine Firma verschiedene Arten Mails, entscheidet der Betreff. Holst du eine zurück, lerne ich um.',
+    'Was ich gelernt habe, steht unter „Deine Regeln“ → „Gelernt aus deinem Verschieben“ – mit „Vergessen“-Knopf.',
+    'Was du am Handy oder direkt in Gmail verschiebst, lerne ich auch.',
+    'PC: Beim Löschen springt die Liste nicht mehr nach oben.',
+    'PC: Ausgewählte Ordner mit einem Klick oben („Abwählen“) oder Esc wieder abwählen; ein Ordnername öffnet den Ordner immer.',
+  ] },
   { nr: 15, datum: '01.12.2026', texte: [
     'Antworten und Weiterleiten: Erst dein Text, dann Gruß und Kontakt – darunter sauber abgesetzt die ursprüngliche Mail mit „Am … schrieb …“. Keine „>“-Zeichen mehr im Text.',
     'Im Schreibfenster tippst du nur noch deinen eigenen Text; die ursprüngliche Mail steht schon so darunter, wie sie ankommt.',

@@ -16,6 +16,9 @@ import { zeitkritisch, beleg, maschinenAbsender, versandOderBestellung, VERSAND_
 import { standNachricht, standLesen, zielVon, fachVon, aktiv, STAND_BETREFF, HANDY_STAND_BETREFF, type Stand } from './stand';
 import { pcExport, pcFingerabdruck, handyImport, datenNachricht, PC_DATEN, HANDY_DATEN, type HandyDaten } from './abgleich';
 import type { Schutz } from './types';
+import * as gedaechtnis from './gedaechtnis';
+import type { PostAktion } from './postfach';
+import { parseAdresse } from './headers';
 
 export type DienstStatus = 'nicht_angemeldet' | 'startet' | 'trockenlauf' | 'laeuft' | 'fehler' | 'angehalten';
 
@@ -188,6 +191,11 @@ export class Aufraeumer extends Ereignisse {
       if (this.db.einstellungen().gelesenEinordnen && !this.db.einstellungen().trockenlauf && this.jetzt() - this.db.get<number>('einordnenZeit', 0) > 15 * 60_000) {
         this.db.set('einordnenZeit', this.jetzt()); void this.gelesenNachEinordnen().catch((e) => this.log(`Einordnen: ${(e as Error).message}`));
       }
+      // Alle 3 Stunden (Handy: 6): Ordner-Gedächtnis aus den Ordnern in Gmail auffrischen – zählt auch, was am Handy/in Gmail verschoben wurde
+      if (this.jetzt() - this.gedaechtnisLesen().scan > (this.ohneGmailRegeln ? 6 : 3) * 3600_000 && !this.gedaechtnisLaeuft) {
+        this.gedaechtnisLaeuft = true;
+        void this.gedaechtnisAbgleich().catch((err) => this.log(`Ordner-Gedächtnis: ${(err as Error).message}`)).finally(() => { this.gedaechtnisLaeuft = false; });
+      }
       // Alle 2 Minuten: Stand für die Handy-App in Gmail ablegen
       if (!this.ohneGmailRegeln && this.jetzt() - this.db.get<number>('standZeit', 0) > 2 * 60_000) { this.db.set('standZeit', this.jetzt()); void this.standSchreiben().catch((e) => this.log(`Stand fürs Handy: ${(e as Error).message}`)); }
       // Alle 30 Minuten: neue Gmail-Filter nachtragen, damit Google auch ohne PC aufräumt (einmal fragen, danach still)
@@ -255,6 +263,19 @@ export class Aufraeumer extends Ereignisse {
 
     let id: number;
     const ordner = this.ordnerFuer(mail, s, schutz, entscheidung);
+    // Ordner-Gedächtnis: Tiry hat solche Mails schon selbst in einen Ordner gelegt → genauso machen
+    const gelernt = await this.gelernterOrdner(mail, s, schutz, entscheidung);
+    if (gelernt) {
+      const text = `${s.betreff} ${mail.snippet}`;
+      const bleibt = !!(zeitkritisch(text) || versandOderBestellung(text));
+      const plan: Plan = { aktionen: ['label'], add: [gelernt.ordner], remove: [], papierkorb: false, abmelden: false };
+      if (!bleibt && mail.labelIds.includes('INBOX')) { plan.remove.push('INBOX'); plan.aktionen.push('archivieren'); }
+      const grund = `${gelernt.grund} Sicherheit ${Math.round(gelernt.sicherheit * 100)} %.${bleibt ? ' Bleibt trotzdem im Posteingang (Versand, Bestellung oder Zeitkritisches räumst du selbst weg) – nur mit Ordner-Etikett.' : ''}`;
+      id = await this.aus.ausfuehren(mail, s, { ...entscheidung, begruendung: grund }, plan, { durchlauf, trocken: e.trockenlauf, zeit });
+      this.db.markiereVerarbeitet(mail.id, zeit);
+      if (!this.massenlauf) this.emit('aktion', this.db.eintrag(id));
+      return true;
+    }
     // Belege (Bestellung, Versand, Rechnung …) → Etikett „Belege“. Versand/Bestellung bleiben im Posteingang (Tirys Wunsch).
     // Nicht bei Kontakten, Stern, Weißer Liste, Freemail-Absendern (Menschen) und nicht bei Zeitkritischem.
     const text = `${s.betreff} ${mail.snippet}`;
@@ -302,8 +323,110 @@ export class Aufraeumer extends Ereignisse {
     if (!this.massenlauf) this.emit('aktion', this.db.eintrag(id)); // Massenläufe melden nur am Ende einmal (sonst hängt die Oberfläche)
     return true;
   }
+  // ---------------- Ordner-Gedächtnis (lernt aus Tirys Verschieben) ----------------
+  private gedaechtnisLesen(): gedaechtnis.Gedaechtnis { return this.db.get<gedaechtnis.Gedaechtnis>('ordnerGedaechtnis', gedaechtnis.leer()); }
+  private gedaechtnisSchreiben(g: gedaechtnis.Gedaechtnis) { this.db.set('ordnerGedaechtnis', g); }
+  private labelZeit = 0; private labelListe: Array<{ id: string; name: string }> = [];
+  /** Labels höchstens alle 5 Minuten neu holen (1 Einheit, aber bei vielen Mails sonst viele Abfragen). */
+  private async labelsKurz(): Promise<Array<{ id: string; name: string }>> {
+    if (this.jetzt() - this.labelZeit > 5 * 60_000 || !this.labelListe.length) { this.labelListe = await this.gmail.labels(); this.labelZeit = this.jetzt(); }
+    return this.labelListe;
+  }
+  /** Eigene Ordner (keine System-Labels, nicht die Etiketten des Aufräumers). */
+  private eigenerOrdner(l: { id: string; name: string }) { return l.id.startsWith('Label_') && !l.name.startsWith(LABEL_PREFIX); }
+
+  /** Merkmale einer Mail fürs Gedächtnis: Adresse, Firma (nicht bei privaten Anbietern wie gmail.com), Betreff. */
+  static merkmale(mail: Mail): gedaechtnis.MailMerkmale {
+    const absender = parseAdresse(mail.headers['from'] ?? '').adresse.toLowerCase();
+    return { absender, domain: ordnerBasis(absender.split('@')[1] ?? '') ?? '', betreff: mail.headers['subject'] ?? '' };
+  }
+
+  /** Was sagt das Gedächtnis zu dieser Mail? Nie bei Spam/Betrug, Stern oder Weißer Liste; nur in Ordner, die es noch gibt. */
+  private async gelernterOrdner(mail: Mail, s: Signale, schutz: Schutz, e: Entscheidung): Promise<gedaechtnis.Vorschlag | null> {
+    if (e.kategorie === 'spam' || e.kategorie === 'phishing' || s.phishingMerkmale.length) return null;
+    if (mail.labelIds.includes('STARRED') || /^Weiße Liste/.test(schutz.grund ?? '')) return null;
+    const g = this.gedaechtnisLesen();
+    if (!Object.keys(g.absender).length && !Object.keys(g.domain).length) return null;
+    const v = gedaechtnis.vorschlag(g, { absender: s.absender, domain: ordnerBasis(s.domain) ?? '', betreff: s.betreff }, this.jetzt());
+    if (!v) return null;
+    let labels: Array<{ id: string; name: string }> = [];
+    try { labels = await this.labelsKurz(); } catch { return null; }
+    const l = labels.find((x) => x.name === v.ordner);
+    if (!l || mail.labelIds.includes(l.id)) return null; // Ordner gelöscht (nicht neu anlegen) oder schon drin
+    return v;
+  }
+
+  /** Tiry hat im Postfach Mails verschoben: daraus lernen. In einen Ordner = Beispiel, aus einem Ordner zurück = Gegenbeispiel. */
+  async lerneAusAktion(vorher: Mail[], a: PostAktion) {
+    if (typeof a !== 'object' && a !== 'posteingang') return;
+    let labels: Array<{ id: string; name: string }>;
+    try { labels = await this.labelsKurz(); } catch { return; }
+    const name = (id: string) => labels.find((l) => l.id === id);
+    const g = this.gedaechtnisLesen(), jetzt = this.jetzt();
+    let n = 0;
+    for (const m of vorher) {
+      const mm = Aufraeumer.merkmale(m);
+      if (!mm.absender || mm.absender === this.email.toLowerCase()) continue;
+      const merke = (ordner: string | null, aus?: string) => {
+        gedaechtnis.beobachte(g, mm, ordner, jetzt, { aus }); n++;
+        // am Handy: auch für den PC vormerken (geht mit dem nächsten Abgleich hinüber)
+        if (this.ohneGmailRegeln) this.db.set('gelerntNeu', [...this.db.get<any[]>('gelerntNeu', []), { m: mm, ordner, aus, zeit: jetzt }].slice(-300));
+      };
+      if (typeof a === 'object') {
+        const l = name(a.ordner); if (!l || !this.eigenerOrdner(l)) continue;
+        merke(l.name);
+      } else {
+        // zurück in den Posteingang: jeder eigene Ordner, in dem sie lag, war falsch
+        for (const id of m.labelIds) { const l = name(id); if (l && this.eigenerOrdner(l)) merke(null, l.name); }
+      }
+    }
+    if (!n) return;
+    this.gedaechtnisSchreiben(g);
+    this.log(typeof a === 'object' ? `Gemerkt: ${n} Mail${n === 1 ? '' : 's'} nach „${name(a.ordner)?.name}“ – ähnliche Mails kommen künftig auch dorthin.` : `Gemerkt: ${n} Mail${n === 1 ? '' : 's'} gehörte${n === 1 ? '' : 'n'} nicht in den Ordner.`);
+  }
+
+  /** Gelernte Aktion zurückgeholt (Verlauf → „Zurückholen“): Gegenbeispiel. */
+  private lerneAusZurueck(eintrag: { absender: string; betreff: string; begruendung: string }) {
+    const m = /^Gelernt:.*?nach „([^“]+)“/.exec(eintrag.begruendung); if (!m) return;
+    const g = this.gedaechtnisLesen();
+    gedaechtnis.beobachte(g, { absender: eintrag.absender, domain: ordnerBasis(eintrag.absender.split('@')[1] ?? '') ?? '', betreff: eintrag.betreff }, null, this.jetzt(), { aus: m[1] });
+    this.gedaechtnisSchreiben(g);
+    this.log(`Gemerkt: Mails wie „${eintrag.betreff.slice(0, 60)}“ gehören nicht nach „${m[1]}“.`);
+  }
+
+  /**
+   * Ordner-Inhalt in Gmail lesen und daraus lernen – so zählt auch, was Tiry am Handy oder in Gmail selbst verschiebt.
+   * Nur eigene Ordner (nicht die automatischen Firmen-Ordner, nicht die Aufräumer-Etiketten), nur was nicht im Posteingang liegt.
+   */
+  async gedaechtnisAbgleich(): Promise<number> {
+    await this.vorrangAbwarten();
+    const firmen = new Set(this.ordnerListe().map((o) => o.name));
+    const ordner = (await this.gmail.labels()).filter((l) => this.eigenerOrdner(l) && !firmen.has(l.name)).slice(0, this.ohneGmailRegeln ? 20 : 60);
+    const bestand: Array<{ m: gedaechtnis.MailMerkmale; ordner: string; zeit: number }> = [];
+    for (const o of ordner) {
+      await this.vorrangAbwarten();
+      const r = await this.gmail.listeOrdner(o.id, '-in:inbox -in:trash -in:spam newer_than:400d', undefined, this.ohneGmailRegeln ? 25 : 40);
+      if (!r.ids.length) continue;
+      for (const m of await this.gmail.holeMetadaten(r.ids)) {
+        const mm = Aufraeumer.merkmale(m);
+        if (mm.absender && mm.absender !== this.email.toLowerCase()) bestand.push({ m: mm, ordner: o.name, zeit: Number(m.internalDate) || this.jetzt() });
+      }
+    }
+    this.gedaechtnisSchreiben(gedaechtnis.ausBestand(this.gedaechtnisLesen(), bestand, this.jetzt()));
+    this.log(`Ordner-Gedächtnis: ${bestand.length} Beispiele aus ${ordner.length} Ordnern gelernt.`);
+    return bestand.length;
+  }
+
+  /** Für die Oberfläche (Regeln → „Gelernt“). */
+  gedaechtnisUebersicht() { return gedaechtnis.uebersicht(this.gedaechtnisLesen(), this.jetzt()).slice(0, 300); }
+  gedaechtnisVergessen(wer: string, art: 'absender' | 'firma') {
+    const g = this.gedaechtnisLesen(); gedaechtnis.vergiss(g, wer, art); this.gedaechtnisSchreiben(g);
+    this.log(`Vergessen: ${wer} – wird nicht mehr automatisch in einen Ordner gelegt.`);
+  }
+
   /** Läuft gerade eine Nachprüfung über viele Mails? Dann keine Einzelmeldungen an die Oberfläche. */
   private massenlauf = false;
+  private gedaechtnisLaeuft = false;
 
   // ---------------- Ordner für Vielschreiber ----------------
   /** Kommt diese Mail grundsätzlich für einen Firmen-Ordner in Frage (ohne Mengen-Schwelle)? */
@@ -1231,7 +1354,12 @@ export class Aufraeumer extends Ereignisse {
   }
 
   // ---------------- Rückgängig ----------------
-  rueckgaengig(id: number) { return this.aus.rueckgaengig(id, this.jetzt()); }
+  async rueckgaengig(id: number) {
+    const e = this.db.eintrag(id);
+    const r = await this.aus.rueckgaengig(id, this.jetzt());
+    if (r.ok && e?.begruendung?.startsWith('Gelernt:')) this.lerneAusZurueck(e);
+    return r;
+  }
   durchlaufRueckgaengig(durchlauf: string) { return this.aus.durchlaufRueckgaengig(durchlauf); }
 
   // ---------------- Scharf schalten ----------------

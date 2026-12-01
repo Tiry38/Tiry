@@ -960,7 +960,7 @@ main::-webkit-scrollbar-thumb, textarea::-webkit-scrollbar-thumb { background: #
 .handy-dock { display: none; }
 @media (max-width: 760px) {
   body.handy { padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
-  body.handy .schiene { flex-wrap: wrap; row-gap: 6px; padding-bottom: 0; background: rgba(6, 8, 11, .96); border-bottom: 1px solid var(--linie); z-index: 20; }
+  body.handy .schiene { flex-wrap: wrap; row-gap: 6px; padding-bottom: 0; background: #06080b; border-bottom: 1px solid var(--linie); z-index: 20; }
   body.handy .schiene nav { position: static; flex: 1 0 100%; order: 9; background: transparent; border: 0; padding: 0; margin: 0 -16px; width: calc(100% + 32px); }
   body.handy .nav { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; padding: 0 6px; }
   body.handy .nav li:has([data-ziel="postfach"]), body.handy .nav .nav-trenner { display: none; }
@@ -983,4 +983,20 @@ main::-webkit-scrollbar-thumb, textarea::-webkit-scrollbar-thumb { background: #
     background: linear-gradient(90deg, #5fd38a, #4fc3b8, #f6c945, #f59a3c, #ec5a3f); }
   .handy-dock .schreiben { background: #f6c945; color: #14110d; font-size: 13px; }
   body.handy .update, body.handy .meldung { bottom: calc(92px + env(safe-area-inset-bottom)); }
+}
+
+/* Ordner-Gedächtnis („Gelernt aus deinem Verschieben“): Sicherheit als feiner Spektrum-Faden unter der Zeile */
+.gelernt-erklaer { margin: -4px 0 12px; max-width: 64ch; color: var(--text-2); font-size: 15px; line-height: 1.55; }
+.regel.gelernt { position: relative; }
+.regel.gelernt[hidden] { display: none; }
+.gelernt-stand { font-size: 13px; font-weight: 700; color: var(--text-3); white-space: nowrap; }
+.gelernt-stand.sicher { color: var(--c-wichtig); }
+.gelernt-balken { position: absolute; left: 0; bottom: -1px; height: 2px; width: var(--sicher, 0%); border-radius: 2px;
+  background: linear-gradient(90deg, #5fd38a, #4fc3b8 25%, #f6c945 50%, #f59a3c 75%, #ec5a3f); background-size: 100vw 100%; opacity: .75; }
+@media (max-width: 760px) {
+  .regel.gelernt { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 14px 0; }
+  .regel.gelernt .satz { grid-column: 1 / -1; font-size: 17px; }
+  .regel.gelernt .gelernt-stand { grid-column: 1; grid-row: 2; align-self: center; }
+  .regel.gelernt .loeschen { grid-column: 2; grid-row: 2; justify-self: end; min-height: 44px; padding: 0 4px; }
+  .regel.gelernt .meta { grid-column: 1 / -1; grid-row: 3; }
 }

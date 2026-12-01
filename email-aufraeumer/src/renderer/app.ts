@@ -409,6 +409,24 @@ async function regeln() {
         <div class="meta"><span>${r.art === 'weiss' ? 'Von dir: nie anfassen' : r.art === 'schwarz' ? 'Von dir: immer wegräumen' : `Gelernt – du hast es ${r.bestaetigt}× bestätigt`}</span>
           ${r.gmailFilterId ? '<span class="gmail-aktiv">wirkt auch, wenn der PC aus ist</span>' : kandidaten.includes(r.id) ? `<span>${z.einstellungen.trockenlauf ? 'wirkt nach dem Probelauf auch bei ausgeschaltetem PC' : z.einstellungen.filterExportFreigegeben ? 'wird gerade in Gmail eingetragen' : 'kann auch bei ausgeschaltetem PC wirken – Einstellungen'}</span>` : ''}</div>
       </li>`).join('')}</ul>` : '<p class="leer">Noch keine Regeln. Sie entstehen von selbst, wenn du unter „Du entscheidest“ etwas wählst.</p>'}`;
+  // Ordner-Gedächtnis: was ich mir aus deinem Verschieben gemerkt habe
+  const gelernt: any[] = await api.rufe('gedaechtnis').catch(() => []);
+  el.insertAdjacentHTML('beforeend', `<h2 class="abschnitt">Gelernt aus deinem Verschieben</h2>
+    <p class="gelernt-erklaer">Legst du eine Mail in einen Ordner, merke ich mir das – ähnliche Mails vom selben Absender kommen dann von selbst dorthin. Holst du eine zurück, lerne ich um.</p>
+    ${gelernt.length ? `<ul class="regel-liste gelernt-liste">${gelernt.map((g) => {
+      const sicher = g.sicherheit >= 0.6;
+      return `<li class="regel gelernt" data-wer="${h(g.wer)}" data-art="${h(g.art)}" style="--sicher:${Math.round(Math.min(1, g.sicherheit) * 100)}%">
+      <div class="satz">Mails von <em>${g.art === 'firma' ? '@' : ''}${h(g.wer)}</em> → Ordner <span class="schutz">„${h(g.ordner)}“</span></div>
+      <span class="gelernt-stand ${sicher ? 'sicher' : ''}">${sicher ? 'wird verschoben' : 'lernt noch'}</span>
+      <button class="knopf leise loeschen" data-vergessen>Vergessen</button>
+      <div class="meta"><span>aus ${g.beispiele === 1 ? 'einem Beispiel' : `${zahl(g.beispiele)} Beispielen`}</span>${g.art === 'firma' ? '<span>gilt für die ganze Firma</span>' : ''}${g.weitere?.length ? `<span>je nach Betreff auch: ${g.weitere.map((w: string) => `„${h(w)}“`).join(', ')}</span>` : ''}</div>
+      <i class="gelernt-balken" aria-hidden="true"></i></li>`;
+    }).join('')}</ul>` : '<p class="leer">Noch nichts gelernt. Zieh eine Mail in einen deiner Ordner – ab dann kommen ähnliche Mails von selbst dorthin.</p>'}`);
+  for (const b of $$('[data-vergessen]', el)) b.addEventListener('click', async () => {
+    const li = b.closest('.regel') as HTMLElement;
+    try { await api.rufe('gedaechtnisVergessen', li.dataset.wer, li.dataset.art); li.hidden = true; melde('Vergessen – diese Mails bleiben ab jetzt, wo sie ankommen.'); }
+    catch (e) { melde(`Hat nicht geklappt: ${(e as Error).message}`); }
+  });
   const ordner: any[] = await api.rufe('ordnerListe');
   el.insertAdjacentHTML('beforeend', `<h2 class="abschnitt">Deine Firmen-Ordner</h2>
     ${ordner.length ? `<ul class="regel-liste">${ordner.map((o) => `<li class="regel ${o.aktiv ? '' : 'aus'}" data-basis="${h(o.basis)}">

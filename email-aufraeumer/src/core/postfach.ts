@@ -197,6 +197,9 @@ export class Postfach {
   }
 
   /** Aktionen auf eine oder mehrere Mails; merkt sich den Zustand vorher für „Rückgängig“. */
+  /** Wird nach jeder erfolgreichen Aktion gerufen (Ordner-Gedächtnis lernt daraus). */
+  nachAktion?: (vorher: Mail[], a: PostAktion) => void;
+
   async aktion(ids: string[], a: PostAktion): Promise<void> {
     // Zustand vorher aus dem Zwischenspeicher (spart eine Abfrage) – nur was fehlt, wird geholt
     const bekannt = ids.map((id) => this.cache.get(id)?.mail).filter((m): m is Mail => !!m);
@@ -210,6 +213,7 @@ export class Postfach {
     if (vorher.length >= 10 && plan) {
       await this.gmail.batchModify(vorher.map((m) => m.id), plan[0], plan[1]);
       for (const m of vorher) { this.cache.delete(m.id); this.volle.delete(m.id); }
+      try { this.nachAktion?.(vorher, a); } catch { /* Lernen darf nie die Aktion stören */ }
       return;
     }
     // sonst einzeln, aber höchstens 4 gleichzeitig
@@ -225,6 +229,7 @@ export class Postfach {
       else await this.gmail.modify(m.id, [a.ordner], ['INBOX']);
       this.cache.delete(m.id); this.volle.delete(m.id);
     } }));
+    try { this.nachAktion?.(vorher, a); } catch { /* Lernen darf nie die Aktion stören */ }
   }
 
   /** Letzte Aktion zurücknehmen – Labels exakt wie vorher. */

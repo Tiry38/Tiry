@@ -991,6 +991,8 @@ async function start() {
     gmail = erzeugeWebGmail(an.token);
   }
   post = new Postfach(gmail, kategorieVon, () => ich || 'ich');
+  // Ordner-Gedächtnis: Verschieben am Handy lernt mit (geht über den Abgleich auch an den PC)
+  post.nachAktion = (vorher, a) => { if (kernLaeuft) void kernLaeuft.then((k) => k.rufe('pfGelernt', vorher, a)).catch(() => {}); };
   listeGeruest();
   if (r?.ok && !ALS_APP && !DEMO) setTimeout(() => toast('Fertig eingerichtet ✓ Ab jetzt öffnest du Tiry\'s Mails über das Symbol auf dem Startbildschirm.'), 600);
   arbeitet(true);

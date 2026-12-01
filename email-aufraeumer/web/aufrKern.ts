@@ -39,6 +39,7 @@ async function baue(gmail: GmailPort, opt: { hintergrund?: boolean }): Promise<H
   dienst.ohneGmailRegeln = true;
   const postfach = new Postfach(gmail, (id) => (db.db.prepare('SELECT kategorie FROM protokoll WHERE mail_id = ? ORDER BY id DESC LIMIT 1').get(id) as any)?.kategorie ?? null, () => dienst.email || 'ich');
   postfach.platz = (b) => db.platzMerken(b);
+  postfach.nachAktion = (vorher, a) => void dienst.lerneAusAktion(vorher, a).catch(() => {});
 
   // Zahlen: frischer PC-Stand (≤ 90 s) hat Vorrang – so stimmen Handy und PC sofort überein
   const pcZahlen = () => { const f = dienst.fern; return f && f.von !== 'handy' && Date.now() - f.zeit < 90_000 ? { ...db.statistik(), ...f.statistik } : db.statistik(); };
@@ -66,6 +67,9 @@ async function baue(gmail: GmailPort, opt: { hintergrund?: boolean }): Promise<H
     regeln: () => ({ regeln: db.regeln(), kandidaten: [] }),
     regelSchalten: (id, an) => dienst.regelSchalten(id, an),
     regelLoeschen: (id) => dienst.regelLoeschen(id),
+    pfGelernt: async (vorher, a) => { await dienst.lerneAusAktion(vorher, a); zumPc(); },
+    gedaechtnis: () => dienst.gedaechtnisUebersicht(),
+    gedaechtnisVergessen: (wer, art) => dienst.gedaechtnisVergessen(wer, art),
     regelAnlegen: (art, feld, wert, kat) => { db.regelMerken(art, feld, wert, kat ?? null); },
     speichereEinstellungen: (teil) => { const neu = db.speichereEinstellungen(teil); if ('intervallSek' in teil) dienst.neuPlanen(); return neu; },
     scharfSchalten: () => dienst.scharfSchalten(),
