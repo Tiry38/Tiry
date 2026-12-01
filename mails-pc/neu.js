@@ -1,6 +1,10 @@
 // „Was ist neu“ – wie bei SparRadar: nach jeder Aktualisierung einmal kurz zeigen, was sich geändert hat.
 // Pflege: Bei jeder Änderung, die Tiry merkt, oben einen Eintrag mit der nächsthöheren Nummer ergänzen (einfaches Deutsch).
 export const NEU = [
+    { nr: 17, datum: '01.12.2026', texte: [
+            'Spam-Ordner: neuer Knopf „Alles löschen“ (PC und Handy) – alles kommt in den Papierkorb, dort noch 30 Tage zurückholbar. Mails mit Stern bleiben. Mit Rückgängig.',
+            '„Alles einordnen“ und „Alle gelesen“ stehen nur noch dort, wo sie Sinn ergeben (nicht mehr im Spam).',
+        ] },
     { nr: 16, datum: '01.12.2026', texte: [
             'Neu: Ordner-Gedächtnis. Legst du eine Mail in einen deiner Ordner, merke ich mir das – ähnliche Mails vom selben Absender kommen künftig von selbst dorthin. Schickt eine Firma verschiedene Arten Mails, entscheidet der Betreff. Holst du eine zurück, lerne ich um.',
             'Was ich gelernt habe, steht unter „Deine Regeln“ → „Gelernt aus deinem Verschieben“ – mit „Vergessen“-Knopf.',

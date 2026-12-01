@@ -1000,3 +1000,7 @@ main::-webkit-scrollbar-thumb, textarea::-webkit-scrollbar-thumb { background: #
   .regel.gelernt .loeschen { grid-column: 2; grid-row: 2; justify-self: end; min-height: 44px; padding: 0 4px; }
   .regel.gelernt .meta { grid-column: 1 / -1; grid-row: 3; }
 }
+
+/* Knöpfe über der Liste: ausgeblendet heißt ausgeblendet (z. B. „Alles einordnen“ nur im Posteingang) */
+.pf-titelknoepfe [hidden] { display: none !important; }
+.pf-spamweg { color: var(--c-muell); }

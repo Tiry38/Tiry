@@ -108,6 +108,7 @@ export class PostfachUI {
             <div class="pf-titelzeile"><h1 class="pf-titel" id="pf-titel">Posteingang</h1>
               <div class="pf-titelknoepfe">
                 <button class="knopf klein pf-alles" id="pf-gelesen" title="Alle Mails hier als gelesen markieren"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12.5l4 4 8-9M10 16.5l1 1 9-10"/></svg>Alle gelesen</button>
+                <button class="knopf klein pf-alles pf-spamweg" id="pf-spamweg" hidden title="Alle Mails im Spam in den Papierkorb legen (30 Tage zurückholbar)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>Alles löschen</button>
                 <button class="knopf klein pf-alles" id="pf-alles" title="Alle Mails aus dem Posteingang in ihre Ordner verteilen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM12 11v5M9.5 13.5 12 16l2.5-2.5"/></svg>Alles einordnen</button>
               </div></div>
             <div class="pf-einordnen" id="pf-einordnen" hidden></div>
@@ -138,6 +139,7 @@ export class PostfachUI {
             this.wurzel.querySelector('[data-pf="neu"]').addEventListener('click', () => this.schreiben({}));
             $('#pf-alles', this.wurzel).addEventListener('click', () => void this.allesEinordnen());
             $('#pf-gelesen', this.wurzel).addEventListener('click', () => void this.alleGelesen());
+            $('#pf-spamweg', this.wurzel).addEventListener('click', () => void this.spamLeeren());
             // Esc hebt eine Ordner-Auswahl auf (nicht, wenn gerade ein Fenster oder das Schreiben offen ist)
             document.addEventListener('keydown', (e) => {
                 if (e.key !== 'Escape' || !this.wahlModus || document.querySelector('dialog[open], .tm-schreiben') || this.wurzel.closest('[hidden]'))
@@ -267,7 +269,8 @@ export class PostfachUI {
         const name = this.ordner.find((o) => o.id === this.aktiv)?.name ?? 'Posteingang';
         $('#pf-titel', this.wurzel).textContent = this.suche ? `Suche: „${this.suche}“` : name;
         $('#pf-alles', this.wurzel).hidden = this.aktiv !== 'INBOX' || !!this.suche;
-        $('#pf-gelesen', this.wurzel).hidden = ['SENT', 'TRASH', 'DRAFT'].includes(this.aktiv) || !!this.suche;
+        $('#pf-gelesen', this.wurzel).hidden = ['SENT', 'TRASH', 'DRAFT', 'SPAM'].includes(this.aktiv) || !!this.suche;
+        $('#pf-spamweg', this.wurzel).hidden = this.aktiv !== 'SPAM' || !!this.suche;
         // Sofort zeigen, was wir von diesem Ordner schon kennen – frische Liste kommt im Hintergrund nach
         const schluessel = `${this.aktiv}|${this.suche}`;
         const bekannt = this.listen.get(schluessel);
@@ -707,6 +710,34 @@ export class PostfachUI {
             void this.ordnerLaden();
     }
     /** Alle Mails im aktuellen Ordner als gelesen markieren – mit Rückgängig. */
+    /** Spam-Ordner leeren: alles in den Papierkorb, mit Rückfrage und „Rückgängig“. */
+    async spamLeeren() {
+        const o = this.ordner.find((x) => x.id === 'SPAM');
+        const n = Math.max(this.zeilen.length, o ? Number(o.gesamt ?? 0) : 0);
+        if (!(await this.frage('Spam leeren?', `${n > this.zeilen.length ? `${n.toLocaleString('de-DE')} Mails` : 'Alle Mails'} im Spam kommen in den Papierkorb. Dort kannst du sie noch 30 Tage zurückholen. Mails mit Stern bleiben.`, 'Alles löschen')))
+            return;
+        const k = $('#pf-spamweg', this.wurzel);
+        k.disabled = true;
+        const ol = $('#pf-zeilen', this.wurzel);
+        for (const li of Array.from(ol.querySelectorAll('.pf-li')).slice(0, 12))
+            zerfliessen(li, farbeZeile(li.querySelector('.pf-zeile')));
+        this.melde('Lösche den Spam …');
+        try {
+            const weg = await this.api.rufe('pfSpamLeeren');
+            this.zeilen = [];
+            this.listen.clear();
+            this.listeZeichnen();
+            this.melde(weg ? `${weg.toLocaleString('de-DE')} Spam-Mails im Papierkorb.` : 'Im Spam war nichts.', weg ? this.zurueckHolen : undefined);
+            void this.ordnerLaden();
+        }
+        catch (e) {
+            this.melde(`Hat nicht geklappt: ${e.message}`);
+            void this.laden();
+        }
+        finally {
+            k.disabled = false;
+        }
+    }
     async alleGelesen() {
         const o = this.ordner.find((x) => x.id === this.aktiv);
         const k = $('#pf-gelesen', this.wurzel);
