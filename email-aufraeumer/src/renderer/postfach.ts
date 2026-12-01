@@ -97,6 +97,7 @@ export class PostfachUI {
               <div class="pf-titelknoepfe">
                 <button class="knopf klein pf-alles" id="pf-gelesen" title="Alle Mails hier als gelesen markieren"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12.5l4 4 8-9M10 16.5l1 1 9-10"/></svg>Alle gelesen</button>
                 <button class="knopf klein pf-alles pf-spamweg" id="pf-spamweg" hidden title="Alle Mails im Spam in den Papierkorb legen (30 Tage zurückholbar)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>Alles löschen</button>
+                <button class="knopf klein pf-alles pf-spamweg" id="pf-trashweg" hidden title="Alles im Papierkorb endgültig löschen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>Papierkorb leeren</button>
                 <button class="knopf klein pf-alles" id="pf-alles" title="Alle Mails aus dem Posteingang in ihre Ordner verteilen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM12 11v5M9.5 13.5 12 16l2.5-2.5"/></svg>Alles einordnen</button>
               </div></div>
             <div class="pf-einordnen" id="pf-einordnen" hidden></div>
@@ -120,6 +121,7 @@ export class PostfachUI {
       $('#pf-alles', this.wurzel).addEventListener('click', () => void this.allesEinordnen());
       $('#pf-gelesen', this.wurzel).addEventListener('click', () => void this.alleGelesen());
       $('#pf-spamweg', this.wurzel).addEventListener('click', () => void this.spamLeeren());
+      $('#pf-trashweg', this.wurzel).addEventListener('click', () => void this.papierkorbLeeren());
       // Esc hebt eine Ordner-Auswahl auf (nicht, wenn gerade ein Fenster oder das Schreiben offen ist)
       document.addEventListener('keydown', (e) => {
         if (e.key !== 'Escape' || !this.wahlModus || document.querySelector('dialog[open], .tm-schreiben') || this.wurzel.closest('[hidden]')) return;
@@ -210,6 +212,7 @@ export class PostfachUI {
     ($('#pf-alles', this.wurzel) as HTMLElement).hidden = this.aktiv !== 'INBOX' || !!this.suche;
     ($('#pf-gelesen', this.wurzel) as HTMLElement).hidden = ['SENT', 'TRASH', 'DRAFT', 'SPAM'].includes(this.aktiv) || !!this.suche;
     ($('#pf-spamweg', this.wurzel) as HTMLElement).hidden = this.aktiv !== 'SPAM' || !!this.suche;
+    ($('#pf-trashweg', this.wurzel) as HTMLElement).hidden = this.aktiv !== 'TRASH' || !!this.suche;
     // Sofort zeigen, was wir von diesem Ordner schon kennen – frische Liste kommt im Hintergrund nach
     const schluessel = `${this.aktiv}|${this.suche}`;
     const bekannt = this.listen.get(schluessel);
@@ -504,6 +507,23 @@ export class PostfachUI {
       this.melde(weg ? `${weg.toLocaleString('de-DE')} Spam-Mails im Papierkorb.` : 'Im Spam war nichts.', weg ? this.zurueckHolen : undefined);
       void this.ordnerLaden();
     } catch (e) { this.melde(`Hat nicht geklappt: ${(e as Error).message}`); void this.laden(); }
+    finally { k.disabled = false; }
+  }
+
+  /** Papierkorb endgültig leeren – mit klarer Rückfrage, nicht rückgängig zu machen. */
+  private async papierkorbLeeren() {
+    const o = this.ordner.find((x) => x.id === 'TRASH') as any;
+    const n = Math.max(this.zeilen.length, Number(o?.gesamt ?? 0));
+    if (!(await this.frage('Papierkorb endgültig leeren?', `${n > this.zeilen.length ? `${n.toLocaleString('de-DE')} Mails` : 'Alle Mails'} im Papierkorb werden <b>für immer gelöscht</b>. Das lässt sich nicht rückgängig machen. Mails mit Stern bleiben.`, 'Endgültig löschen'))) return;
+    const k = $<HTMLButtonElement>('#pf-trashweg', this.wurzel); k.disabled = true;
+    const vorher = this.zeilen; this.zeilen = []; this.listeZeichnen();
+    this.melde('Leere den Papierkorb …');
+    try {
+      const weg = await this.api.rufe('pfPapierkorbLeeren');
+      this.listen.clear();
+      this.melde(weg ? `${weg.toLocaleString('de-DE')} Mails endgültig gelöscht.` : 'Der Papierkorb war schon leer.');
+      void this.ordnerLaden();
+    } catch (e) { this.zeilen = vorher; this.listeZeichnen(); this.melde(`Nicht geleert: ${(e as Error).message}`); }
     finally { k.disabled = false; }
   }
 

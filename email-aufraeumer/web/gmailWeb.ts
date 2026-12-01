@@ -98,6 +98,7 @@ export function erzeugeWebGmail(token: () => string | null): GmailPort {
     },
     async modify(id, add, remove) { await rufe(`/messages/${id}/modify`, { method: 'POST', body: JSON.stringify({ addLabelIds: add, removeLabelIds: remove }) }); },
     async batchModify(ids, add, remove) { await rufe('/messages/batchModify', { method: 'POST', body: JSON.stringify({ ids, addLabelIds: add, removeLabelIds: remove }) }); },
+    async batchDelete(ids) { for (let i = 0; i < ids.length; i += 1000) await rufe('/messages/batchDelete', { method: 'POST', body: JSON.stringify({ ids: ids.slice(i, i + 1000) }) }); },
     async trash(id) { await rufe(`/messages/${id}/trash`, { method: 'POST' }); },
     async untrash(id) { await rufe(`/messages/${id}/untrash`, { method: 'POST' }); },
     async labels() { const r = await rufe('/labels'); return (r.labels ?? []).map((l: any) => ({ id: l.id, name: l.name })); },

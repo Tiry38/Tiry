@@ -284,6 +284,26 @@ export class Postfach {
   }
 
   /** Ganzen Spam-Ordner in den Papierkorb legen (Mails mit Stern bleiben). „Rückgängig“ legt alles zurück in den Spam. */
+  /**
+   * Papierkorb endgültig leeren (lässt sich NICHT rückgängig machen – die Oberfläche fragt vorher).
+   * Mails mit Stern bleiben liegen. Fehlt die Erlaubnis, kommt eine verständliche Meldung statt „Insufficient Permission“.
+   */
+  async papierkorbLeeren(): Promise<number> {
+    if (!this.gmail.batchDelete) throw new Error('Papierkorb leeren geht hier nicht.');
+    const ids = await this.alleIds('TRASH', '-is:starred');
+    if (!ids.length) return 0;
+    try { await this.gmail.batchDelete(ids); }
+    catch (e) {
+      if (/insufficient|permission|scope|403/i.test((e as Error).message)) {
+        throw new Error('Zum endgültigen Löschen braucht das Programm einmal eine neue Anmeldung bei Google (Erlaubnis „Mails endgültig löschen“). Einstellungen → Konto → „Neu anmelden“.');
+      }
+      throw e;
+    }
+    for (const id of ids) { this.cache.delete(id); this.volle.delete(id); }
+    this.letzte = [];
+    return ids.length;
+  }
+
   async spamLeeren(fortschritt: (erledigt: number, gesamt: number) => void = () => {}): Promise<number> {
     const ids = await this.alleIds('SPAM', '-is:starred');
     let i = 0, fertig = 0;

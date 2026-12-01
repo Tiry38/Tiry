@@ -97,6 +97,7 @@ async function baue(gmail: GmailPort, opt: { hintergrund?: boolean }): Promise<H
     pfListe: (o, s, t) => postfach.liste(o, s ?? '', t ?? undefined),
     pfAktion: (ids, a) => postfach.aktion(ids, a),
     pfSpamLeeren: () => postfach.spamLeeren(),
+    pfPapierkorbLeeren: () => postfach.papierkorbLeeren(),
     pfRueckgaengig: () => postfach.rueckgaengig(),
     pfVorladen: (ids) => postfach.vorladen(ids),
   };

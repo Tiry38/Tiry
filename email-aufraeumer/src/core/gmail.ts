@@ -15,6 +15,8 @@ export interface GmailPort {
   history(startHistoryId: string, pageToken?: string): Promise<{ neueIds: string[]; historyId: string; nextPageToken?: string; geaendert?: boolean }>;
   modify(id: string, add: string[], remove: string[]): Promise<void>;
   batchModify(ids: string[], add: string[], remove: string[]): Promise<void>;
+  /** Endgültig löschen (nur für „Papierkorb leeren“, braucht die Erlaubnis https://mail.google.com/). */
+  batchDelete?(ids: string[]): Promise<void>;
   trash(id: string): Promise<void>;
   untrash(id: string): Promise<void>;
   labels(): Promise<Array<{ id: string; name: string }>>;
@@ -237,6 +239,12 @@ export function erzeugeGoogleGmail(auth: any, zaehle: (methode: string, einheite
       for (let i = 0; i < ids.length; i += 1000) {
         const teil = ids.slice(i, i + 1000);
         await ruf('messages.batchModify', () => gmail.users.messages.batchModify({ userId: me, requestBody: { ids: teil, addLabelIds: add, removeLabelIds: remove } }));
+      }
+    },
+    async batchDelete(ids) {
+      for (let i = 0; i < ids.length; i += 1000) {
+        const teil = ids.slice(i, i + 1000);
+        await ruf('messages.batchDelete', () => gmail.users.messages.batchDelete({ userId: me, requestBody: { ids: teil } }));
       }
     },
     async trash(id) { await ruf('messages.trash', () => gmail.users.messages.trash({ userId: me, id })); },

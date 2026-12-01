@@ -178,6 +178,8 @@ export class Ausfuehrer {
     const zurueck = new Set([...vorher].filter((l) => !nachher.has(l)));            // von der Aktion entfernt → wieder dran
     const weg = new Set([...nachher].filter((l) => !vorher.has(l)));                // von der Aktion gesetzt → wieder ab
     if (!vorher.has('SPAM') && !vorher.has('TRASH') && !vorher.has('SENT')) zurueck.add('INBOX');
+    // Papierkorb nimmt in Gmail auch SPAM weg – beim Zurückholen wieder dorthin, wo sie war
+    if (e.aktionen.includes('papierkorb') && vorher.has('SPAM')) zurueck.add('SPAM');
     const add = [...zurueck].filter((l) => !ist.has(l) && l !== 'TRASH');
     const remove = [...ist].filter((l) => weg.has(l) && l !== 'TRASH' && l !== 'STARRED');
     if (add.length || remove.length) await this.gmail.modify(e.mailId, add, remove);

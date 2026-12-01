@@ -50,7 +50,9 @@ export class SpeicherGmail implements GmailPort {
     for (const id of ids) { const m = this.mails.get(id)!; m.labelIds = [...new Set([...m.labelIds.filter((l) => !remove.includes(l)), ...add])]; }
   }
   // Wie Gmail: Papierkorb setzt TRASH und nimmt INBOX weg; untrash nimmt TRASH weg (INBOX kommt nicht automatisch zurück)
-  async trash(id: string) { this.aufrufe.push(`trash:${id}`); const m = this.mails.get(id)!; m.labelIds = [...m.labelIds.filter((l) => l !== 'INBOX'), 'TRASH']; }
+  // Wie Gmail: Papierkorb und Spam schließen sich aus
+  async trash(id: string) { this.aufrufe.push(`trash:${id}`); const m = this.mails.get(id)!; m.labelIds = [...m.labelIds.filter((l) => l !== 'INBOX' && l !== 'SPAM'), 'TRASH']; }
+  async batchDelete(ids: string[]) { this.aufrufe.push(`batchDelete:${ids.length}`); for (const id of ids) this.mails.delete(id); }
   async untrash(id: string) { this.aufrufe.push(`untrash:${id}`); const m = this.mails.get(id)!; m.labelIds = m.labelIds.filter((l) => l !== 'TRASH'); }
   async labels() { return [...this.labelListe]; }
   async labelLoeschen(id: string) { this.labelListe = this.labelListe.filter((l) => l.id !== id); for (const m of this.mails.values()) m.labelIds = m.labelIds.filter((l) => l !== id); }

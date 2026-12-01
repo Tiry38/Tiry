@@ -26,10 +26,10 @@ import java.security.SecureRandom;
  * Google-Anmeldung wie beim PC-Programm: Desktop-Zugang (client_secret_….json), Browser öffnet Google,
  * Google schickt den Code an eine Adresse auf dem Handy selbst (127.0.0.1) – kein fremder Server.
  * Ergebnis ist ein dauerhafter Schlüssel (refresh_token), mit dem der Wächter im Hintergrund arbeiten darf.
- * Nur Scope gmail.modify – nie endgültig löschen, nie mail.google.com.
+ * Scope gmail.modify + mail.google.com (nur für „Papierkorb leeren“ mit Rückfrage – Tirys Wunsch 01.12.2026).
  */
 final class Anmeldung {
-    static final String SCOPE = "https://www.googleapis.com/auth/gmail.modify";
+    static final String SCOPE = "https://www.googleapis.com/auth/gmail.modify https://mail.google.com/";
     private final Tresor tresor;
     private String zugang;
     private long ablauf;

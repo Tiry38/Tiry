@@ -1,5 +1,6 @@
 // OAuth 2.0 als „Desktop-App“ mit Loopback-Umleitung und PKCE.
-// Scopes: gmail.modify + gmail.settings.basic. https://mail.google.com/ wird NIE angefordert (Sicherheitsregel 1).
+// Scopes: gmail.modify + gmail.settings.basic (Pflicht), drive.file (große Anhänge) und – seit 01.12.2026 auf Tirys ausdrücklichen
+// Wunsch – https://mail.google.com/ nur für „Papierkorb leeren“ (endgültig löschen, immer mit Rückfrage).
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -11,6 +12,8 @@ export const SCOPES = [
   'https://www.googleapis.com/auth/gmail.settings.basic',
   // Große Anhänge über Google Drive – nur Dateien, die das Programm selbst anlegt
   'https://www.googleapis.com/auth/drive.file',
+  // Papierkorb endgültig leeren (Gmail erlaubt batchDelete nur mit vollem Zugriff)
+  'https://mail.google.com/',
 ];
 const PFLICHT = SCOPES.slice(0, 2);
 

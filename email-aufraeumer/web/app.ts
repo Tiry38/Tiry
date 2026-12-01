@@ -217,7 +217,7 @@ function listeGeruest() {
   app.innerHTML = `<section class="liste-ansicht">
     <header class="kopf">${marke()}<button class="ikon" id="suchen" aria-label="Suchen">${ik('suche')}</button><button class="ikon" id="konto" aria-label="Konto">${ik('abmelden')}</button></header>
     <div class="titel"><h1 id="titel"></h1><p><span class="live" id="live"></span><span id="unter"></span></p>
-      <button class="knopf spam-weg" id="spam-weg" hidden>${ik('muell')}Alles löschen</button></div>
+      <button class="knopf spam-weg" id="spam-weg" hidden>${ik('muell')}<span id="spam-weg-text">Alles löschen</span></button></div>
     <form class="suche" id="suchform" role="search" hidden><input id="suchfeld" type="search" enterkeyhint="search" placeholder="Absender, Betreff, Text" aria-label="Suchen"><button class="ikon" type="button" id="suche-zu" aria-label="Suche schließen">${ik('zu')}</button></form>
     <div class="live-band" id="live-band" role="status" hidden></div>
     <div class="zug" aria-hidden="true"><span class="zug-text" id="zug-text">Loslassen zum Aktualisieren</span></div>
@@ -235,6 +235,14 @@ function listeGeruest() {
   $('#d-ordner').addEventListener('click', ordnerBogen);
   // Spam leeren: alles in den Papierkorb (30 Tage zurückholbar), mit Rückgängig
   $('#spam-weg').addEventListener('click', async () => {
+    if (ordner === 'TRASH') {
+      if (!confirm('Papierkorb endgültig leeren? Alle Mails darin werden für immer gelöscht – das lässt sich nicht rückgängig machen. Mails mit Stern bleiben.')) return;
+      arbeitet(true);
+      const n = await sicher(() => post.papierkorbLeeren());
+      if (n === undefined) return;
+      toast(n ? `${n.toLocaleString('de-DE')} Mails endgültig gelöscht.` : 'Der Papierkorb war schon leer.'); blitz(); void laden(true, true);
+      return;
+    }
     if (!confirm('Alle Mails im Spam in den Papierkorb legen? Dort kannst du sie noch 30 Tage zurückholen. Mails mit Stern bleiben.')) return;
     arbeitet(true);
     const n = await sicher(() => post.spamLeeren());
@@ -265,7 +273,8 @@ function titelSetzen() {
   t.textContent = suche ? `„${suche}“` : o?.name ?? 'Posteingang';
   const u = o?.id === 'INBOX' && o.ungelesen ? `${o.ungelesen.toLocaleString('de-DE')} ungelesen · live` : 'live mit Gmail';
   $('#unter').textContent = DEMO ? `${u} · Vorschau` : u;
-  const sw = document.getElementById('spam-weg'); if (sw) sw.hidden = ordner !== 'SPAM' || !!suche;
+  const sw = document.getElementById('spam-weg');
+  if (sw) { sw.hidden = !['SPAM', 'TRASH'].includes(ordner) || !!suche; $('#spam-weg-text').textContent = ordner === 'TRASH' ? 'Papierkorb leeren' : 'Alles löschen'; }
 }
 
 function zeileHtml(z: Zeile) {

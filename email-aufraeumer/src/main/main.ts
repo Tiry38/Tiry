@@ -309,6 +309,7 @@ const API: Record<string, Fn> = {
   },
   pfAktion: (ids, a) => postfach!.aktion(ids, a),
   pfSpamLeeren: () => postfach!.spamLeeren(),
+  pfPapierkorbLeeren: () => postfach!.papierkorbLeeren(),
   pfVorladen: (ids) => postfach!.vorladen(ids as string[]),
   pfRueckgaengig: () => postfach!.rueckgaengig(),
   pfOrdnerAnlegen: (name) => postfach!.ordnerAnlegen(name),

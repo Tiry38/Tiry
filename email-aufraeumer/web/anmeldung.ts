@@ -3,7 +3,8 @@
 // Läuft er ab, holt die App still einen neuen (prompt=none) – Tiry merkt davon nur ein kurzes Aufblitzen.
 // Gespeichert wird nur auf dem Handy (localStorage). Keine Passwörter, keine Mails.
 
-export const SCOPE = 'https://www.googleapis.com/auth/gmail.modify';
+// gmail.modify + voller Zugriff nur für „Papierkorb leeren“ (endgültig löschen, immer mit Rückfrage – Tirys Wunsch 01.12.2026)
+export const SCOPE = 'https://www.googleapis.com/auth/gmail.modify https://mail.google.com/';
 const K = { client: 'tm.client', token: 'tm.token', ablauf: 'tm.ablauf', email: 'tm.email', state: 'tm.state' };
 
 const lies = (k: string) => { try { return localStorage.getItem(k); } catch { return null; } };
