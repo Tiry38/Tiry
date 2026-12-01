@@ -163,6 +163,37 @@ def dateien(ziel, s):
         assert k, 'kein canonical in lager/'
         h = h[:k.end()] + tag + h[k.end():]
         open(lp, 'w', encoding='utf-8').write(h)
+    # Brotkrumen (Google zeigt „velo-center.de › Service“ statt nackter Adresse) + Hinweis auf llms.txt
+    NAME = {'service': 'Service & Werkstatt', 'marken': 'Marken', 'lager': 'E-Bikes auf Lager', 'isy': 'i:SY Experte',
+            'treffen': 'i:SY-Treffen', 'dreirad': 'E-Dreiräder', 'kontakt': 'Kontakt & Anfahrt'}
+    for v, pf in PFAD.items():
+        fp = os.path.join(ziel, pf, 'index.html')
+        if not os.path.isfile(fp):
+            continue
+        h = open(fp, encoding='utf-8').read()
+        k = re.search(r'<link rel="canonical"[^>]*>\n?', h)
+        if not k:
+            continue
+        tag = '<link rel="alternate" type="text/markdown" href="/llms.txt" title="Velocenter Hessert für KI-Assistenten">\n'
+        if pf:
+            bc = {'@context': 'https://schema.org', '@type': 'BreadcrumbList', 'itemListElement': [
+                {'@type': 'ListItem', 'position': 1, 'name': 'Velocenter Hessert', 'item': BASIS},
+                {'@type': 'ListItem', 'position': 2, 'name': NAME[v], 'item': BASIS + pf}]}
+            tag += '<script type="application/ld+json">' + json.dumps(bc, ensure_ascii=False) + '</script>\n'
+        h = h[:k.end()] + tag + h[k.end():]
+        open(fp, 'w', encoding='utf-8').write(h)
+    # Bilder-Sitemap: Räder aus dem Lager in der Google-Bildersuche
+    sm = os.path.join(ziel, 'sitemap.xml')
+    if os.path.isfile(sm):
+        x = open(sm, encoding='utf-8').read()
+        if 'xmlns:image' not in x:
+            x = x.replace('<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+                          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">', 1)
+            bilder = ''.join(f'<image:image><image:loc>{html.escape(BASIS + b)}</image:loc></image:image>'
+                             for b in dict.fromkeys(e['bild'] for e in L if e['bild']))
+            x = x.replace(f'<loc>{BASIS}lager/</loc>', f'<loc>{BASIS}lager/</loc>' + bilder, 1)
+            x = x.replace(f'<loc>{BASIS}</loc>', f'<loc>{BASIS}</loc><image:image><image:loc>{BASIS}og-bild.jpg</image:loc></image:image>', 1)
+            open(sm, 'w', encoding='utf-8').write(x)
     # Web-Manifest + favicon.ico
     json.dump({'name': 'Velocenter Hessert', 'short_name': 'Velocenter', 'start_url': '/', 'display': 'browser', 'lang': 'de',
                'background_color': '#F4F1EC', 'theme_color': '#C8102E',
