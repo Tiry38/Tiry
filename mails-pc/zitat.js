@@ -1,11 +1,24 @@
 // Zitat im Schreibfenster – gleiche Regel wie src/core/zitat.ts (Kopie: die Oberfläche lädt src/core nicht).
 export const ZITAT_KOPF = /^(Am .+ schrieb .+:|On .+ wrote:|-{5,} ?Weitergeleitete Nachricht ?-{5,}|-{5,} ?Forwarded message ?-{5,})\s*$/m;
+/** Ein Kopf zählt nur, wenn danach wirklich zitiert wird („>“-Zeile bzw. Von:/Datum: bei Weiterleitung) – wie src/core/zitat.ts. */
+function zitatAnfang(t) {
+    const re = new RegExp(ZITAT_KOPF.source, 'gm');
+    for (let m = re.exec(t); m; m = re.exec(t)) {
+        const naechste = t.slice(m.index + m[0].length).split('\n').find((z) => z.trim()) ?? '';
+        const weiter = /Weitergeleitete Nachricht|Forwarded message/.test(m[0]);
+        if (weiter ? /^\s*(Von|Datum|From|Date):/i.test(naechste) : /^\s*>/.test(naechste))
+            return m.index;
+        if (re.lastIndex === m.index)
+            re.lastIndex++;
+    }
+    return -1;
+}
 export function trenneZitat(text) {
     const t = text.replace(/\r/g, '');
-    const m = ZITAT_KOPF.exec(t);
-    if (!m)
+    const i = zitatAnfang(t);
+    if (i < 0)
         return { eigen: t, zitat: '' };
-    return { eigen: t.slice(0, m.index).replace(/\s+$/, ''), zitat: t.slice(m.index).replace(/\s+$/, '') };
+    return { eigen: t.slice(0, i).replace(/\s+$/, ''), zitat: t.slice(i).replace(/\s+$/, '') };
 }
 export function mitZitat(eigen, zitat) {
     const e = eigen.replace(/\s+$/, '');

@@ -64,6 +64,7 @@ export class PostfachUI {
     weiter;
     offen = null;
     laedt = false;
+    ladeLauf = 0;
     zaehlTimer;
     fernListe = 0;
     /** Rückgängig für die letzte Postfach-Aktion – sagt ehrlich, ob etwas zurückkam. */
@@ -102,6 +103,7 @@ export class PostfachUI {
               <button class="einklappen pf-ordner-knopf" id="pf-ordner-knopf" aria-label="Ordner ein-/ausklappen" title="Ordner ein-/ausklappen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
               <label class="pf-suche"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
                 <span class="unsichtbar">Suchen</span><input type="search" id="pf-suche" placeholder="Suchen: Absender, Betreff, Text"></label>
+              <button class="knopf voll pf-neu-klein" data-pf="neu-klein" aria-label="Neue Mail" title="Neue Mail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Neu</span></button>
               </div>
               <select id="pf-ordnerwahl" aria-label="Ordner"></select>
             </div>
@@ -109,6 +111,7 @@ export class PostfachUI {
               <div class="pf-titelknoepfe">
                 <button class="knopf klein pf-alles" id="pf-gelesen" title="Alle Mails hier als gelesen markieren"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12.5l4 4 8-9M10 16.5l1 1 9-10"/></svg>Alle gelesen</button>
                 <button class="knopf klein pf-alles pf-spamweg" id="pf-spamweg" hidden title="Alle Mails im Spam in den Papierkorb legen (30 Tage zurückholbar)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>Alles löschen</button>
+                <button class="knopf klein pf-alles pf-spamweg" id="pf-trashweg" hidden title="Alles im Papierkorb endgültig löschen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>Papierkorb leeren</button>
                 <button class="knopf klein pf-alles" id="pf-alles" title="Alle Mails aus dem Posteingang in ihre Ordner verteilen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h6l2 2h10v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1zM12 11v5M9.5 13.5 12 16l2.5-2.5"/></svg>Alles einordnen</button>
               </div></div>
             <div class="pf-einordnen" id="pf-einordnen" hidden></div>
@@ -137,9 +140,11 @@ export class PostfachUI {
                 catch { /* egal */ }
             });
             this.wurzel.querySelector('[data-pf="neu"]').addEventListener('click', () => this.schreiben({}));
+            this.wurzel.querySelector('[data-pf="neu-klein"]').addEventListener('click', () => this.schreiben({}));
             $('#pf-alles', this.wurzel).addEventListener('click', () => void this.allesEinordnen());
             $('#pf-gelesen', this.wurzel).addEventListener('click', () => void this.alleGelesen());
             $('#pf-spamweg', this.wurzel).addEventListener('click', () => void this.spamLeeren());
+            $('#pf-trashweg', this.wurzel).addEventListener('click', () => void this.papierkorbLeeren());
             // Esc hebt eine Ordner-Auswahl auf (nicht, wenn gerade ein Fenster oder das Schreiben offen ist)
             document.addEventListener('keydown', (e) => {
                 if (e.key !== 'Escape' || !this.wahlModus || document.querySelector('dialog[open], .tm-schreiben') || this.wurzel.closest('[hidden]'))
@@ -262,8 +267,10 @@ export class PostfachUI {
     /** Zuletzt gesehene Listen je Ordner/Suche – für sofortiges Umschalten. */
     listen = new Map();
     async laden(mehr = false) {
-        if (this.laedt)
-            return;
+        // Laufnummer statt Sperre: jeder Aufruf lädt, gezeichnet wird nur das Ergebnis des jüngsten (schneller Ordnerwechsel zeigt nie den falschen Ordner)
+        if (mehr && this.laedt)
+            return; // „Ältere laden“ nicht doppelt
+        const lauf = ++this.ladeLauf;
         this.laedt = true;
         const ol = $('#pf-zeilen', this.wurzel);
         const name = this.ordner.find((o) => o.id === this.aktiv)?.name ?? 'Posteingang';
@@ -271,6 +278,7 @@ export class PostfachUI {
         $('#pf-alles', this.wurzel).hidden = this.aktiv !== 'INBOX' || !!this.suche;
         $('#pf-gelesen', this.wurzel).hidden = ['SENT', 'TRASH', 'DRAFT', 'SPAM'].includes(this.aktiv) || !!this.suche;
         $('#pf-spamweg', this.wurzel).hidden = this.aktiv !== 'SPAM' || !!this.suche;
+        $('#pf-trashweg', this.wurzel).hidden = this.aktiv !== 'TRASH' || !!this.suche;
         // Sofort zeigen, was wir von diesem Ordner schon kennen – frische Liste kommt im Hintergrund nach
         const schluessel = `${this.aktiv}|${this.suche}`;
         const bekannt = this.listen.get(schluessel);
@@ -285,20 +293,32 @@ export class PostfachUI {
         }
         try {
             const r = await this.api.rufe('pfListe', this.aktiv, this.suche, mehr ? this.weiter : undefined);
-            if (`${this.aktiv}|${this.suche}` !== schluessel)
-                return; // inzwischen anderer Ordner gewählt
-            this.zeilen = mehr ? [...this.zeilen, ...r.zeilen] : r.zeilen;
-            this.weiter = r.weiter;
-            if (!mehr)
-                this.listen.set(schluessel, { zeilen: r.zeilen, weiter: r.weiter });
+            if (lauf !== this.ladeLauf || `${this.aktiv}|${this.suche}` !== schluessel)
+                return; // inzwischen neuer Aufruf / anderer Ordner
+            if (mehr) {
+                this.zeilen = [...this.zeilen, ...r.zeilen.filter((z) => !this.zeilen.some((x) => x.id === z.id))];
+                this.weiter = r.weiter;
+            }
+            else if (bekannt && this.zeilen.length > r.zeilen.length && r.zeilen.length) {
+                // Auffrischen (z. B. neue Mail): erste Seite erneuern, schon geladene ältere Mails behalten – keine Sprünge in der Liste
+                const neu = new Set(r.zeilen.map((z) => z.id)), grenze = r.zeilen[r.zeilen.length - 1].datum;
+                this.zeilen = [...r.zeilen, ...this.zeilen.filter((z) => !neu.has(z.id) && z.datum <= grenze)];
+            }
+            else {
+                this.zeilen = r.zeilen;
+                this.weiter = r.weiter;
+            }
+            this.listen.set(schluessel, { zeilen: this.zeilen, weiter: this.weiter });
             this.listeZeichnen();
             void this.api.rufe('pfVorladen', this.zeilen.slice(0, 8).map((z) => z.id)).catch(() => { });
         }
         catch (e) {
-            ol.innerHTML = `<li class="pf-lade">Konnte nicht laden: ${h(e.message)}</li>`;
+            if (lauf === this.ladeLauf)
+                ol.innerHTML = `<li class="pf-lade">Konnte nicht laden: ${h(e.message)}</li>`;
         }
         finally {
-            this.laedt = false;
+            if (lauf === this.ladeLauf)
+                this.laedt = false;
         }
     }
     datum(t) {
@@ -467,6 +487,22 @@ export class PostfachUI {
         this.melde(text);
         try {
             await this.api.rufe('pfAktion', ids, t);
+            if (t === 'stern' || t === 'sternWeg') {
+                const an = t === 'stern';
+                if (an) {
+                    if (!m.labelIds.includes('STARRED'))
+                        m.labelIds.push('STARRED');
+                }
+                else
+                    m.labelIds = m.labelIds.filter((l) => l !== 'STARRED');
+                const k = this.wurzel.querySelector('#pf-lesen [data-tat="stern"], #pf-lesen [data-tat="sternWeg"]');
+                if (k) {
+                    k.dataset.tat = an ? 'sternWeg' : 'stern';
+                    k.classList.toggle('an', an);
+                    k.title = an ? 'Stern entfernen' : 'Mit Stern markieren';
+                    k.setAttribute('aria-pressed', String(an));
+                }
+            }
             this.melde(text, this.zurueckHolen); // Rückgängig erst, wenn Gmail es wirklich gemacht hat
             if (!weg)
                 void this.laden();
@@ -731,6 +767,33 @@ export class PostfachUI {
         catch (e) {
             this.melde(`Hat nicht geklappt: ${e.message}`);
             void this.laden();
+        }
+        finally {
+            k.disabled = false;
+        }
+    }
+    /** Papierkorb endgültig leeren – mit klarer Rückfrage, nicht rückgängig zu machen. */
+    async papierkorbLeeren() {
+        const o = this.ordner.find((x) => x.id === 'TRASH');
+        const n = Math.max(this.zeilen.length, Number(o?.gesamt ?? 0));
+        if (!(await this.frage('Papierkorb endgültig leeren?', `${n > this.zeilen.length ? `${n.toLocaleString('de-DE')} Mails` : 'Alle Mails'} im Papierkorb werden <b>für immer gelöscht</b>. Das lässt sich nicht rückgängig machen. Mails mit Stern bleiben.`, 'Endgültig löschen')))
+            return;
+        const k = $('#pf-trashweg', this.wurzel);
+        k.disabled = true;
+        const vorher = this.zeilen;
+        this.zeilen = [];
+        this.listeZeichnen();
+        this.melde('Leere den Papierkorb …');
+        try {
+            const weg = await this.api.rufe('pfPapierkorbLeeren');
+            this.listen.clear();
+            this.melde(weg ? `${weg.toLocaleString('de-DE')} Mails endgültig gelöscht.` : 'Der Papierkorb war schon leer.');
+            void this.ordnerLaden();
+        }
+        catch (e) {
+            this.zeilen = vorher;
+            this.listeZeichnen();
+            this.melde(`Nicht geleert: ${e.message}`);
         }
         finally {
             k.disabled = false;
@@ -1095,6 +1158,8 @@ export class PostfachUI {
         el.setAttribute('aria-modal', 'true');
         el.setAttribute('aria-label', 'Mail schreiben');
         let anhaenge = [];
+        // Weiterleiten: Anhänge der Ursprungsmail gehen mit (einzeln entfernbar); geladen werden sie erst beim Senden
+        const mailAnh = [...(v.mailAnhaenge ?? [])];
         // Antwort/Weiterleitung: im Feld steht nur der eigene Text – die Ursprungsmail kommt unter Gruß und Signatur
         const { eigen: eigenText, zitat } = trenneZitat(v.text ?? '');
         const d = new Date(), zw = (n) => String(n).padStart(2, '0');
@@ -1215,8 +1280,10 @@ export class PostfachUI {
                 }, 500);
             });
         const schliessen = () => { clearTimeout(et); el.remove(); document.removeEventListener('keydown', esc); };
-        const esc = (e) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]'))
-            void zumachen(); };
+        const esc = (e) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) {
+            e.preventDefault();
+            setTimeout(() => void zumachen(), 0);
+        } };
         // ---------------- Entwurf: automatisch in Gmail speichern ----------------
         let entwurfId = v.entwurfId ?? null;
         let gesendet = false, sendet = false, geaendert = false, et;
@@ -1282,6 +1349,8 @@ export class PostfachUI {
                 if (this.aktiv === 'DRAFT')
                     void this.laden();
             }
+            else
+                text.focus(); // Weiterschreiben: Fokus zurück in den Text
         };
         document.addEventListener('keydown', esc);
         el.querySelectorAll('[data-x]').forEach((b) => b.addEventListener('click', () => void zumachen()));
@@ -1313,9 +1382,14 @@ export class PostfachUI {
                     summe += a.groesse;
             }
             el.querySelector('#tm-anh').innerHTML = anhaenge.map((a, i) => `<li class="${a.gross ? 'gross' : ''}"><span>${h(a.name)}</span><small>${mb(a.groesse)}${a.gross ? ' · als Download-Link (Google Drive)' : ''}</small>
-        <button class="einklappen" data-weg="${i}" aria-label="${h(a.name)} entfernen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`).join('');
+        <button class="einklappen" data-weg="${i}" aria-label="${h(a.name)} entfernen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`).join('')
+                + mailAnh.map((a, i) => `<li><span>${h(a.name)}</span><small>${mb(a.groesse)}</small>
+        <button class="einklappen" data-weg-mail="${i}" aria-label="${h(a.name)} entfernen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`).join('');
             el.querySelectorAll('[data-weg]').forEach((b) => b.addEventListener('click', () => { anhaenge.splice(Number(b.dataset.weg), 1); anhZeichnen(); vorschau(); }));
+            el.querySelectorAll('[data-weg-mail]').forEach((b) => b.addEventListener('click', () => { mailAnh.splice(Number(b.dataset.wegMail), 1); anhZeichnen(); }));
         };
+        if (mailAnh.length)
+            anhZeichnen();
         el.querySelector('[data-anhang]').addEventListener('click', async () => {
             try {
                 anhaenge = [...anhaenge, ...(await this.api.rufe('pfAnhangWaehlen'))];
@@ -1371,7 +1445,7 @@ export class PostfachUI {
             const liste = (s) => s.split(/[,;]/).map((x) => x.trim()).filter(Boolean);
             try {
                 const r = await this.api.rufe('pfSenden', { an: liste(feld('an').value), cc: liste(feld('cc').value), betreff: feld('betreff').value, text: mitZitat(text.value, zitat),
-                    threadId: v.threadId, inReplyTo: v.inReplyTo, references: v.references, anhaenge, gestaltet, persoenlich, entwurfId });
+                    threadId: v.threadId, inReplyTo: v.inReplyTo, references: v.references, anhaenge, mailAnhaenge: mailAnh, gestaltet, persoenlich, entwurfId });
                 gesendet = true;
                 schliessen();
                 this.melde(r.links ? `Gesendet – ${r.links} große ${r.links === 1 ? 'Datei' : 'Dateien'} als Download-Link.` : 'Gesendet.');

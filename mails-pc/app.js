@@ -607,14 +607,13 @@ async function regeln() {
             const id = Number(li.dataset.id);
             if (b.dataset.tat === 'schalten') {
                 const an = b.getAttribute('aria-checked') !== 'true';
-                b.setAttribute('aria-checked', String(an));
-                li.classList.toggle('aus', !an);
+                const stelle = (x) => { b.setAttribute('aria-checked', String(x)); b.setAttribute('aria-label', `Regel ${x ? 'ausschalten' : 'einschalten'}`); li.classList.toggle('aus', !x); };
+                stelle(an);
                 try {
                     await api.rufe('regelSchalten', id, an);
                 }
                 catch (e) {
-                    b.setAttribute('aria-checked', String(!an));
-                    li.classList.toggle('aus', an);
+                    stelle(!an);
                     melde(`Hat nicht geklappt: ${e.message}`);
                 }
             }
@@ -1260,7 +1259,8 @@ async function start() {
     catch { /* älteres Programm */ }
     zeigeUpdate(await api.rufe('updateStand'));
     await laden();
-    zeigeAnsicht(new URLSearchParams(location.search).get('ansicht') ?? (z.angemeldet ? 'postfach' : 'cockpit'));
+    // am Handy gibt es auf der Aufräumer-Seite kein Postfach (pfLesen fehlt dort) → Start im Cockpit
+    zeigeAnsicht(new URLSearchParams(location.search).get('ansicht') ?? (z.angemeldet && !z.handy ? 'postfach' : 'cockpit'));
     maschine.start();
     window.__bereit = true;
     setTimeout(zeigeNeu, 1200);

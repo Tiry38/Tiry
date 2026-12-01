@@ -1,6 +1,17 @@
 // „Was ist neu“ – wie bei SparRadar: nach jeder Aktualisierung einmal kurz zeigen, was sich geändert hat.
 // Pflege: Bei jeder Änderung, die Tiry merkt, oben einen Eintrag mit der nächsthöheren Nummer ergänzen (einfaches Deutsch).
 export const NEU = [
+    { nr: 19, datum: '01.12.2026', texte: [
+            'Großer Prüf-Durchgang: über 60 Fehler gefunden und behoben – jeder mit einem eigenen Test.',
+            'Papierkorb leeren mit einem Klick (endgültig, mit Rückfrage). Dafür einmal neu bei Google anmelden: Einstellungen → Konto → „Neu anmelden“.',
+            'Nie mehr Mails von Kontakten oder Velocenter in den Spam, nur weil eine Signaturprüfung fehlschlägt.',
+            'Versand-Infos, Bestellungen, Mahnungen und Codes bleiben überall im Posteingang – auch beim Aufräumen alter Mails.',
+            'Antworten an Absender mit Komma im Namen („Mustermann, Max“) klappt; Weiterleiten nimmt die Anhänge mit.',
+            'Fotos von iPhones und Anhänge aus Outlook werden vollständig angezeigt.',
+            'Schmales Fenster: „Neue Mail“-Knopf oben; schneller Ordnerwechsel zeigt immer den richtigen Ordner.',
+            'Handy: Zurück-Taste schließt genau das oberste Fenster; angefangene Mail geht nicht mehr ohne Rückfrage verloren.',
+            'Abgleich PC ⇄ Handy verliert nichts mehr – auch Regeln, Einstellungen und Rückgängig kommen an.',
+        ] },
     { nr: 18, datum: '01.12.2026', texte: [
             'Löschen ohne Animation: gelöschte Mails und Ordner verschwinden sofort, kein Funkenregen mehr – nichts hängt.',
         ] },
