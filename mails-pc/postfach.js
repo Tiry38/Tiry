@@ -1,7 +1,7 @@
 import { mailBilder } from './mailBilder.js';
 import { schonGegruesst } from './gruss.js';
 import { trenneZitat, mitZitat, zitatVorschau } from './zitat.js';
-import { zerfliessen, strahl, zerbrechen, nachruecken } from './licht.js';
+import { strahl, nachruecken } from './licht.js';
 const KAT = { wichtig: 'Wichtig', persoenlich: 'Persönlich', werbung: 'Werbung', newsletter: 'Newsletter', benachrichtigung: 'Info', spam: 'Spam', phishing: 'Betrug' };
 const h = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = (s, r = document) => r.querySelector(s);
@@ -718,15 +718,13 @@ export class PostfachUI {
             return;
         const k = $('#pf-spamweg', this.wurzel);
         k.disabled = true;
-        const ol = $('#pf-zeilen', this.wurzel);
-        for (const li of Array.from(ol.querySelectorAll('.pf-li')).slice(0, 12))
-            zerfliessen(li, farbeZeile(li.querySelector('.pf-zeile')));
+        // sofort leer zeigen (ohne Animation) – Google arbeitet im Hintergrund
+        this.zeilen = [];
+        this.listeZeichnen();
         this.melde('Lösche den Spam …');
         try {
             const weg = await this.api.rufe('pfSpamLeeren');
-            this.zeilen = [];
             this.listen.clear();
-            this.listeZeichnen();
             this.melde(weg ? `${weg.toLocaleString('de-DE')} Spam-Mails im Papierkorb.` : 'Im Spam war nichts.', weg ? this.zurueckHolen : undefined);
             void this.ordnerLaden();
         }
@@ -859,7 +857,6 @@ export class PostfachUI {
                 this.melde(`${n.toLocaleString('de-DE')} Mails und die Ordner sind zurück.`);
                 void this.ordnerLaden();
             });
-            ids.forEach((oid, n) => setTimeout(() => zerbrechen(this.ordnerKnopf(oid)?.closest('li')), n * 70));
             if (ids.includes(this.aktiv))
                 this.ordnerWaehlen('INBOX');
             this.gewaehlt.clear();
@@ -934,7 +931,6 @@ export class PostfachUI {
                 this.melde(`${n.toLocaleString('de-DE')} Mails und der Ordner sind zurück.`);
                 void this.ordnerLaden();
             });
-            zerbrechen(this.ordnerKnopf(id)?.closest('li'));
             if (this.aktiv === id)
                 this.ordnerWaehlen('INBOX');
             setTimeout(() => void this.ordnerLaden(), 120);
@@ -988,14 +984,16 @@ export class PostfachUI {
         const i = this.zeilen.findIndex((z) => z.id === id);
         const zeile = this.wurzel.querySelector(`.pf-zeile[data-id="${CSS.escape(id)}"]`);
         const li = zeile?.closest('li');
-        if (effekt === 'zerfall')
-            zerfliessen(li, farbeZeile(zeile));
-        else if (effekt)
+        // Löschen ohne Animation (Funken/Zerfall ließen das Programm auf schwachen PCs hängen) – Verschieben behält den kurzen Lichtstrahl
+        if (effekt && effekt !== 'zerfall')
             strahl(li, effekt, farbeZeile(zeile));
         this.zeilen = this.zeilen.filter((z) => z.id !== id);
         for (const l of this.listen.values())
             l.zeilen = l.zeilen.filter((z) => z.id !== id);
-        nachruecken($('#pf-zeilen', this.wurzel), 'li', (el) => el.querySelector('.pf-zeile')?.dataset.id ?? (el.classList.contains('pf-gruppe') ? `g:${el.textContent}` : undefined), () => this.listeZeichnen());
+        if (effekt === 'zerfall')
+            this.listeZeichnen();
+        else
+            nachruecken($('#pf-zeilen', this.wurzel), 'li', (el) => el.querySelector('.pf-zeile')?.dataset.id ?? (el.classList.contains('pf-gruppe') ? `g:${el.textContent}` : undefined), () => this.listeZeichnen());
         const naechste = this.zeilen[Math.min(i, this.zeilen.length - 1)];
         if (naechste && $('.pf', this.wurzel).dataset.offen === 'ja' && matchMedia('(min-width: 1100px)').matches)
             void this.oeffnen(naechste.id);
