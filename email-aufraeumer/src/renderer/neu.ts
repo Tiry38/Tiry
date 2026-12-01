@@ -2,6 +2,11 @@
 // Pflege: Bei jeder Änderung, die Tiry merkt, oben einen Eintrag mit der nächsthöheren Nummer ergänzen (einfaches Deutsch).
 
 export const NEU: Array<{ nr: number; datum: string; texte: string[] }> = [
+  { nr: 15, datum: '01.12.2026', texte: [
+    'Antworten und Weiterleiten: Erst dein Text, dann Gruß und Kontakt – darunter sauber abgesetzt die ursprüngliche Mail mit „Am … schrieb …“. Keine „>“-Zeichen mehr im Text.',
+    'Im Schreibfenster tippst du nur noch deinen eigenen Text; die ursprüngliche Mail steht schon so darunter, wie sie ankommt.',
+    'Mails, die nur als Webseite kommen (z. B. Shops), werden als gut lesbarer Text zitiert.',
+  ] },
   { nr: 14, datum: '01.12.2026', texte: [
     'Handy: Das Postfach hat jetzt dieselbe Nacht-Farbwelt wie der Aufräumer, das PC-Programm und deine Mails – Titel in Champagner, Wasser am unteren Rand.',
     'Der Aufräumer startet zuverlässig, auch wenn ein Teil der Anzeige fehlt.',

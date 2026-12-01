@@ -1,5 +1,6 @@
 import { mailBilder, type MailBilder } from './mailBilder.js';
 import { schonGegruesst } from './gruss.js';
+import { trenneZitat, mitZitat, zitatVorschau } from './zitat.js';
 import { zerfliessen, strahl, zerbrechen, nachruecken } from './licht.js';
 // Tiry's Mails – das Postfach: Ordner | Liste | Lesen, dazu Schreiben.
 type Kat = 'wichtig' | 'persoenlich' | 'werbung' | 'newsletter' | 'benachrichtigung' | 'spam' | 'phishing';
@@ -693,6 +694,8 @@ export class PostfachUI {
     el.className = 'tm-schreiben'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Mail schreiben');
     type Datei = { name: string; mime: string; groesse: number; pfad: string; gross?: boolean };
     let anhaenge: Datei[] = [];
+    // Antwort/Weiterleitung: im Feld steht nur der eigene Text – die Ursprungsmail kommt unter Gruß und Signatur
+    const { eigen: eigenText, zitat } = trenneZitat(v.text ?? '');
     const d = new Date(), zw = (n: number) => String(n).padStart(2, '0');
     const SPEK = '<span class="tm-zeichen" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>';
     // Geschrieben wird direkt in der gestalteten Mail – genau so, wie sie beim Empfänger ankommt
@@ -706,7 +709,7 @@ export class PostfachUI {
         <article class="tm-brief" aria-label="Deine Mail – so kommt sie an">
           <img class="tm-b-held tm-design" id="tm-kopfbild" src="post/nachtsee.jpg" alt="" width="600" height="300">
           <label class="tm-b-titelfeld"><span class="unsichtbar">Betreff</span><textarea name="betreff" class="tm-b-titel" rows="1" placeholder="Betreff">${h(v.betreff ?? '')}</textarea></label>
-          <label class="tm-b-textfeld"><span class="unsichtbar">Text</span><textarea name="text" class="tm-b-text" placeholder="Schreib einfach los …">${h(v.text ?? '')}</textarea></label>
+          <label class="tm-b-textfeld"><span class="unsichtbar">Text</span><textarea name="text" class="tm-b-text" placeholder="Schreib einfach los …">${h(eigenText)}</textarea></label>
           <p class="tm-b-gruss" id="tm-gruss">Mit freundlichen Grüßen<br><span id="tm-gruss-name"></span></p>
           <ul class="tm-anhaenge" id="tm-anh"></ul>
           <img class="tm-b-logo tm-design" id="tm-sigbild" src="post/kontakt.jpg" alt="Kontakt" width="600" height="150">
@@ -725,6 +728,7 @@ export class PostfachUI {
               <label class="breit">Handy – gilt für Anrufen und WhatsApp<input data-sig="mobil" placeholder="Handynummer" inputmode="tel"></label>
             </div>
           </div>
+          ${zitat ? `<section class="tm-b-zitat" aria-label="Ursprüngliche Mail">${zitatVorschau(zitat)}</section>` : ''}
           <div class="tm-b-spektrum tm-design"><i></i><i></i><i></i><i></i><i></i></div>
         </article>
       </div>
@@ -804,7 +808,7 @@ export class PostfachUI {
     const entwurfInfo = el.querySelector('#tm-entwurf')!;
     const felderJetzt = () => {
       const liste = (s: string) => s.split(/[,;]/).map((x) => x.trim()).filter(Boolean);
-      return { an: liste(feld('an').value), cc: liste(feld('cc').value), betreff: feld('betreff').value, text: text.value, threadId: v.threadId, inReplyTo: v.inReplyTo, references: v.references };
+      return { an: liste(feld('an').value), cc: liste(feld('cc').value), betreff: feld('betreff').value, text: mitZitat(text.value, zitat), threadId: v.threadId, inReplyTo: v.inReplyTo, references: v.references };
     };
     const hatInhalt = () => { const f = felderJetzt(); return !!(f.an.length || f.cc.length || f.betreff.trim() || f.text.trim()); };
     const entwurfSpeichern = async () => {
@@ -865,7 +869,7 @@ export class PostfachUI {
     el.querySelector('[data-test]')!.addEventListener('click', async (ev) => {
       const b = ev.currentTarget as HTMLButtonElement; b.disabled = true; status.textContent = persoenlich ? 'Test wird hochgeladen …' : 'Bilder werden vorbereitet …';
       try {
-        const an = await this.api.rufe('pfTestMail', { betreff: feld('betreff').value, text: text.value, anhaenge: anhaenge.filter((a) => !a.gross), gestaltet, persoenlich });
+        const an = await this.api.rufe('pfTestMail', { betreff: feld('betreff').value, text: mitZitat(text.value, zitat), anhaenge: anhaenge.filter((a) => !a.gross), gestaltet, persoenlich });
         status.textContent = `Test ist unterwegs an ${an} – schau gleich in deinen Posteingang.`;
       } catch (e) { status.textContent = ''; this.melde((e as Error).message); }
       finally { b.disabled = false; }
@@ -885,7 +889,7 @@ export class PostfachUI {
       while (entwurfLauf) await entwurfLauf;
       const liste = (s: string) => s.split(/[,;]/).map((x) => x.trim()).filter(Boolean);
       try {
-        const r = await this.api.rufe('pfSenden', { an: liste(feld('an').value), cc: liste(feld('cc').value), betreff: feld('betreff').value, text: text.value,
+        const r = await this.api.rufe('pfSenden', { an: liste(feld('an').value), cc: liste(feld('cc').value), betreff: feld('betreff').value, text: mitZitat(text.value, zitat),
           threadId: v.threadId, inReplyTo: v.inReplyTo, references: v.references, anhaenge, gestaltet, persoenlich, entwurfId });
         gesendet = true;
         schliessen();

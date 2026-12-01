@@ -10,6 +10,7 @@
 //  - Apple Mail/iOS bekommen zusätzlich eine CSS-Lichtbewegung; alle anderen ignorieren sie einfach
 //  - kleiner als 102 KB, damit Gmail die Mail nicht abschneidet
 
+import { trenneZitat, zitatTeile } from './zitat';
 import type { Signatur } from './types';
 
 export interface VorlageDaten {
@@ -76,6 +77,8 @@ const HELL = '#f3efe8';
 const TEXT = '#c3c8d0';
 const LEISE = '#7d838d';
 const AKZENT = '#f6c945';
+const ZITAT_TEXT = '#aab0b9';
+const ZITAT_LINIE = '#3a414b';
 /** Betreff: warmes Champagner-Gold – hebt sich vom weißen Text ab, weicher als das Bernstein der Links */
 const TITEL = '#ecc98f';
 const SANS = "-apple-system, 'SF Pro Display', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
@@ -147,9 +150,35 @@ function signaturBlock(d: VorlageDaten): string {
   </table>`;
 }
 
+/** Ursprungsmail unter der Signatur: Kopfzeile leise, Text gut lesbar mit Linie links, ältere Zitate eine Stufe eingerückt. */
+function zitatHtml(zitat: string): string {
+  const { kopf, text } = zitatTeile(zitat);
+  const link = (t: string) => t.replace(/(https?:\/\/[^\s<]+)/g, `<a href="$1" style="color:${TEXT};text-decoration:underline;text-underline-offset:3px;word-break:break-all">$1</a>`);
+  const absatz = (a: string, tiefe: number): string => {
+    const zeilen = a.split('\n');
+    if (tiefe < 3 && zeilen.every((z) => z.startsWith('>'))) {
+      const innen = zeilen.map((z) => z.replace(/^> ?/, '')).join('\n');
+      return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 14px"><tr>
+        <td width="2" bgcolor="${LINIE}" style="background:${LINIE};width:2px;font-size:1px">&nbsp;</td>
+        <td style="padding:0 0 0 14px">${innen.split(/\n{2,}/).filter((x) => x.trim()).map((x) => absatz(x, tiefe + 1)).join('')}</td></tr></table>`;
+    }
+    return `<p style="margin:0 0 14px;font:400 15px/1.65 ${SANS};color:${tiefe ? LEISE : ZITAT_TEXT};word-break:break-word">${link(esc(a)).replace(/\n/g, '<br>')}</p>`;
+  };
+  const inhalt = text.split(/\n{2,}/).filter((a) => a.trim()).map((a) => absatz(a, 0)).join('');
+  return `<tr><td class="tm-rand" style="padding:0 32px 30px">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
+      <tr><td style="border-top:1px solid ${LINIE};padding:24px 0 14px;font:400 13px/1.55 ${SANS};color:${LEISE}">${kopf.map((k) => esc(k)).join('<br>')}</td></tr>
+      <tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
+        <td width="2" bgcolor="${ZITAT_LINIE}" style="background:${ZITAT_LINIE};width:2px;font-size:1px">&nbsp;</td>
+        <td style="padding:2px 0 0 16px">${inhalt || `<p style="margin:0;font:italic 14px/1.6 ${SANS};color:${LEISE}">(ohne Text)</p>`}</td></tr></table></td></tr>
+    </table>
+  </td></tr>`;
+}
+
 export function vorlageHtml(d: VorlageDaten): string {
-  const teile = absaetze(d.text);
-  const vorschauText = esc(d.text.replace(/\s+/g, ' ').slice(0, 140));
+  const { eigen, zitat } = trenneZitat(d.text);
+  const teile = absaetze(eigen);
+  const vorschauText = esc(eigen.replace(/\s+/g, ' ').slice(0, 140));
   const dat = d.datum ?? new Date();
   const TAGE = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
   const MONATE_LANG = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
@@ -236,7 +265,7 @@ export function vorlageHtml(d: VorlageDaten): string {
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0">
       ${koerper}
       ${dateiBlock}
-      ${schonGegruesst(d.text) ? '' : `<tr><td style="padding:6px 0 0;font:400 16px/1.65 ${SANS};color:${TEXT}">Mit freundlichen Grüßen<br><span style="color:${HELL}">${esc((d.signatur?.name ?? '').trim() || d.vonName)}</span></td></tr>`}
+      ${schonGegruesst(eigen) ? '' : `<tr><td style="padding:6px 0 0;font:400 16px/1.65 ${SANS};color:${TEXT}">Mit freundlichen Grüßen<br><span style="color:${HELL}">${esc((d.signatur?.name ?? '').trim() || d.vonName)}</span></td></tr>`}
     </table>
   </td></tr>
 
@@ -245,6 +274,8 @@ export function vorlageHtml(d: VorlageDaten): string {
     <img src="${d.bilder?.logo ?? LOGOBILD}" width="600" height="150" alt="Kontakt" style="display:block;width:100%;max-width:600px;height:auto;border:0;color:${HELL};font:300 40px/150px ${SANS}">
   </td></tr>
   <tr><td class="tm-rand" style="padding:4px 32px 34px">${signaturBlock(d)}</td></tr>
+  ${zitat ? `<!-- Ursprungsmail: erst nach Gruß und Signatur -->
+  ${zitatHtml(zitat)}` : ''}
 
   <!-- Spektrum als Abschluss -->
   <tr><td><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;table-layout:fixed"><tr>${verlaufZellen(100).map((f) =>

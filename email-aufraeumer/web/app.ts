@@ -1,5 +1,6 @@
 import { mailBilder, dataZuBytes } from '../src/renderer/mailBilder';
 import { schonGegruesst } from '../src/renderer/gruss';
+import { trenneZitat, mitZitat, zitatVorschau } from '../src/renderer/zitat';
 // Tiry's Mails – Handy-App. Gleicher Kern wie am PC (src/core), Gmail direkt über das Netz.
 import { dunkelCss, dunkelMarkieren, schonDunkel } from '../src/core/dunkel';
 import { Postfach, type Ordner, type Zeile, type Lesen } from '../src/core/postfach';
@@ -808,6 +809,8 @@ const GRENZE = 24 * 1024 * 1024;
 function schreiben(v: SchreibStart) {
   history.pushState({ schreiben: 1 }, '');
   const dateien: Array<{ name: string; mime: string; daten: Uint8Array }> = [];
+  // Antwort/Weiterleitung: im Feld nur der eigene Text – die Ursprungsmail steht unter Gruß und Signatur
+  const { eigen: eigenText, zitat } = trenneZitat(v.text ?? '');
   const e = ebene('schreib-ebene', `<div class="ebene-kopf">
       <button class="ikon" data-s="zu" aria-label="Verwerfen">${ik('zu')}</button><span class="platz"></span>
       <label class="ikon" aria-label="Datei anhängen">${ik('klammer')}<input type="file" multiple hidden id="s-datei"></label>
@@ -819,7 +822,7 @@ function schreiben(v: SchreibStart) {
       <article class="brief" id="s-brief" aria-label="Deine Mail – so kommt sie an">
         <img class="brief-held design" id="s-kopfbild" src="post/nachtsee.jpg" alt="" width="600" height="300">
         <textarea class="brief-titel" id="s-betreff" rows="1" aria-label="Betreff" placeholder="Betreff" enterkeyhint="next">${h(v.betreff ?? '')}</textarea>
-        <textarea class="brief-text" id="s-text" aria-label="Nachricht" placeholder="Schreib einfach los …">${h(v.text ?? '')}</textarea>
+        <textarea class="brief-text" id="s-text" aria-label="Nachricht" placeholder="Schreib einfach los …">${h(eigenText)}</textarea>
         <p class="brief-gruss" id="s-gruss">Mit freundlichen Grüßen<br><span id="s-gruss-name">Tiry</span></p>
         <div class="dateien" id="s-dateien"></div>
         <img class="brief-logo design" src="post/kontakt.jpg" alt="Kontakt" width="600" height="150">
@@ -828,6 +831,7 @@ function schreiben(v: SchreibStart) {
           <div class="brief-knoepfe"><img id="s-anruf" alt="Anrufen" width="270" height="75"><img id="s-wa" alt="WhatsApp" width="270" height="75"></div>
           <div class="brief-fuss"><small>Gesendet mit Tiry&#8217;s Mails</small><span class="brief-zeichen" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></div>
         </div>
+        ${zitat ? `<section class="brief-zitat" aria-label="Ursprüngliche Mail">${zitatVorschau(zitat)}</section>` : ''}
         <div class="brief-spektrum design"></div>
       </article>
       <div class="schreib-optionen"><label class="schalter"><input type="checkbox" id="s-gestaltet" checked>Gestaltet senden (deine Vorlage)</label></div>
@@ -880,7 +884,7 @@ function schreiben(v: SchreibStart) {
     const ok = await sicher(async () => {
       if (DEMO) { await new Promise((r) => setTimeout(r, 700)); }
       await post.senden({ an: liste($<HTMLInputElement>('#s-an', e.el).value), cc: liste($<HTMLInputElement>('#s-cc', e.el).value),
-        betreff: betreff.value.replace(/\s*\n\s*/g, ' ').trim(), text: t.value, threadId: v.threadId, inReplyTo: v.inReplyTo, references: v.references,
+        betreff: betreff.value.replace(/\s*\n\s*/g, ' ').trim(), text: mitZitat(t.value, zitat), threadId: v.threadId, inReplyTo: v.inReplyTo, references: v.references,
         anhaenge: dateien, gestaltet: $<HTMLInputElement>('#s-gestaltet', e.el).checked, vonName: 'Tiry', ...(({ vorschau: _v, ...rest }) => rest)(await mailZusatz()) });
       return true;
     });

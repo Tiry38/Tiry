@@ -5,6 +5,13 @@ import type { Kategorie, Mail } from './types';
 import { parseAdresse, parseAdressListe, dekodiereMimeWort } from './headers';
 import { zerlegeVoll, baueMail, betreffMit, type VolleMail, type Anhang } from './mime';
 import { vorlageHtml, signaturText, BILD_CID, grussText, schonGegruesst } from './vorlage';
+import { trenneZitat, htmlZuText, textAufraeumen, zitatDatum } from './zitat';
+
+/** Text-Fassung: eigener Text, Gruß, Signatur – erst DANACH das Zitat (wie in jedem guten Mailprogramm). */
+export function textFassung(text: string, signatur?: Partial<Signatur>): string {
+  const { eigen, zitat } = trenneZitat(text);
+  return eigen + (schonGegruesst(eigen) ? '' : `\n\n${grussText(signatur?.name)}`) + signaturText(signatur) + (zitat ? `\n\n${zitat}` : '');
+}
 import type { Signatur } from './types';
 
 export interface Ordner { id: string; name: string; art: 'system' | 'firma' | 'sorte' | 'eigen'; ungelesen?: number }
@@ -151,9 +158,10 @@ export class Postfach {
   async vorlage(id: string, art: 'antworten' | 'allen' | 'weiter') {
     const m = await this.lesen(id);
     const ich = this.eigeneAdresse().toLowerCase();
-    const zitat = `\n\nAm ${new Date(m.datum).toLocaleString('de-DE')} schrieb ${m.von} <${m.vonAdresse}>:\n` +
-      (m.text ?? (m.html ?? '').replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<[^>]+>/g, ' ').replace(/\s+\n/g, '\n'))
-        .split('\n').map((z) => `> ${z}`).join('\n');
+    // Ursprungsmail als lesbarer Text (HTML-Mails werden sauber umgewandelt, nicht nur Tags entfernt)
+    const ursprung = textAufraeumen(m.text?.trim() ? m.text : htmlZuText(m.html ?? ''));
+    const absender = m.von && m.von !== m.vonAdresse ? `${m.von} <${m.vonAdresse}>` : m.vonAdresse;
+    const zitat = `Am ${zitatDatum(m.datum)} schrieb ${absender}:\n` + ursprung.split('\n').map((z) => (z ? `> ${z}` : '>')).join('\n');
     const antwortAn = m.headers['reply-to'] || m.headers['from'] || '';
     let an: string[] = [], cc: string[] = [];
     if (art === 'antworten') an = [antwortAn];
@@ -164,7 +172,9 @@ export class Postfach {
     }
     return {
       an, cc, betreff: betreffMit(art === 'weiter' ? 'Fwd' : 'Re', m.betreff),
-      text: art === 'weiter' ? `\n\n---------- Weitergeleitete Nachricht ----------\nVon: ${m.von} <${m.vonAdresse}>\nDatum: ${new Date(m.datum).toLocaleString('de-DE')}\nBetreff: ${m.betreff}\n\n${m.text ?? ''}` : zitat,
+      text: art === 'weiter'
+        ? `\n\n---------- Weitergeleitete Nachricht ----------\nVon: ${absender}\nDatum: ${zitatDatum(m.datum)}\nBetreff: ${m.betreff}${m.an ? `\nAn: ${m.an}` : ''}\n\n${ursprung}`
+        : `\n\n${zitat}`,
       threadId: art === 'weiter' ? undefined : m.threadId,
       inReplyTo: art === 'weiter' ? undefined : m.headers['message-id'],
       references: art === 'weiter' ? undefined : [m.headers['references'], m.headers['message-id']].filter(Boolean).join(' '),
@@ -180,7 +190,7 @@ export class Postfach {
     const ein = b ? { kopf: `cid:${BILD_CID.kopf}`, logo: `cid:${BILD_CID.logo}`, anruf: b.anruf ? `cid:${BILD_CID.anruf}` : undefined, whatsapp: b.whatsapp ? `cid:${BILD_CID.whatsapp}` : undefined, karte: b.karte ? `cid:${BILD_CID.karte}` : undefined } : undefined;
     const html = e.gestaltet === false ? undefined : vorlageHtml({ betreff: e.betreff, text: e.text, vonName: e.vonName ?? 'Tiry', links: e.links, signatur: e.signatur, bilder: ein, kopfMitText: !!b?.persoenlich, nameImBild: false,
       anhaenge: e.anhaenge?.map((a) => ({ name: a.name, groesse: a.daten.length })) });
-    const raw = baueMail({ von: this.eigeneAdresse(), an, cc: e.cc, bcc: e.bcc, betreff: e.betreff, text: e.text + (schonGegruesst(e.text) ? '' : `\n\n${grussText(e.signatur?.name)}`) + signaturText(e.signatur), inReplyTo: e.inReplyTo, references: e.references, anhaenge: e.anhaenge, html,
+    const raw = baueMail({ von: this.eigeneAdresse(), an, cc: e.cc, bcc: e.bcc, betreff: e.betreff, text: textFassung(e.text, e.signatur), inReplyTo: e.inReplyTo, references: e.references, anhaenge: e.anhaenge, html,
       bilder: html && b ? [{ cid: BILD_CID.kopf, mime: 'image/jpeg', name: 'kopf.jpg', daten: b.kopf }, { cid: BILD_CID.logo, mime: 'image/jpeg', name: 'signatur.jpg', daten: b.logo },
         ...(b.anruf ? [{ cid: BILD_CID.anruf, mime: 'image/png', name: 'anrufen.png', daten: b.anruf }] : []), ...(b.whatsapp ? [{ cid: BILD_CID.whatsapp, mime: 'image/png', name: 'whatsapp.png', daten: b.whatsapp }] : []), ...(b.karte ? [{ cid: BILD_CID.karte, mime: 'image/png', name: 'kontakt-daten.png', daten: b.karte }] : [])] : undefined });
     await this.gmail.sendeMail(raw, e.threadId);
