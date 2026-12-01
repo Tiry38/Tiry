@@ -1211,7 +1211,20 @@ export class Aufraeumer extends Ereignisse {
   async abgleichPc() {
     if (!this.gmail.standSpeichern || !this.gmail.entwurfDatei) return;
     const h = await this.gmail.entwurfDatei(HANDY_DATEN);
-    if (h) { const n = handyImport(this.db, JSON.parse(h) as HandyDaten); if (n) { this.log(`${n} Einträge vom Handy übernommen.`); this.emit('aktion', null); } }
+    if (h) {
+      const vorher = { stand: this.db.get<number>('handyStand', 0), intervall: this.db.einstellungen().intervallSek };
+      const n = handyImport(this.db, JSON.parse(h) as HandyDaten);
+      if (n) this.log(`${n} Einträge vom Handy übernommen.`);
+      // am Handy ausgeschaltete/gelöschte Regeln: zugehörige Gmail-Filter entfernen
+      const weg = this.db.get<string[]>('filterZuLoeschen', []);
+      if (weg.length) {
+        const rest: string[] = [];
+        for (const fid of weg) { try { await this.gmail.filterLoeschen(fid); } catch (e) { if (!/not ?found|404|nicht gefunden/i.test((e as Error).message)) rest.push(fid); } }
+        this.db.set('filterZuLoeschen', rest);
+      }
+      if (this.db.einstellungen().intervallSek !== vorher.intervall) this.neuPlanen(); // am Handy geänderter Abstand gilt sofort
+      if (n || this.db.get<number>('handyStand', 0) !== vorher.stand) this.emit('aktion', null); // auch Regel-/Einstellungs-Änderungen zeigen
+    }
     const fp = pcFingerabdruck(this.db);
     if (fp === this.db.get<string>('pcDatenFp', '') && this.jetzt() - this.db.get<number>('pcDatenZeit', 0) < 60 * 60_000) return;
     if (this.jetzt() - this.db.get<number>('pcDatenZeit', 0) < 5 * 60_000 && this.db.get<number>('pcDatenZeit', 0)) return;

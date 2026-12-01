@@ -155,3 +155,21 @@ describe('Abgleich PC ⇄ Handy – Regression', () => {
     expect(zeile).toMatch(/z\.handy/);
   });
 });
+
+import { Aufraeumer as Dienst } from '../src/core/service';
+import { SpeicherGmail } from '../src/core/speicherGmail';
+import { Speicher as Db } from '../src/core/db';
+import { datenNachricht as dn, HANDY_DATEN as HD } from '../src/core/abgleich';
+describe('Dienst: Folgen des Handy-Abgleichs', () => {
+  it('Gmail-Filter einer am Handy ausgeschalteten Regel wird am PC gelöscht', async () => {
+    const gmail = new SpeicherGmail(); const db = new Db(':memory:');
+    const d = new Dienst({ gmail, db, jetzt: () => Date.now() });
+    const fid = await gmail.filterAnlegen({ from: 'x@y.de' }, { addLabelIds: ['TRASH'], removeLabelIds: ['INBOX'] });
+    db.set('filterZuLoeschen', [fid]);
+    (gmail as any).entwurfDatei = async (b: string) => (b === HD ? JSON.stringify({ v: 1, zeit: Date.now(), protokoll: [], regeln: [], pruefen: [], verarbeitet: [] }) : null);
+    await d.abgleichPc();
+    expect(gmail.filter.find((f: any) => f.id === fid)).toBeUndefined();
+    expect(db.get<string[]>('filterZuLoeschen', [])).toEqual([]);
+    void dn;
+  });
+});
