@@ -61,7 +61,7 @@ export const METADATEN_HEADER = [
 
 /** Quoten-Einheiten laut Gmail-API-Doku (pro Methode). */
 export const QUOTE: Record<string, number> = {
-  getProfile: 1, 'messages.list': 5, 'messages.get': 5, 'history.list': 2, 'messages.modify': 5, 'messages.batchModify': 50,
+  getProfile: 1, 'messages.list': 5, 'messages.get': 5, 'history.list': 2, 'messages.modify': 5, 'messages.batchModify': 50, 'messages.batchDelete': 50,
   'messages.trash': 5, 'messages.untrash': 5, 'labels.list': 1, 'labels.create': 5, 'filters.list': 1, 'filters.create': 5,
   'filters.delete': 5, 'drafts.create': 10, 'drafts.update': 15, 'drafts.list': 5, 'drafts.get': 5, 'messages.send': 100, 'messages.attachments.get': 5, 'labels.get': 1, 'labels.delete': 5, 'drafts.delete': 10,
 };

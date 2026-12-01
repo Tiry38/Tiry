@@ -275,7 +275,7 @@ export class Postfach {
         continue;
       }
       const add = vorher.filter((l) => !ist.labelIds.includes(l) && l !== 'TRASH');
-      const rem = ist.labelIds.filter((l) => !vorher.includes(l) && l !== 'TRASH');
+      const rem = ist.labelIds.filter((l) => !vorher.includes(l) && l !== 'TRASH' && l !== 'STARRED'); // Stern setzt nur Tiry – bleibt
       if (add.length || rem.length) await this.gmail.modify(id, add, rem);
       this.cache.delete(id); n++;
     }

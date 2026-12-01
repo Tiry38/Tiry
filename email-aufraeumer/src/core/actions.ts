@@ -84,15 +84,21 @@ export class Ausfuehrer {
           nachher = simuliere(vorher, plan);
         } else if (plan.add.length || plan.remove.length) {
           let add = await Promise.all(plan.add.map((n) => this.labelId(n)));
-          try { await this.gmail.modify(mail.id, add, plan.remove); }
+          let remove = plan.remove;
+          try { await this.gmail.modify(mail.id, add, remove); }
           catch (err) {
-            // Ordner wurde inzwischen gelöscht (in Gmail oder als leerer Ordner) – gemerkte ID ist ungültig: neu holen, einmal wiederholen
+            // Ordner wurde inzwischen gelöscht – gemerkte ID ist ungültig. Eigene Etiketten (Aufräumer/…) dürfen neu entstehen,
+            // von Tiry gelöschte Ordner NIE: dann ohne diesen Ordner, und die Mail bleibt im Posteingang.
             if (!/invalid label|label.*not found|notFound/i.test((err as Error).message)) throw err;
             this.labelCacheLeeren();
-            add = await Promise.all(plan.add.map((n) => this.labelId(n)));
-            await this.gmail.modify(mail.id, add, plan.remove);
+            const da = new Set((await this.gmail.labels()).map((l) => l.name));
+            const erlaubt = (n: string) => SYSTEM_LABELS.has(n) || n.startsWith('CATEGORY_') || n === LABEL_PREFIX || n.startsWith(`${LABEL_PREFIX}/`) || da.has(n);
+            const fehlen = plan.add.filter((n) => !erlaubt(n));
+            if (fehlen.length) { remove = remove.filter((l) => l !== 'INBOX'); hinweise.push(`Ordner „${fehlen.join('“, „')}“ gibt es nicht mehr – Mail bleibt im Posteingang.`); }
+            add = await Promise.all(plan.add.filter(erlaubt).map((n) => this.labelId(n)));
+            if (add.length || remove.length) await this.gmail.modify(mail.id, add, remove);
           }
-          nachher = [...new Set([...vorher.filter((l) => !plan.remove.includes(l)), ...add])];
+          nachher = [...new Set([...vorher.filter((l) => !remove.includes(l)), ...add])];
         }
         if (plan.abmelden && !this.db.istAbgemeldet(s.absender)) {
           const r = await abmelden(s.listUnsubscribe, { gmail: this.gmail, eigeneAdresse: this.opt.eigeneAdresse(), phishing: e.kategorie === 'phishing', post: this.opt.post });

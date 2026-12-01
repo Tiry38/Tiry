@@ -782,7 +782,7 @@ function zeigeNeu() {
   const zu = () => { alsGesehen(); d.classList.remove('neu-dialog'); };
   d.querySelector('button')!.addEventListener('click', () => { d.close(); zu(); });
   d.addEventListener('cancel', zu, { once: true });
-  d.showModal();
+  d.showModal(); d.scrollTop = 0; requestAnimationFrame(() => { d.scrollTop = 0; });
 }
 
 function updateText(s: any): string {

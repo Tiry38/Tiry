@@ -71,9 +71,13 @@ export function zerlegeVoll(m: any): VolleMail {
     if (typ === 'multipart/mixed') {
       // alle Textteile der Reihe nach aneinanderhängen; Bilder dazwischen (nur mit HTML-Fassung und wenn das HTML sie nicht schon selbst zeigt)
       const mitHtml = kinder.some((k) => k.html !== null);
+      // Text-Teil, dessen Inhalt schon in einem HTML-Geschwister steht (Text + HTML derselben Nachricht), nicht doppelt zeigen
+      const flach = (x: string) => x.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase();
+      const htmlFlach = kinder.filter((k) => k.html !== null).map((k) => flach(k.html!));
+      const doppelt = (t: string) => { const f = flach(t); return !!f && htmlFlach.some((x) => x.includes(f)); };
       const html = mitHtml ? kinder.map((k) => {
         if (k.bildCid) return kinder.some((x) => x.html?.includes(`cid:${k.bildCid}`)) ? null : `<img src="cid:${k.bildCid}" alt="" style="max-width:100%">`;
-        return k.html ?? (k.text !== null ? textZuHtml(k.text) : null);
+        return k.html ?? (k.text !== null && !doppelt(k.text) ? textZuHtml(k.text) : null);
       }).filter((x): x is string => x !== null).join('\n') : null;
       const texte = kinder.map((k) => k.text).filter((x): x is string => x !== null);
       return { html, text: texte.length ? texte.join('\n\n') : null };

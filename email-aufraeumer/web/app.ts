@@ -240,14 +240,14 @@ function listeGeruest() {
       arbeitet(true);
       const n = await sicher(() => post.papierkorbLeeren());
       if (n === undefined) return;
-      toast(n ? `${n.toLocaleString('de-DE')} Mails endgültig gelöscht.` : 'Der Papierkorb war schon leer.'); blitz(); void laden(true, true);
+      toast(n ? `${n.toLocaleString('de-DE')} ${n === 1 ? 'Mail' : 'Mails'} endgültig gelöscht.` : 'Der Papierkorb war schon leer.'); blitz(); void laden(true, true);
       return;
     }
     if (!confirm('Alle Mails im Spam in den Papierkorb legen? Dort kannst du sie noch 30 Tage zurückholen. Mails mit Stern bleiben.')) return;
     arbeitet(true);
     const n = await sicher(() => post.spamLeeren());
     if (n === undefined) return;
-    toast(n ? `${n.toLocaleString('de-DE')} Spam-Mails im Papierkorb.` : 'Im Spam war nichts.', n ? async () => { arbeitet(true); await sicher(() => post.rueckgaengig()); await laden(true, true); } : undefined);
+    toast(n ? `${n.toLocaleString('de-DE')} ${n === 1 ? 'Spam-Mail' : 'Spam-Mails'} im Papierkorb.` : 'Im Spam war nichts.', n ? async () => { arbeitet(true); await sicher(() => post.rueckgaengig()); await laden(true, true); } : undefined);
     blitz(); void laden(true, true);
   });
   // Postfach: zurück zum Posteingang bzw. nach oben – dieselbe Leiste wie im Aufräumer

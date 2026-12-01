@@ -279,10 +279,13 @@ export class Aufraeumer extends Ereignisse {
       const text = `${s.betreff} ${mail.snippet}`;
       // Kontakte (Leute, denen Tiry schreibt) werden nie aus dem Posteingang geräumt – nur das Ordner-Etikett
       const kontakt = !!s.absender && this.db.istKontakt(s.absender);
-      const bleibt = kontakt || Aufraeumer.bleibtImPosteingang(text);
+      // Firma mit eigenem Ordner: neue Mails bleiben bis „Alles einordnen“ im Posteingang (Tirys Regel) – nur Werbung/Newsletter dürfen gleich raus
+      const firmenOrdner = !!ordner || this.ordnerListe().some((o) => o.name === gelernt.ordner);
+      const firmaBleibt = firmenOrdner && !['werbung', 'newsletter'].includes(entscheidung.kategorie);
+      const bleibt = kontakt || firmaBleibt || Aufraeumer.bleibtImPosteingang(text);
       const plan: Plan = { aktionen: ['label'], add: [gelernt.ordner], remove: [], papierkorb: false, abmelden: false };
       if (!bleibt && mail.labelIds.includes('INBOX')) { plan.remove.push('INBOX'); plan.aktionen.push('archivieren'); }
-      const grund = `${gelernt.grund} Sicherheit ${Math.round(gelernt.sicherheit * 100)} %.${bleibt ? ` Bleibt trotzdem im Posteingang (${kontakt ? 'jemand, dem du schreibst' : 'Versand, Bestellung oder Zeitkritisches räumst du selbst weg'}) – nur mit Ordner-Etikett.` : ''}`;
+      const grund = `${gelernt.grund} Sicherheit ${Math.round(gelernt.sicherheit * 100)} %.${bleibt ? ` Bleibt trotzdem im Posteingang (${kontakt ? 'jemand, dem du schreibst' : firmaBleibt ? 'neue Firmen-Mails bleiben bis „Alles einordnen“' : 'Versand, Bestellung oder Zeitkritisches räumst du selbst weg'}) – nur mit Ordner-Etikett.` : ''}`;
       id = await this.aus.ausfuehren(mail, s, { ...entscheidung, begruendung: grund }, plan, { durchlauf, trocken: e.trockenlauf, zeit });
       this.db.markiereVerarbeitet(mail.id, zeit);
       if (!still) this.emit('aktion', this.db.eintrag(id));

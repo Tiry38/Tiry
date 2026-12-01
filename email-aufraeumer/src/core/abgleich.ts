@@ -90,7 +90,8 @@ function offeneAenderungen(db: Speicher, seit: number) {
   return {
     pruefen: alle(db, 'SELECT * FROM pruefen WHERE erledigt IS NOT NULL AND erledigt > ?', seit),
     verarbeitet: alle(db, 'SELECT * FROM verarbeitet WHERE zeit > ?', seit),
-    regeln: regelnAlle.filter((r) => Number(r.erstellt) > seit || (zeiten[schluessel(r)] ?? 0) > seit),
+    // nur am Handy selbst angelegte/geänderte Regeln (regelZeiten) – nicht vom PC übernommene (deren „erstellt“ trägt die PC-Zeit)
+    regeln: regelnAlle.filter((r) => (zeiten[schluessel(r)] ?? 0) > seit),
     regelStand: regelnAlle.filter((r) => (zeiten[schluessel(r)] ?? 0) > seit)
       .map((r) => ({ art: String(r.art), feld: String(r.feld), wert: String(r.wert), aktiv: Number(r.aktiv), zeit: zeiten[schluessel(r)] })),
     regelWeg: db.regelnGeloescht().filter((w) => w.zeit > seit),
