@@ -2,6 +2,9 @@
 // Pflege: Bei jeder Änderung, die Tiry merkt, oben einen Eintrag mit der nächsthöheren Nummer ergänzen (einfaches Deutsch).
 
 export const NEU: Array<{ nr: number; datum: string; texte: string[] }> = [
+  { nr: 18, datum: '01.12.2026', texte: [
+    'Löschen ohne Animation: gelöschte Mails und Ordner verschwinden sofort, kein Funkenregen mehr – nichts hängt.',
+  ] },
   { nr: 17, datum: '01.12.2026', texte: [
     'Spam-Ordner: neuer Knopf „Alles löschen“ (PC und Handy) – alles kommt in den Papierkorb, dort noch 30 Tage zurückholbar. Mails mit Stern bleiben. Mit Rückgängig.',
     '„Alles einordnen“ und „Alle gelesen“ stehen nur noch dort, wo sie Sinn ergeben (nicht mehr im Spam).',
