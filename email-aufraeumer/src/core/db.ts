@@ -81,9 +81,18 @@ export class Speicher {
     if (!gespeichert) { this.set('einstellungen', std); return std; }
     return { ...std, ...gespeichert, aktionen: { ...std.aktionen, ...(gespeichert.aktionen ?? {}) } };
   }
-  speichereEinstellungen(teil: Partial<Einstellungen>): Einstellungen {
-    const neu = { ...this.einstellungen(), ...teil };
+  /** Speichert Einstellungen und merkt je geändertem Feld die Änderungszeit (für den Abgleich PC ⇄ Handy: neuere Seite gewinnt). */
+  speichereEinstellungen(teil: Partial<Einstellungen>, zeit = Date.now()): Einstellungen {
+    const alt = this.einstellungen();
+    const neu = { ...alt, ...teil };
     this.set('einstellungen', neu);
+    const geaendert = Object.keys(teil).filter((f) => JSON.stringify((alt as any)[f]) !== JSON.stringify((teil as any)[f]));
+    if (geaendert.length) {
+      const felder = this.get<Record<string, number>>('einstellungenFelder', {});
+      for (const f of geaendert) felder[f] = zeit;
+      this.set('einstellungenFelder', felder);
+      this.set('einstellungenZeit', zeit);
+    }
     return neu;
   }
 
@@ -178,14 +187,44 @@ export class Speicher {
     this.db.prepare(`INSERT INTO regeln(art, feld, wert, kategorie, aktiv, bestaetigt, erstellt) VALUES(?,?,?,?,1,1,?)
       ON CONFLICT(art, feld, wert) DO UPDATE SET bestaetigt = bestaetigt + 1, aktiv = 1, kategorie = excluded.kategorie`)
       .run(art, feld, wert, kategorie, zeit);
+    this.regelZeitMerken(art, feld, wert, zeit);
+    const weg = this.regelnGeloescht();
+    if (weg.some((x) => x.art === art && x.feld === feld && x.wert === wert)) this.set('regelnGeloescht', weg.filter((x) => !(x.art === art && x.feld === feld && x.wert === wert)));
     return this.regelZeile(this.db.prepare('SELECT * FROM regeln WHERE art = ? AND feld = ? AND wert = ?').get(art, feld, wert));
   }
-  regelSchalten(id: number, aktiv: boolean) { this.db.prepare('UPDATE regeln SET aktiv = ? WHERE id = ?').run(aktiv ? 1 : 0, id); }
+  regelSchalten(id: number, aktiv: boolean, zeit = Date.now()) {
+    const r = this.db.prepare('SELECT art, feld, wert FROM regeln WHERE id = ?').get(id) as any;
+    this.db.prepare('UPDATE regeln SET aktiv = ? WHERE id = ?').run(aktiv ? 1 : 0, id);
+    if (r) this.regelZeitMerken(r.art, r.feld, r.wert, zeit);
+  }
   regelFilter(id: number, filterId: string | null) { this.db.prepare('UPDATE regeln SET gmail_filter_id = ? WHERE id = ?').run(filterId, id); }
-  regelLoeschen(id: number) { this.db.prepare('DELETE FROM regeln WHERE id = ?').run(id); }
+  regelLoeschen(id: number, zeit = Date.now()) {
+    const r = this.db.prepare('SELECT art, feld, wert FROM regeln WHERE id = ?').get(id) as any;
+    this.db.prepare('DELETE FROM regeln WHERE id = ?').run(id);
+    if (r) this.regelWegMerken(r.art, r.feld, r.wert, zeit);
+  }
   /** Entfernt eine gegenteilige Regel (z. B. gelernt „weg“, wenn Tiry „behalten“ sagt). */
-  regelEntfernen(art: Regel['art'], feld: Regel['feld'], wert: string) {
-    this.db.prepare('DELETE FROM regeln WHERE art = ? AND feld = ? AND wert = ?').run(art, feld, wert.toLowerCase());
+  regelEntfernen(art: Regel['art'], feld: Regel['feld'], wert: string, zeit = Date.now()) {
+    const r = this.db.prepare('DELETE FROM regeln WHERE art = ? AND feld = ? AND wert = ?').run(art, feld, wert.toLowerCase());
+    if (Number(r.changes)) this.regelWegMerken(art, feld, wert.toLowerCase(), zeit);
+  }
+
+  // ---------- Regel-Änderungen für den Abgleich PC ⇄ Handy (in kv – keine neue Spalte, damit ältere Geräte die Daten weiter lesen) ----------
+  /** Wann eine Regel zuletzt angelegt, gelernt oder ein-/ausgeschaltet wurde („art|feld|wert“ → Zeit). */
+  regelZeiten(): Record<string, number> { return this.get<Record<string, number>>('regelZeiten', {}); }
+  /** Gelöschte Regeln mit Zeitpunkt (die neuesten 500). */
+  regelnGeloescht(): Array<{ art: string; feld: string; wert: string; zeit: number }> { return this.get('regelnGeloescht', []); }
+  private regelZeitMerken(art: string, feld: string, wert: string, zeit: number) {
+    const z = this.regelZeiten();
+    z[`${art}|${feld}|${wert}`] = zeit;
+    const k = Object.keys(z);
+    if (k.length > 3000) for (const alt of k.sort((a, b) => z[a] - z[b]).slice(0, k.length - 3000)) delete z[alt];
+    this.set('regelZeiten', z);
+  }
+  private regelWegMerken(art: string, feld: string, wert: string, zeit: number) {
+    const w = this.regelnGeloescht().filter((x) => !(x.art === art && x.feld === feld && x.wert === wert));
+    w.push({ art, feld, wert, zeit });
+    this.set('regelnGeloescht', w.slice(-500));
   }
 
   // ---------- Absender ----------

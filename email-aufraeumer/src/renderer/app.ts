@@ -888,7 +888,8 @@ async function start() {
   try { obStand = await api.rufe('oberflaecheStand'); } catch { /* älteres Programm */ }
   zeigeUpdate(await api.rufe('updateStand'));
   await laden();
-  zeigeAnsicht(new URLSearchParams(location.search).get('ansicht') ?? (z.angemeldet ? 'postfach' : 'cockpit'));
+  // am Handy gibt es auf der Aufräumer-Seite kein Postfach (pfLesen fehlt dort) → Start im Cockpit
+  zeigeAnsicht(new URLSearchParams(location.search).get('ansicht') ?? (z.angemeldet && !z.handy ? 'postfach' : 'cockpit'));
   maschine.start();
   (window as any).__bereit = true;
   setTimeout(zeigeNeu, 1200);
