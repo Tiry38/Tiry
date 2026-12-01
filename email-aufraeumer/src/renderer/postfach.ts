@@ -734,12 +734,15 @@ export class PostfachUI {
   }
 
   /** Schreibfenster (neu, Antwort, Weiterleitung): Vollbild mit Tinten-Hintergrund und Live-Vorschau. */
-  schreiben(v: { an?: string[]; cc?: string[]; betreff?: string; text?: string; threadId?: string; inReplyTo?: string; references?: string; entwurfId?: string | null }) {
+  schreiben(v: { an?: string[]; cc?: string[]; betreff?: string; text?: string; threadId?: string; inReplyTo?: string; references?: string; entwurfId?: string | null;
+    mailAnhaenge?: Array<{ name: string; mime: string; groesse: number; mailId: string; anhangId: string }> }) {
     document.querySelector('.tm-schreiben')?.remove();
     const el = document.createElement('section');
     el.className = 'tm-schreiben'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Mail schreiben');
     type Datei = { name: string; mime: string; groesse: number; pfad: string; gross?: boolean };
     let anhaenge: Datei[] = [];
+    // Weiterleiten: Anhänge der Ursprungsmail gehen mit (einzeln entfernbar); geladen werden sie erst beim Senden
+    const mailAnh = [...(v.mailAnhaenge ?? [])];
     // Antwort/Weiterleitung: im Feld steht nur der eigene Text – die Ursprungsmail kommt unter Gruß und Signatur
     const { eigen: eigenText, zitat } = trenneZitat(v.text ?? '');
     const d = new Date(), zw = (n: number) => String(n).padStart(2, '0');
@@ -902,9 +905,13 @@ export class PostfachUI {
       let summe = 0;
       for (const a of [...anhaenge].sort((x, y) => x.groesse - y.groesse)) { a.gross = summe + a.groesse > GRENZE; if (!a.gross) summe += a.groesse; }
       el.querySelector('#tm-anh')!.innerHTML = anhaenge.map((a, i) => `<li class="${a.gross ? 'gross' : ''}"><span>${h(a.name)}</span><small>${mb(a.groesse)}${a.gross ? ' · als Download-Link (Google Drive)' : ''}</small>
-        <button class="einklappen" data-weg="${i}" aria-label="${h(a.name)} entfernen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`).join('');
+        <button class="einklappen" data-weg="${i}" aria-label="${h(a.name)} entfernen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`).join('')
+        + mailAnh.map((a, i) => `<li><span>${h(a.name)}</span><small>${mb(a.groesse)}</small>
+        <button class="einklappen" data-weg-mail="${i}" aria-label="${h(a.name)} entfernen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></li>`).join('');
       el.querySelectorAll<HTMLButtonElement>('[data-weg]').forEach((b) => b.addEventListener('click', () => { anhaenge.splice(Number(b.dataset.weg), 1); anhZeichnen(); vorschau(); }));
+      el.querySelectorAll<HTMLButtonElement>('[data-weg-mail]').forEach((b) => b.addEventListener('click', () => { mailAnh.splice(Number(b.dataset.wegMail), 1); anhZeichnen(); }));
     };
+    if (mailAnh.length) anhZeichnen();
     el.querySelector('[data-anhang]')!.addEventListener('click', async () => {
       try { anhaenge = [...anhaenge, ...(await this.api.rufe('pfAnhangWaehlen'))]; anhZeichnen(); vorschau(); } catch (e) { this.melde((e as Error).message); }
     });
@@ -936,7 +943,7 @@ export class PostfachUI {
       const liste = (s: string) => s.split(/[,;]/).map((x) => x.trim()).filter(Boolean);
       try {
         const r = await this.api.rufe('pfSenden', { an: liste(feld('an').value), cc: liste(feld('cc').value), betreff: feld('betreff').value, text: mitZitat(text.value, zitat),
-          threadId: v.threadId, inReplyTo: v.inReplyTo, references: v.references, anhaenge, gestaltet, persoenlich, entwurfId });
+          threadId: v.threadId, inReplyTo: v.inReplyTo, references: v.references, anhaenge, mailAnhaenge: mailAnh, gestaltet, persoenlich, entwurfId });
         gesendet = true;
         schliessen();
         this.melde(r.links ? `Gesendet – ${r.links} große ${r.links === 1 ? 'Datei' : 'Dateien'} als Download-Link.` : 'Gesendet.');

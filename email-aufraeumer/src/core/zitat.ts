@@ -4,12 +4,27 @@
 /** Erste Zeile eines Zitats: „Am … schrieb …:“ (auch Gmail/Outlook-Englisch) oder der Kopf einer Weiterleitung. */
 export const ZITAT_KOPF = /^(Am .+ schrieb .+:|On .+ wrote:|-{5,} ?Weitergeleitete Nachricht ?-{5,}|-{5,} ?Forwarded message ?-{5,})\s*$/m;
 
+/**
+ * Wo beginnt das Zitat? Ein Kopf zählt nur, wenn danach wirklich zitiert wird: bei „Am … schrieb …:“ folgt eine Zeile mit „>“,
+ * bei einer Weiterleitung folgen Von:/Datum:-Zeilen. Eigener Text wie „Am Freitag schrieb mir Shimano:“ bleibt eigener Text.
+ */
+function zitatAnfang(t: string): number {
+  const re = new RegExp(ZITAT_KOPF.source, 'gm');
+  for (let m = re.exec(t); m; m = re.exec(t)) {
+    const naechste = t.slice(m.index + m[0].length).split('\n').find((z) => z.trim()) ?? '';
+    const weiter = /Weitergeleitete Nachricht|Forwarded message/.test(m[0]);
+    if (weiter ? /^\s*(Von|Datum|From|Date):/i.test(naechste) : /^\s*>/.test(naechste)) return m.index;
+    if (re.lastIndex === m.index) re.lastIndex++;
+  }
+  return -1;
+}
+
 /** Trennt den eigenen Text vom angehängten Zitat. zitat = '' wenn keins da ist. */
 export function trenneZitat(text: string): { eigen: string; zitat: string } {
   const t = text.replace(/\r/g, '');
-  const m = ZITAT_KOPF.exec(t);
-  if (!m) return { eigen: t, zitat: '' };
-  return { eigen: t.slice(0, m.index).replace(/\s+$/, ''), zitat: t.slice(m.index).replace(/\s+$/, '') };
+  const i = zitatAnfang(t);
+  if (i < 0) return { eigen: t, zitat: '' };
+  return { eigen: t.slice(0, i).replace(/\s+$/, ''), zitat: t.slice(i).replace(/\s+$/, '') };
 }
 
 /** Fügt eigenen Text und Zitat wieder zusammen (Format, das trenneZitat versteht). */

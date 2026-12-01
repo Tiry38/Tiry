@@ -8,7 +8,7 @@ export function parseAdresse(wert: string | undefined): Adresse {
   let name = '', adresse = '';
   const m = roh.match(/^(.*)<([^>]+)>\s*$/);
   if (m) {
-    name = m[1].trim().replace(/^"(.*)"$/, '$1').replace(/\\"/g, '"').trim();
+    name = m[1].trim().replace(/^"(.*)"$/, '$1').replace(/\\(["\\])/g, '$1').trim();
     adresse = m[2].trim();
   } else {
     adresse = roh.replace(/^"|"$/g, '');
@@ -18,32 +18,70 @@ export function parseAdresse(wert: string | undefined): Adresse {
   return { name: dekodiereMimeWort(name), adresse, domain };
 }
 
-/** Mehrere Adressen (To/Cc/Bcc), kommagetrennt – Kommas in Anführungszeichen werden ignoriert. */
-export function parseAdressListe(wert: string | undefined): Adresse[] {
+/**
+ * Empfängerliste als Text an „,“ und „;“ zerlegen – aber nie innerhalb von "…" oder <…> („"Mustermann, Max" <max@kunde.de>“).
+ * Teile ohne @ vor einem „Name <adresse>“ gehören zum Namen (Outlook kopiert „Mustermann, Max <max@kunde.de>“ ohne Anführungszeichen;
+ * die Oberfläche zerlegt eingetippte Empfänger stur an Kommas – hier wird es wieder richtig zusammengesetzt).
+ */
+export function zerlegeAdressText(wert: string | undefined): string[] {
   if (!wert) return [];
   const teile: string[] = [];
-  let akt = '', inZitat = false, inWinkel = false;
+  let akt = '', inZitat = false, inWinkel = false, maskiert = false;
   for (const z of wert) {
-    if (z === '"') inZitat = !inZitat;
-    if (z === '<') inWinkel = true;
-    if (z === '>') inWinkel = false;
-    if (z === ',' && !inZitat && !inWinkel) { teile.push(akt); akt = ''; } else akt += z;
+    if (maskiert) { akt += z; maskiert = false; continue; }
+    if (z === '\\' && inZitat) { akt += z; maskiert = true; continue; }
+    if (z === '"' && !inWinkel) inZitat = !inZitat;
+    if (z === '<' && !inZitat) inWinkel = true;
+    if (z === '>' && !inZitat) inWinkel = false;
+    if ((z === ',' || z === ';') && !inZitat && !inWinkel) { teile.push(akt); akt = ''; } else akt += z;
   }
-  if (akt.trim()) teile.push(akt);
-  return teile.map(parseAdresse).filter((a) => a.adresse.includes('@'));
+  teile.push(akt);
+  const sauber = teile.map((t) => t.replace(/\s+/g, ' ').trim()).filter(Boolean);
+  const out: string[] = [];
+  for (let i = 0; i < sauber.length; i++) {
+    let t = sauber[i];
+    // „Mustermann“ + „Max <max@kunde.de>“ → ein Empfänger (nur wenn der Teil selbst keine Adresse ist)
+    while (!t.includes('@') && !t.includes('<') && i + 1 < sauber.length && /^[^<]*<[^<>]*@[^<>]*>$/.test(sauber[i + 1])) t = `${t}, ${sauber[++i]}`;
+    out.push(t);
+  }
+  return out;
+}
+
+/** Mehrere Adressen (To/Cc/Bcc), kommagetrennt – Kommas in Anführungszeichen werden ignoriert. */
+export function parseAdressListe(wert: string | undefined): Adresse[] {
+  return zerlegeAdressText(wert).map(parseAdresse).filter((a) => a.adresse.includes('@'));
+}
+
+/** „Name <adresse>“ zum Anzeigen/Weitergeben – Namen mit Sonderzeichen (Komma, Punkt …) kommen in Anführungszeichen. */
+export function formatAdresse(name: string, adresse: string): string {
+  const n = name.trim();
+  if (!n || n.toLowerCase() === adresse.toLowerCase()) return adresse;
+  return /[()<>[\]:;@\\,."]/.test(n) ? `"${n.replace(/["\\]/g, '\\$&')}" <${adresse}>` : `${n} <${adresse}>`;
 }
 
 /** RFC-2047-Wörter (=?UTF-8?B?...?=) – Gmail liefert meist schon dekodiert, das ist der Rückfall. */
 export function dekodiereMimeWort(s: string): string {
   // ohne Node-Buffer (läuft auch im Browser der Handy-App); Zeichensatz wird beachtet
-  const bytes = (bin: string) => Uint8Array.from(bin, (c) => c.charCodeAt(0) & 0xff);
   const dek = (b: Uint8Array, cs: string) => { try { return new TextDecoder(cs).decode(b); } catch { return new TextDecoder('utf-8').decode(b); } };
-  return s.replace(/=\?([^?]+)\?([BbQq])\?([^?]*)\?=/g, (_, cs, enc, text) => {
+  const WORT = /=\?([^?]+)\?([BbQq])\?([^?]*)\?=/g;
+  // Leerraum zwischen zwei benachbarten Wörtern zählt nicht (RFC 2047, 6.2): „=?…?= =?…?=“ ergibt ein Wort
+  const t = s.replace(/(=\?[^?]+\?[BbQq]\?[^?]*\?=)\s+(?==\?[^?]+\?[BbQq]\?[^?]*\?=)/g, '$1');
+  // Bytes aufeinanderfolgender Wörter mit gleichem Zeichensatz erst sammeln, dann dekodieren (ein Umlaut kann über die Wortgrenze gehen)
+  let out = '', i = 0, puffer: number[] = [], cs = '';
+  const leeren = () => { if (puffer.length) { out += dek(Uint8Array.from(puffer), cs); puffer = []; } };
+  for (const m of t.matchAll(WORT)) {
+    if (m.index! > i) { leeren(); out += t.slice(i, m.index); }
+    const zs = m[1].split('*')[0].toLowerCase();
+    if (zs !== cs) leeren();
+    cs = zs;
     try {
-      if (enc.toUpperCase() === 'B') return dek(bytes(atob(text)), cs);
-      return dek(bytes(text.replace(/_/g, ' ').replace(/=([0-9A-F]{2})/gi, (_m: string, h: string) => String.fromCharCode(parseInt(h, 16)))), cs);
-    } catch { return text; }
-  });
+      const bin = m[2].toUpperCase() === 'B' ? atob(m[3]) : m[3].replace(/_/g, ' ').replace(/=([0-9A-F]{2})/gi, (_g: string, h: string) => String.fromCharCode(parseInt(h, 16)));
+      for (const c of bin) puffer.push(c.charCodeAt(0) & 0xff);
+    } catch { leeren(); out += m[3]; }
+    i = m.index! + m[0].length;
+  }
+  leeren();
+  return out + t.slice(i);
 }
 
 export interface ListUnsubscribe { http: string[]; mailto: string[]; oneClick: boolean }
