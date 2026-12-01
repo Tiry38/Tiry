@@ -1754,8 +1754,9 @@ button.akpi{cursor:pointer;transition:transform .2s,box-shadow .2s}button.akpi:h
 .antb{display:flex;flex-direction:column;gap:4px}
 .antr{display:grid;grid-template-columns:minmax(96px,1.3fr) repeat(4,minmax(0,1fr));gap:8px;align-items:center;padding:8px 14px;border-radius:999px;font-size:13.5px}
 .antr:nth-child(even){background:#FBF7F2}.antr.z{color:var(--dim)}.antr>span:not(:first-child){text-align:right}
+.ansh .antr{grid-template-columns:minmax(120px,2.4fr) repeat(4,minmax(0,1fr))}.ansh .antr>span:first-child{overflow-wrap:anywhere}
 .anth{font:700 11px/1 var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--dim);background:none!important}
-@media (max-width:520px){.antr{grid-template-columns:minmax(80px,1.3fr) repeat(3,minmax(0,1fr));gap:6px;padding:8px 10px}.antr>span:nth-child(3){display:none}.anth{font-size:9.5px;letter-spacing:.03em}.anb{grid-template-columns:1fr 64px;gap:4px 10px}.anb span{grid-column:1/-1;white-space:normal}}
+@media (max-width:520px){.ansh .anth span[data-k]{font-size:0}.ansh .anth span[data-k]::after{content:attr(data-k);font-size:9.5px}@media (max-width:520px){.ansh .antr{grid-template-columns:minmax(0,2fr) repeat(4,minmax(30px,.7fr))!important}.ansh .antr>span:nth-child(3){display:block!important}.antr{grid-template-columns:minmax(80px,1.3fr) repeat(3,minmax(0,1fr));gap:6px;padding:8px 10px}.antr>span:nth-child(3){display:none}.anth{font-size:9.5px;letter-spacing:.03em}.anb{grid-template-columns:1fr 64px;gap:4px 10px}.anb span{grid-column:1/-1;white-space:normal}}
 /* Übersicht: Homepage jetzt */
 .anow{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin-bottom:16px}
 .anowc{position:relative;padding:22px 24px;border-radius:28px;color:#fff;overflow:hidden;background:radial-gradient(80% 120% at 100% 0%,rgba(184,115,51,.5),transparent 60%),linear-gradient(130deg,#16181E,#2A1016 55%,#8E0B20)}
@@ -6094,7 +6095,9 @@ async function admAnalyse(b){const n=AN.n;b.innerHTML='<div class="anbar">'+[1,7
  const pct=(a,c)=>c?(a/c*100).toLocaleString('de-DE',{maximumFractionDigits:1})+' %':'–';
  const bars=(o,lab,lim,c1,c2,po)=>{const E=Object.entries(o).filter(e=>e[1]>0).sort((a,c)=>c[1]-a[1]).slice(0,lim||10);if(!E.length)return '<p class="admnote">Noch keine Daten.</p>';const mx=E[0][1],tot=Object.values(o).reduce((s,v)=>s+v,0);
   return '<div class="anbl">'+E.map(([k,v])=>'<div class="anb"><span title="'+esc(lab(k))+'">'+esc(lab(k))+'</span><i style="--c1:'+c1+';--c2:'+c2+'"><s style="--w:'+(v/mx*100).toFixed(1)+'%"></s></i><b>'+v.toLocaleString('de-DE')+'<small>'+Math.round(v/tot*100)+' %'+(po&&hatV?anTr(v,po[k]||0):'')+'</small></b></div>').join('')+'</div>'};
- const bikeLab=k=>{const m=(LG.M||[]).find(x=>rk(x).replace(/[^a-z0-9_]/g,'_')===k);return m?m.marke+' '+m.modell:k.replace(/_/g,' ')};
+ const bikeLab=k=>{const m=(LG.M||[]).find(x=>{const r=rk(x).replace(/[^a-z0-9_]/g,'_');return r===k||(k.length>=50&&r.slice(0,k.length)===k)});return m?m.marke+' '+m.modell:k.replace(/_/g,' ')};
+ const shRad=()=>{const T=agg(cur,'shr_'),W=agg(cur,'shw_'),M=agg(cur,'shm_'),O=agg(cur,'sho_'),E=Object.entries(T).filter(e=>e[1]>0).sort((a,c)=>c[1]-a[1]).slice(0,20);if(!E.length)return '<p class="admnote">Noch kein Rad geteilt (Zählung seit 01.12.2026).</p>';
+  return '<div class="antb ansh"><div class="antr anth"><span>Rad</span><span data-k="WA">WhatsApp</span><span data-k="Mail">E-Mail</span><span data-k="Andere">Andere</span><span data-k="Ges.">Gesamt</span></div>'+E.map(([k,v])=>'<div class="antr"><span>'+esc(bikeLab(k))+'</span><span>'+(W[k]||0)+'</span><span>'+(M[k]||0)+'</span><span>'+(O[k]||0)+'</span><span><b>'+v+'</b></span></div>').join('')+'</div>'};
  const dv=agg(cur,'dv_'),hr=agg(cur,'h_'),hmx=Math.max(1,...Object.values(hr));
  const wd=[0,0,0,0,0,0,0];cur.forEach(k=>{wd[new Date(k+'T12:00:00Z').getUTCDay()]+=((D[k]||{}).bs||0)});
  const anf=ks=>sum(ks,'c_anfrage')+sum(ks,'c_probefahrt')+sum(ks,'c_anfragerad')+sum(ks,'c_kontaktform'),bsA=cur.map(k=>(D[k]||{}).bs||0);
@@ -6129,6 +6132,7 @@ async function admAnalyse(b){const n=AN.n;b.innerHTML='<div class="anbar">'+[1,7
   '<section class="acard"><h4>Geräte</h4>'+anDonut(dv)+'</section><section class="acard"><h4>Uhrzeit der Besuche</h4><div class="anhr">'+Array.from({length:24},(_,i)=>{const v=hr[p2(i)]||0;return '<i class="'+(v?'':'z')+'" style="--h:'+(v/hmx*100).toFixed(1)+'%" title="'+i+' Uhr: '+v+' Besuche"></i>'}).join('')+'</div><div class="anhx">'+Array.from({length:24},(_,i)=>'<span>'+(i%3?'':i)+'</span>').join('')+'</div>'+
   '<h4>Wochentage</h4>'+bars(Object.fromEntries([1,2,3,4,5,6,0].map(d=>[d,wd[d]])),k=>DN[k],7,'#A78BFA','#DB2777')+'</section>'+
   '<section class="acard"><h4>Räder geteilt über</h4>'+bars(agg(cur,'sh_'),k=>ANSH[k]||k,8,'#60A5FA','#7C3AED',agg(prv,'sh_'))+'</section>'+
+  '<section class="acard"><h4>Welche Räder wurden geteilt</h4>'+shRad()+'</section>'+
   '<section class="acard"><h4>Kontaktwege im Vergleich</h4>'+bars({wa:sum(cur,'c_wa'),tel:sum(cur,'c_tel'),mail:sum(cur,'c_mail'),anfrage:sum(cur,'c_anfrage'),probefahrt:sum(cur,'c_probefahrt'),anfragerad:sum(cur,'c_anfragerad')},k=>ANC[k]||k,6,'#34D399','#2563EB',{wa:sum(prv,'c_wa'),tel:sum(prv,'c_tel'),mail:sum(prv,'c_mail'),anfrage:sum(prv,'c_anfrage'),probefahrt:sum(prv,'c_probefahrt'),anfragerad:sum(prv,'c_anfragerad')})+'</section></div>'+
   anMore(cur,prv,D,sum,agg,bars,X)+
   (n>=90?'<section class="acard" style="margin-top:16px"><h4>Besuche je Monat</h4>'+bars(mon,k=>MN[+k.slice(5,7)-1]+' '+k.slice(0,4),13,'#FF5A6E','#B87333')+'</section>':'')+
@@ -6367,7 +6371,7 @@ const SHI={wa:'<path d="M20.5 3.5A11 11 0 0 0 3.2 16.8L2 22l5.3-1.4A11 11 0 1 0 
  x:'<path d="M4 4l16 16M20 4 4 20"/>'};
 function shOpen(m,url,t){let el=$('#shs');if(!el){el=document.createElement('div');el.id='shs';el.className='shs';el.hidden=true;document.body.append(el)}
  const v=m.v[LG.vi]||m.v[0]||{},img=fotoSrc(v.bild||'')||'',txt=t+(v.angebot?' – jetzt im Angebot':'')+'\n'+url,E=encodeURIComponent;
- const o=(k,l,c,href,attr)=>'<a href="'+href+'" '+(attr||'target="_blank" rel="noopener"')+' data-shk="'+k+'"><span class="si" style="--c:'+c+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+SHI[k]+'</svg></span>'+l+'</a>';
+ const o=(k,l,c,href,attr)=>'<a href="'+href+'" '+(attr||'target="_blank" rel="noopener"')+' data-noan="1" data-shk="'+k+'"><span class="si" style="--c:'+c+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+SHI[k]+'</svg></span>'+l+'</a>';
  el.innerHTML='<div class="shs-bg" data-shx></div><div class="shs-p" role="dialog" aria-modal="true" aria-labelledby="shsT"><button type="button" class="shs-x" data-shx aria-label="Schließen">×</button>'+
   '<div class="shs-h">'+(img?'<img src="'+esc(img)+'" alt="">':'')+'<div><small>Rad teilen</small><b id="shsT">'+esc(m.marke+' '+m.modell)+'</b></div></div><div class="shs-g">'+
   o('wa','WhatsApp','#25D366','https://wa.me/?text='+E(txt))+o('mail','E-Mail','#2563EB','mailto:?subject='+E(m.marke+' '+m.modell+' – Velocenter Hessert')+'&body='+mB('Schau mal, dieses Rad gibt es beim Velocenter Hessert in Wörth am Rhein:\n\n'+txt),' ')+
@@ -6375,11 +6379,11 @@ function shOpen(m,url,t){let el=$('#shs');if(!el){el=document.createElement('div
   o('x','X','#111111','https://twitter.com/intent/tweet?text='+E(t)+'&url='+E(url))+'<button type="button" data-shk="link" data-shc><span class="si" style="--c:#1B1E25"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+SHI.link+'</svg></span>Link kopieren</button>'+
   (navigator.share?'<button type="button" data-shk="mehr" data-shm><span class="si" style="--c:#B87333"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">'+SHI.more+'</svg></span>Weitere Apps</button>':'')+
   '</div><div class="shs-l"><input readonly value="'+esc(url)+'" aria-label="Link zum Rad"><button type="button" data-shc>Kopieren</button></div></div>';
- el._d={t,url};el.hidden=false;requestAnimationFrame(()=>el.classList.add('on'));setTimeout(()=>{const x=$('.shs-x',el);if(x)x.focus()},50)}
+ el._d={t,url,m};el.hidden=false;requestAnimationFrame(()=>el.classList.add('on'));setTimeout(()=>{const x=$('.shs-x',el);if(x)x.focus()},50)}
 function shClose(){const el=$('#shs');if(!el||el.hidden)return;el.classList.remove('on');setTimeout(()=>{el.hidden=true},280);const b=$('#lgm [data-share]');if(b)b.focus()}
 document.addEventListener('click',async e=>{const el=$('#shs');if(!el||el.hidden||!el.contains(e.target))return;const t=e.target;
  if(t.closest('[data-shx]')){shClose();return}
- const k=t.closest('[data-shk]');if(k)anHit('c_share'),anHit('sh_'+k.dataset.shk);
+ const k=t.closest('[data-shk]');if(k){anHit('c_share');anHit('sh_'+k.dataset.shk);/* welches Rad über welchen Weg geteilt (Tiry 01.12.2026) */try{const r=rk(el._d.m),q=k.dataset.shk;anHit('shr_'+r);anHit((q==='wa'?'shw_':q==='mail'?'shm_':'sho_')+r)}catch(_){}}
  if(t.closest('[data-shm]')){try{await navigator.share({title:el._d.t,text:el._d.t,url:el._d.url})}catch(_){}return}
  const c=t.closest('[data-shc]');if(c){let ok=false;try{await navigator.clipboard.writeText(el._d.url);ok=true}catch(_){const i=$('.shs-l input',el);i.select();try{ok=document.execCommand('copy')}catch(__){}}
   const bt=$('.shs-l button',el);bt.textContent=ok?'Kopiert ✓':'Bitte markieren';bt.classList.toggle('ok',ok);setTimeout(()=>{bt.textContent='Kopieren';bt.classList.remove('ok')},2200);return}
