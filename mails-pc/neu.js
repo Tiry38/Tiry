@@ -1,6 +1,9 @@
 // „Was ist neu“ – wie bei SparRadar: nach jeder Aktualisierung einmal kurz zeigen, was sich geändert hat.
 // Pflege: Bei jeder Änderung, die Tiry merkt, oben einen Eintrag mit der nächsthöheren Nummer ergänzen (einfaches Deutsch).
 export const NEU = [
+    { nr: 13, datum: '01.12.2026', texte: [
+            'Handy: unten überall dieselbe Leiste – Postfach, Ordner, Aufräumen, Suchen, Schreiben. Im Aufräumer stehen seine Bereiche (Übersicht, Prüfen, Absender, Regeln, Verlauf, Optionen) als Reiter oben.',
+        ] },
     { nr: 12, datum: '30.11.2026', texte: [
             'Handy: Senden bricht nicht mehr mit „Failed to fetch“ ab – klappt der schnelle Weg nicht, geht die Mail automatisch über den normalen Weg raus. Gibt es wirklich ein Problem, steht der echte Grund da.',
         ] },
