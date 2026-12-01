@@ -1004,3 +1004,41 @@ main::-webkit-scrollbar-thumb, textarea::-webkit-scrollbar-thumb { background: #
 /* Knöpfe über der Liste: ausgeblendet heißt ausgeblendet (z. B. „Alles einordnen“ nur im Posteingang) */
 .pf-titelknoepfe [hidden] { display: none !important; }
 .pf-spamweg { color: var(--c-muell); }
+
+/* ============ Komplett-Prüfung 01.12.2026: Bedienbarkeit (Tastatur, schmales Fenster, Handy quer) ============ */
+/* Sichtbarer Tastatur-Fokus – „all: unset“ hatte ihn bei Knöpfen, Mailzeilen, Ordnern und Schaltern verschluckt */
+:is(.knopf, .pf-zeile, .pf-ordner ul button, .einklappen, .schalter, .haken, #nav button, .pf-weg, .pf-oweg, .pf-wahl-knopf):focus-visible {
+  outline: 3px solid var(--c-newsletter, #f6c945); outline-offset: 2px;
+}
+/* Signaturfelder im Schreibfenster bleiben im Kasten (auch bei 460 px) */
+.tm-sig-felder { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.tm-sig-felder label { min-width: 0; }
+.tm-sig-felder input { width: 100%; min-width: 0; box-sizing: border-box; }
+/* Pfeil der Ordner-Spalte zeigt richtig, auch wenn die Navigation eingeklappt ist */
+body[data-nav='klein'] .pf-ordner-knopf svg { transform: none; }
+body[data-nav='klein'] .pf[data-spalte='zu'] .pf-ordner-knopf svg { transform: scaleX(-1); }
+/* Meldungen in einer Zeile statt schmal umbrochen */
+.meldung { width: max-content; max-width: min(90vw, 640px); }
+/* „Neue Mail“ auch dann, wenn die Ordner-Spalte ausgeblendet ist (schmales Fenster) */
+.pf-neu-klein { display: none; }
+@media (max-width: 1100px) {
+  .pf-neu-klein { display: inline-flex; flex: none; min-height: 44px; padding: 0 14px; gap: 6px; }
+  .pf-neu-klein svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }
+}
+@media (max-width: 760px) {
+  /* Werkzeugleiste der offenen Mail bricht um statt Knöpfe abzuschneiden; Kopfleiste deckend */
+  .pf-werkzeug { flex-wrap: wrap; overflow: visible; }
+  .schiene { background: #06080b; }
+}
+/* Handy quer (niedrig, Touch): dieselbe Leiste unten wie hochkant */
+@media (min-width: 761px) and (max-height: 500px) and (pointer: coarse) {
+  body.handy { padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+  body.handy .handy-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) 120px; gap: 2px;
+    padding: 6px 10px calc(6px + env(safe-area-inset-bottom)); background: #06080b; border-top: 1px solid var(--linie); }
+  body.handy .handy-dock button { min-height: 48px; border: 0; border-radius: 12px; background: transparent; display: flex; align-items: center; justify-content: center; gap: 8px;
+    font-family: inherit; font-size: 13px; font-weight: 700; color: var(--text-2, #9aa1ab); position: relative; }
+  body.handy .handy-dock svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  body.handy .handy-dock button[aria-current='page'] { color: var(--hell, #f3efe8); }
+  body.handy .handy-dock .schreiben { background: #f6c945; color: #14110d; }
+  body.handy .nav li:has([data-ziel="postfach"]), body.handy .nav .nav-trenner { display: none; }
+}

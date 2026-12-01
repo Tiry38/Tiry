@@ -58,6 +58,7 @@ export class PostfachUI {
   private weiter?: string;
   private offen: string | null = null;
   private laedt = false;
+  private ladeLauf = 0;
   private zaehlTimer: any;
   private fernListe = 0;
 
@@ -90,6 +91,7 @@ export class PostfachUI {
               <button class="einklappen pf-ordner-knopf" id="pf-ordner-knopf" aria-label="Ordner ein-/ausklappen" title="Ordner ein-/ausklappen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
               <label class="pf-suche"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
                 <span class="unsichtbar">Suchen</span><input type="search" id="pf-suche" placeholder="Suchen: Absender, Betreff, Text"></label>
+              <button class="knopf voll pf-neu-klein" data-pf="neu-klein" aria-label="Neue Mail" title="Neue Mail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Neu</span></button>
               </div>
               <select id="pf-ordnerwahl" aria-label="Ordner"></select>
             </div>
@@ -118,6 +120,7 @@ export class PostfachUI {
         try { localStorage.setItem('pf-ordner', pf.dataset.spalte); } catch { /* egal */ }
       });
       this.wurzel.querySelector('[data-pf="neu"]')!.addEventListener('click', () => this.schreiben({}));
+      this.wurzel.querySelector('[data-pf="neu-klein"]')!.addEventListener('click', () => this.schreiben({}));
       $('#pf-alles', this.wurzel).addEventListener('click', () => void this.allesEinordnen());
       $('#pf-gelesen', this.wurzel).addEventListener('click', () => void this.alleGelesen());
       $('#pf-spamweg', this.wurzel).addEventListener('click', () => void this.spamLeeren());
@@ -204,7 +207,9 @@ export class PostfachUI {
   private listen = new Map<string, { zeilen: any[]; weiter?: string }>();
 
   async laden(mehr = false) {
-    if (this.laedt) return;
+    // Laufnummer statt Sperre: jeder Aufruf lädt, gezeichnet wird nur das Ergebnis des jüngsten (schneller Ordnerwechsel zeigt nie den falschen Ordner)
+    if (mehr && this.laedt) return; // „Ältere laden“ nicht doppelt
+    const lauf = ++this.ladeLauf;
     this.laedt = true;
     const ol = $('#pf-zeilen', this.wurzel);
     const name = this.ordner.find((o) => o.id === this.aktiv)?.name ?? 'Posteingang';
@@ -219,14 +224,18 @@ export class PostfachUI {
     if (!mehr) { if (bekannt) { this.zeilen = bekannt.zeilen; this.weiter = bekannt.weiter; this.listeZeichnen(); } else ol.innerHTML = '<li class="pf-lade">Lade Mails …</li>'; }
     try {
       const r = await this.api.rufe('pfListe', this.aktiv, this.suche, mehr ? this.weiter : undefined);
-      if (`${this.aktiv}|${this.suche}` !== schluessel) return; // inzwischen anderer Ordner gewählt
-      this.zeilen = mehr ? [...this.zeilen, ...r.zeilen] : r.zeilen;
-      this.weiter = r.weiter;
-      if (!mehr) this.listen.set(schluessel, { zeilen: r.zeilen, weiter: r.weiter });
+      if (lauf !== this.ladeLauf || `${this.aktiv}|${this.suche}` !== schluessel) return; // inzwischen neuer Aufruf / anderer Ordner
+      if (mehr) { this.zeilen = [...this.zeilen, ...r.zeilen.filter((z: any) => !this.zeilen.some((x) => x.id === z.id))]; this.weiter = r.weiter; }
+      else if (bekannt && this.zeilen.length > r.zeilen.length && r.zeilen.length) {
+        // Auffrischen (z. B. neue Mail): erste Seite erneuern, schon geladene ältere Mails behalten – keine Sprünge in der Liste
+        const neu = new Set(r.zeilen.map((z: any) => z.id)), grenze = r.zeilen[r.zeilen.length - 1].datum;
+        this.zeilen = [...r.zeilen, ...this.zeilen.filter((z) => !neu.has(z.id) && z.datum <= grenze)];
+      } else { this.zeilen = r.zeilen; this.weiter = r.weiter; }
+      this.listen.set(schluessel, { zeilen: this.zeilen, weiter: this.weiter });
       this.listeZeichnen();
       void this.api.rufe('pfVorladen', this.zeilen.slice(0, 8).map((z) => z.id)).catch(() => {});
-    } catch (e) { ol.innerHTML = `<li class="pf-lade">Konnte nicht laden: ${h((e as Error).message)}</li>`; }
-    finally { this.laedt = false; }
+    } catch (e) { if (lauf === this.ladeLauf) ol.innerHTML = `<li class="pf-lade">Konnte nicht laden: ${h((e as Error).message)}</li>`; }
+    finally { if (lauf === this.ladeLauf) this.laedt = false; }
   }
 
   private datum(t: number) {
@@ -343,6 +352,12 @@ export class PostfachUI {
     this.melde(text);
     try {
       await this.api.rufe('pfAktion', ids, t);
+      if (t === 'stern' || t === 'sternWeg') {
+        const an = t === 'stern';
+        if (an) { if (!m.labelIds.includes('STARRED')) m.labelIds.push('STARRED'); } else m.labelIds = m.labelIds.filter((l: string) => l !== 'STARRED');
+        const k = this.wurzel.querySelector<HTMLButtonElement>('#pf-lesen [data-tat="stern"], #pf-lesen [data-tat="sternWeg"]');
+        if (k) { k.dataset.tat = an ? 'sternWeg' : 'stern'; k.classList.toggle('an', an); k.title = an ? 'Stern entfernen' : 'Mit Stern markieren'; k.setAttribute('aria-pressed', String(an)); }
+      }
       this.melde(text, this.zurueckHolen); // Rückgängig erst, wenn Gmail es wirklich gemacht hat
       if (!weg) void this.laden();
     } catch (e) { this.melde(`Hat nicht geklappt: ${(e as Error).message}`); void this.laden(); }
@@ -868,7 +883,7 @@ export class PostfachUI {
     });
 
     const schliessen = () => { clearTimeout(et); el.remove(); document.removeEventListener('keydown', esc); };
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) void zumachen(); };
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) { e.preventDefault(); setTimeout(() => void zumachen(), 0); } };
 
     // ---------------- Entwurf: automatisch in Gmail speichern ----------------
     let entwurfId: string | null = v.entwurfId ?? null;
@@ -903,6 +918,7 @@ export class PostfachUI {
       const w = await this.wahl('Als Entwurf behalten?', 'Du findest ihn links unter „Entwürfe“ – auch am Handy und in Gmail.', [['behalten', 'Als Entwurf behalten', 'voll'], ['weg', 'Verwerfen', 'gefahr'], ['zurueck', 'Weiterschreiben', '']]);
       if (w === 'behalten') { if (geaendert || !entwurfId) await entwurfSpeichern(); schliessen(); this.melde('Als Entwurf gespeichert – du findest ihn unter „Entwürfe“.'); if (this.aktiv === 'DRAFT') void this.laden(); }
       else if (w === 'weg') { if (entwurfId) await this.api.rufe('pfEntwurfLoeschen', entwurfId).catch(() => {}); schliessen(); if (this.aktiv === 'DRAFT') void this.laden(); }
+      else text.focus(); // Weiterschreiben: Fokus zurück in den Text
     };
     document.addEventListener('keydown', esc);
     el.querySelectorAll('[data-x]').forEach((b) => b.addEventListener('click', () => void zumachen()));
