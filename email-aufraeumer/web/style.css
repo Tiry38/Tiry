@@ -1,7 +1,7 @@
 /* Tiry's Mails – Handy.
    Konzept: „Die Sortiermaschine in der Hosentasche“ – jede Mail ist ein Körper mit Gewicht.
    Wegwischen wirft sie mit Federkraft in ihr Fach, Herunterziehen spannt die fünf Sortenbalken wie eine Feder.
-   Warmes Graphit, Farbe nur als Bedeutung (Sorte), ein radikaler Akzent: Signalgelb. */
+   Nachtsee wie der Aufräumer und die Mails: Nacht oben, Wasser unten, Farbe nur als Bedeutung (Sorte), ein Akzent: Signalgelb. */
 
 @font-face { font-family: 'Funnel Display'; src: url('../src/renderer/fonts/funnel-display.woff2') format('woff2'); font-weight: 300 800; font-display: swap; }
 @font-face { font-family: 'Funnel Sans'; src: url('../src/renderer/fonts/funnel-sans.woff2') format('woff2'); font-weight: 300 800; font-display: swap; }
@@ -9,21 +9,23 @@
 @property --lauf { syntax: '<percentage>'; inherits: false; initial-value: 0%; }
 
 :root {
-  --grund: oklch(0.205 0.012 70);
-  --flaeche: oklch(0.255 0.013 70);
-  --flaeche-2: oklch(0.31 0.014 70);
-  --linie: oklch(0.36 0.014 70);
-  --text: oklch(0.965 0.01 85);
-  --text-2: oklch(0.82 0.016 80);
-  --text-3: oklch(0.72 0.016 80);
-  --tinte: oklch(0.2 0.012 70);
-  --c-wichtig: oklch(0.8 0.17 145);
-  --c-persoenlich: oklch(0.9 0.05 80);
-  --c-benachrichtigung: oklch(0.76 0.1 190);
-  --c-newsletter: oklch(0.87 0.16 92);
-  --c-werbung: oklch(0.76 0.17 55);
-  --c-muell: oklch(0.68 0.2 30);
-  --akzent: oklch(0.87 0.16 92);
+  /* Nachtsee – dieselbe Farbwelt wie der Aufräumer, das PC-Programm und die Mails (01.12.2026) */
+  --grund: #07090c;
+  --flaeche: #0f141a;
+  --flaeche-2: #161c24;
+  --linie: #1f262f;
+  --text: #f3efe8;
+  --text-2: #c3c8d0;
+  --text-3: #8f959f;
+  --tinte: #07090c;
+  --champagner: #ecc98f;
+  --c-wichtig: #5fd38a;
+  --c-persoenlich: #ecc98f;
+  --c-benachrichtigung: #4fc3b8;
+  --c-newsletter: #f6c945;
+  --c-werbung: #f59a3c;
+  --c-muell: #ec5a3f;
+  --akzent: #f6c945;
   --spektrum: linear-gradient(90deg, var(--c-wichtig), var(--c-benachrichtigung), var(--c-newsletter), var(--c-werbung), var(--c-muell));
   --sans: 'Funnel Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --display: 'Funnel Display', 'Funnel Sans', system-ui, sans-serif;
@@ -109,7 +111,7 @@ body.blitz .spur::after { animation: blitz 1.2s cubic-bezier(.2, 1.3, .35, 1); }
 .karte.neu .von::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--akzent); margin-right: 8px; vertical-align: 2px; }
 .karte .zeichen { display: inline-flex; gap: 4px; margin-left: 6px; color: var(--akzent); vertical-align: -3px; }
 .karte .zeichen svg { width: 15px; height: 15px; }
-.zeile + .zeile .karte { border-top: 1px solid oklch(0.3 0.013 70); }
+.zeile + .zeile .karte { border-top: 1px solid #1a2028; }
 .zeile.weg { transition: height .38s cubic-bezier(.2, 1.1, .3, 1), opacity .3s; opacity: 0; }
 .leer { padding: 60px 24px; color: var(--text-3); font-size: 17px; }
 .leer b { display: block; font: 800 34px/1 var(--display); color: var(--text); margin-bottom: 8px; letter-spacing: -.02em; }
@@ -123,7 +125,7 @@ body.blitz .spur::after { animation: blitz 1.2s cubic-bezier(.2, 1.3, .35, 1); }
 .dock button[aria-current='page'] { color: var(--text); }
 .dock button[aria-current='page']::after { content: ''; position: absolute; top: -9px; left: 30%; right: 30%; height: 3px; border-radius: 0 0 3px 3px; background: var(--spektrum, var(--akzent)); }
 .dock .schreiben { background: var(--akzent); color: var(--tinte); font-size: 13px; }
-.dock .schreiben:active { background: oklch(0.8 0.16 92); }
+.dock .schreiben:active { background: #ffd65c; }
 .dock .zahl { position: absolute; top: 4px; left: calc(50% + 8px); min-width: 20px; height: 20px; padding: 0 5px; border-radius: 7px; background: var(--c-muell); color: var(--tinte); font-size: 12px; line-height: 20px; }
 
 /* ---------- Ebenen (Lesen, Schreiben) gleiten mit Federkraft herein ---------- */
@@ -199,7 +201,7 @@ body.blitz .spur::after { animation: blitz 1.2s cubic-bezier(.2, 1.3, .35, 1); }
 .datei small { color: var(--text-3); }
 
 /* ---------- Bogen (Bottom-Sheet) mit Zug-Physik ---------- */
-.schleier { position: fixed; inset: 0; z-index: 50; background: oklch(0.12 0.01 70 / .6); opacity: var(--schleier, 0); }
+.schleier { position: fixed; inset: 0; z-index: 50; background: rgba(3, 4, 6, .72); opacity: var(--schleier, 0); }
 .bogen { position: fixed; left: 0; right: 0; bottom: 0; z-index: 51; max-height: 86dvh; display: flex; flex-direction: column; background: var(--flaeche); border-radius: 26px 26px 0 0; padding-bottom: var(--unten); will-change: transform; }
 .bogen-griff { padding: 10px 0 4px; display: grid; place-items: center; touch-action: none; }
 .bogen-griff i { width: 44px; height: 5px; border-radius: 3px; background: var(--linie); }
@@ -259,7 +261,7 @@ body:has(.ebene) .toast { bottom: calc(84px + var(--unten)); }
 .unter input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .unter label span { grid-column: 2; grid-row: 1; }
 .unter label:has(input:checked)::before { content: '✓'; background: var(--c-wichtig); color: var(--tinte); }
-.unter label:has(input:checked) span { color: var(--text-3); text-decoration: line-through; text-decoration-color: oklch(0.72 0.016 80 / .5); }
+.unter label:has(input:checked) span { color: var(--text-3); text-decoration: line-through; text-decoration-color: rgba(143, 149, 159, .5); }
 .unter label:has(input:focus-visible)::before { outline: 3px solid var(--akzent); outline-offset: 2px; }
 .unter .knopf, .unter .kopie { margin-left: 38px; }
 .unter .knopf { justify-self: start; }
@@ -327,7 +329,7 @@ body:has(.ebene) .toast { bottom: calc(84px + var(--unten)); }
 .aufr-lage[data-art='laeuft'] { background: var(--c-wichtig); color: var(--tinte); }
 .aufr-lage[data-art='probe'] { background: var(--c-newsletter); color: var(--tinte); }
 .aufr-lage[data-art='fehler'] { background: var(--c-muell); color: var(--tinte); }
-.aufr-lage[data-art='laeuft']::after { content: ''; position: absolute; right: -30px; top: -30px; width: 120px; height: 120px; border-radius: 50%; border: 14px solid oklch(0.2 0.012 70 / .12); animation: puls2 3s ease-out infinite; }
+.aufr-lage[data-art='laeuft']::after { content: ''; position: absolute; right: -30px; top: -30px; width: 120px; height: 120px; border-radius: 50%; border: 14px solid rgba(7, 9, 12, .12); animation: puls2 3s ease-out infinite; }
 @keyframes puls2 { from { transform: scale(.6); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
 .aufr-block { padding: 6px 18px 26px; }
 .aufr-block h3 { margin: 0 0 12px; font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--text-3); }
@@ -335,7 +337,7 @@ body:has(.ebene) .toast { bottom: calc(84px + var(--unten)); }
 .aufr-kopf p { margin: 0 0 12px; font-size: 14px; color: var(--text-2); }
 .aufr-kopf p b { font: 800 22px var(--display); color: var(--text); margin-right: 4px; }
 .aufr .maschine { padding: 0; height: 170px; }
-.fach.gestreift i { background: repeating-linear-gradient(135deg, var(--farbe) 0 7px, oklch(0.2 0.012 70 / .55) 7px 12px); }
+.fach.gestreift i { background: repeating-linear-gradient(135deg, var(--farbe) 0 7px, rgba(7, 9, 12, .55) 7px 12px); }
 .aufr .faecher-namen { padding: 8px 0 0; }
 .faecher-namen small { display: block; font-weight: 500; color: var(--text-3); font-size: 10.5px; margin-top: 2px; }
 .woche { margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 2px; border-radius: 20px; overflow: hidden; }
@@ -347,7 +349,7 @@ body:has(.ebene) .toast { bottom: calc(84px + var(--unten)); }
 .alt-zeile b { font: 800 30px var(--display); color: var(--text); }
 .alt-balken { display: block; height: 14px; }
 .aufr-liste { list-style: none; margin: 0; padding: 0; display: grid; }
-.aufr-liste li { display: grid; grid-template-columns: 1fr auto; gap: 1px 10px; padding: 11px 0 11px 16px; border-bottom: 1px solid oklch(0.3 0.013 70); position: relative; }
+.aufr-liste li { display: grid; grid-template-columns: 1fr auto; gap: 1px 10px; padding: 11px 0 11px 16px; border-bottom: 1px solid #1a2028; position: relative; }
 .aufr-liste li::before { content: ''; position: absolute; left: 0; top: 13px; bottom: 13px; width: 4px; border-radius: 3px; background: var(--farbe); }
 .aufr-liste .wer { font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .aufr-liste time { font-size: 13px; color: var(--text-3); }
@@ -367,3 +369,16 @@ body:has(.ebene) .toast { bottom: calc(84px + var(--unten)); }
 .live-balken { height: 4px; border-radius: 4px; background: rgba(255,255,255,.08); overflow: hidden; }
 .live-balken i { display: block; height: 100%; background: var(--c-wichtig, #5fd38a); transition: width .5s ease; }
 @media (prefers-reduced-motion: reduce) { .live-punkt { animation: none; } .live-balken i { transition: none; } }
+
+/* =================== Nachtsee (01.12.2026): Postfach im selben Stil wie der Aufräumer ===================
+   Nacht oben, unten das Wasser mit Horizont knapp über der Leiste – weich in die Nacht ausgeblendet, keine Kante. */
+html { background: var(--grund); }
+body { background: transparent; }
+body::before {
+  content: ''; position: fixed; left: 0; right: 0; bottom: 0; height: 62vw; pointer-events: none; z-index: -1;
+  background: url('post/wasser.jpg') center bottom / 160vw auto no-repeat;
+  -webkit-mask: linear-gradient(0deg, #000 0, #000 38%, transparent 100%); mask: linear-gradient(0deg, #000 0, #000 38%, transparent 100%);
+  opacity: .9;
+}
+.titel h1, .bogen h2, .lesen-kopf h1, .lesen-kopf h2 { color: var(--champagner); }
+.dock { background: rgba(6, 8, 11, .96); }
