@@ -233,7 +233,7 @@ function listeGeruest() {
   $('#d-ordner').addEventListener('click', ordnerBogen);
   // Postfach: zurück zum Posteingang bzw. nach oben – dieselbe Leiste wie im Aufräumer
   $('#d-post').addEventListener('click', () => {
-    if (ordner === 'INBOX' && !suche) { scrollTo({ top: 0, behavior: RUHIG.matches ? 'auto' : 'smooth' }); return; }
+    if (ordner === 'INBOX' && !suche) { scrollTo({ top: 0, behavior: RUHIG ? 'auto' : 'smooth' }); return; }
     ordner = 'INBOX'; suche = ''; $('#suchform').hidden = true; titelSetzen(); scrollTo(0, 0); void laden(true);
   });
   $('#d-aufr').addEventListener('click', () => void zumAufraeumer());
