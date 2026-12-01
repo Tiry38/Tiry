@@ -13,6 +13,7 @@ Der Prototyp bleibt unverändert. Die Live-Fassung:
 - bringt CNAME, robots.txt, sitemap.xml, 404.html und Weiterleitungen der restlichen alten Coco-Adressen mit.
 """
 import json, os, re, shutil, subprocess, sys, datetime
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 QUELLE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ZIEL = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.path.join(os.path.dirname(QUELLE), 'velocenter-homepage-live')
@@ -41,7 +42,7 @@ SEITEN = {
     'service': 'service', 'hersteller': 'marken', 'lager': 'lager', 'isy-experte': 'isy', 'isy-treffen': 'treffen',
     'e-dreiraeder': 'dreirad', 'kontakt': 'kontakt', 'impressum': 'impressum', 'datenschutz': 'datenschutz',
 }
-IN_SITEMAP = ('service', 'hersteller', 'lager', 'isy-experte', 'isy-treffen', 'e-dreiraeder', 'kontakt')
+IN_SITEMAP = ('service', 'hersteller', 'lager', 'isy-experte', 'isy-treffen', 'e-dreiraeder', 'kontakt', 'impressum', 'datenschutz')
 
 
 def seo_tabelle(s):
@@ -238,6 +239,8 @@ def plus_design():
 
 def main():
     s = html_bauen()
+    import seo_plus  # Reichweite Google/Bing/KI (Tiry 01.12.2026)
+    s = seo_plus.vorbereiten(s)
     if os.path.isdir(ZIEL):
         shutil.rmtree(ZIEL)
     os.makedirs(ZIEL)
@@ -304,6 +307,7 @@ def main():
     subprocess.run([sys.executable, os.path.join(QUELLE, 'entwurf-modern', 'hintergrund12', 'partikel.py'), ZIEL], check=True)
     # Tempo-Vorrang (Tiry 30.11.2026): Hauptbild je Seite + Daten zuerst laden – nur Reihenfolge, gleiche Qualität
     subprocess.run([sys.executable, os.path.join(QUELLE, 'tools', 'tempo_vorrang.py'), ZIEL], check=True)
+    print('Reichweite: llms.txt, Schema, IndexNow, Lager-Produkte:', seo_plus.dateien(ZIEL, s), 'Modelle')
     groesse = sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(ZIEL) for f in fs)
     print(f'Live-Fassung: {ZIEL}  ·  {len(dateien)} Bilder/Schriften  ·  {groesse / 1e6:.1f} MB')
 
