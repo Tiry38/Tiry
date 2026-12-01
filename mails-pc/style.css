@@ -616,6 +616,12 @@ body::after { content: ''; position: fixed; left: 0; right: 0; top: 0; height: 3
 .tm-sig-felder input { all: unset; min-height: 36px; font: 400 15px var(--m-sans); color: var(--m-hell); border-bottom: 1px solid var(--m-linie); }
 .tm-sig-felder input:focus { border-bottom-color: var(--m-akzent); }
 .tm-sig-felder input::placeholder { color: #565c66; }
+.tm-b-zitat { margin: 0 32px 30px; padding-top: 22px; border-top: 1px solid #1c2129; }
+.tm-b-zitat .zitat-kopf { margin: 0 0 14px; font: 400 13px/1.55 var(--m-sans); color: #8a909a; }
+.tm-b-zitat .zitat-text { border-left: 2px solid #3a414b; padding: 2px 0 0 16px; }
+.tm-b-zitat p { margin: 0 0 14px; font: 400 15px/1.65 var(--m-sans); color: #aab0b9; overflow-wrap: anywhere; }
+.tm-b-zitat .zitat-alt { margin: 0 0 14px; padding-left: 14px; border-left: 2px solid #1c2129; }
+.tm-b-zitat .zitat-alt p { color: #8a909a; }
 .tm-b-spektrum { height: 3px; background: linear-gradient(90deg, #5fd38a, #4fc3b8 25%, #f6c945 50%, #f59a3c 75%, #ec5a3f); }
 .tm-b-spektrum i { display: none; }
 /* Schlicht: als einfache Text-Mail – Bilder und Gestaltung weg */
@@ -635,6 +641,7 @@ body::after { content: ''; position: fixed; left: 0; right: 0; top: 0; height: 3
   .tm-b-titel { padding: 16px 22px 22px; font-size: 31px; line-height: 1.08; }
   .tm-b-text { padding: 0 22px 18px; }
   .tm-b-gruss { padding-left: 22px; padding-right: 22px; }
+  .tm-b-zitat { margin-left: 22px; margin-right: 22px; }
   .tm-anhaenge, .tm-b-trenn, .tm-sig-hinweis { margin-left: 22px; margin-right: 22px; }
 }
 @media (prefers-reduced-motion: reduce) { .tm-schreiben { animation: none; } }
