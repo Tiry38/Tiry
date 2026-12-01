@@ -7,6 +7,7 @@ import { HistoryZuAlt } from './gmail';
 import type { Speicher } from './db';
 import { Ausfuehrer, planeAktionen, LABEL_PREFIX, type Plan } from './actions';
 import { ordneEin, beschreibeBedingung, type KiPort } from './pipeline';
+import { ermittleSignale } from './signals';
 import { parseAdressListe } from './headers';
 import { abmelden, type HttpPost } from './unsubscribe';
 import { kiBudget } from './ai';
@@ -120,6 +121,7 @@ export class Aufraeumer extends Ereignisse {
 
   // ---------------- Start / Schleife ----------------
   async starten() {
+    this.gestoppt = false;
     this.setStatus('startet');
     try {
       const p = await this.gmail.profil();
@@ -134,16 +136,20 @@ export class Aufraeumer extends Ereignisse {
     } catch (err) {
       this.setStatus('fehler', (err as Error).message);
     }
-    this.planeNaechsten();
+    if (!this.gestoppt) this.planeNaechsten();
   }
 
-  stoppen() { if (this.timer) clearTimeout(this.timer); this.timer = null; this.setStatus('angehalten'); }
+  /** Anhalten wirkt auch während eines laufenden Durchgangs: danach wird nichts neu geplant. */
+  private gestoppt = false;
+  stoppen() { this.gestoppt = true; if (this.timer) clearTimeout(this.timer); this.timer = null; this.setStatus('angehalten'); }
 
   private planeNaechsten() {
+    if (this.gestoppt) return;
     if (this.timer) clearTimeout(this.timer);
     const sek = Math.max(3, this.db.einstellungen().intervallSek);
     this.timer = setTimeout(async () => {
       await this.tick();
+      if (this.gestoppt) return;
       // alle 30 Minuten: leere Ordner weg (Tirys Wunsch)
       if (this.jetzt() - this.db.get<number>('leereOrdnerZeit', 0) > 30 * 60_000) { this.db.set('leereOrdnerZeit', this.jetzt()); void this.leereOrdnerLoeschen().catch((e) => this.log(`Leere Ordner: ${(e as Error).message}`)); }
       this.planeNaechsten();
@@ -152,12 +158,13 @@ export class Aufraeumer extends Ereignisse {
   }
 
   /** Sofort prüfen (z. B. nach Änderung des Intervalls). */
-  neuPlanen() { if (this.timer) this.planeNaechsten(); }
+  neuPlanen() { if (this.timer && !this.gestoppt) this.planeNaechsten(); }
 
   /** Ein Durchgang: neue Mails seit der gespeicherten historyId einordnen. */
   async tick(): Promise<number> {
     if (this.laeuftGerade) return 0;
     this.laeuftGerade = true;
+    const warGestoppt = this.gestoppt; // wurde erst WÄHREND dieses Durchgangs angehalten → Status „angehalten“ nicht überschreiben
     const durchlauf = `lauf-${new Date(this.jetzt()).toISOString()}`;
     let anzahl = 0;
     try {
@@ -184,7 +191,7 @@ export class Aufraeumer extends Ereignisse {
         this.db.set('historyId', profil.historyId);
       }
       this.letzterLauf = this.jetzt();
-      this.setStatus(this.db.einstellungen().trockenlauf ? 'trockenlauf' : 'laeuft');
+      if (warGestoppt || !this.gestoppt) this.setStatus(this.db.einstellungen().trockenlauf ? 'trockenlauf' : 'laeuft');
       // Abgleich mit dem Handy (nur am PC): alle 2 Min. Handy-Änderungen holen, alle 5 Min. eigene Daten ablegen
       if (!this.ohneGmailRegeln && this.jetzt() - this.db.get<number>('abgleichZeit', 0) > 2 * 60_000) { this.db.set('abgleichZeit', this.jetzt()); void this.abgleichPc().catch((e) => this.log(`Abgleich mit dem Handy: ${(e as Error).message}`)); }
       // Alle 15 Minuten: gelesene Mails einordnen (wenn Tiry das eingeschaltet hat)
@@ -192,8 +199,10 @@ export class Aufraeumer extends Ereignisse {
         this.db.set('einordnenZeit', this.jetzt()); void this.gelesenNachEinordnen().catch((e) => this.log(`Einordnen: ${(e as Error).message}`));
       }
       // Alle 3 Stunden (Handy: 6): Ordner-Gedächtnis aus den Ordnern in Gmail auffrischen – zählt auch, was am Handy/in Gmail verschoben wurde
-      if (this.jetzt() - this.gedaechtnisLesen().scan > (this.ohneGmailRegeln ? 6 : 3) * 3600_000 && !this.gedaechtnisLaeuft) {
-        this.gedaechtnisLaeuft = true;
+      // Versuchszeit zählt (nicht erst der Erfolg) – sonst würde ein Fehlschlag (Google bremst) jede 5 s neu starten
+      const seitScan = this.jetzt() - Math.max(this.gedaechtnisLesen().scan, this.db.get<number>('gedaechtnisVersuch', 0));
+      if (seitScan > (this.ohneGmailRegeln ? 6 : 3) * 3600_000 && !this.gedaechtnisLaeuft) {
+        this.gedaechtnisLaeuft = true; this.db.set('gedaechtnisVersuch', this.jetzt());
         void this.gedaechtnisAbgleich().catch((err) => this.log(`Ordner-Gedächtnis: ${(err as Error).message}`)).finally(() => { this.gedaechtnisLaeuft = false; });
       }
       // Alle 2 Minuten: Stand für die Handy-App in Gmail ablegen
@@ -236,7 +245,8 @@ export class Aufraeumer extends Ereignisse {
   }
 
   /** Kernablauf für eine Mail. true = eingeordnet. */
-  async verarbeite(mail: Mail, durchlauf: string): Promise<boolean> {
+  /** still = Teil eines Massenlaufs (Nachprüfung): keine Einzelmeldung an die Oberfläche. Gilt nur für DIESEN Aufruf. */
+  async verarbeite(mail: Mail, durchlauf: string, still = false): Promise<boolean> {
     if (this.db.istVerarbeitet(mail.id)) return false;
     const lbl = new Set(mail.labelIds);
     if (lbl.has('SENT') || lbl.has('DRAFT') || lbl.has('CHAT')) { this.db.markiereVerarbeitet(mail.id, this.jetzt()); return false; }
@@ -267,13 +277,15 @@ export class Aufraeumer extends Ereignisse {
     const gelernt = await this.gelernterOrdner(mail, s, schutz, entscheidung);
     if (gelernt) {
       const text = `${s.betreff} ${mail.snippet}`;
-      const bleibt = !!(zeitkritisch(text) || versandOderBestellung(text));
+      // Kontakte (Leute, denen Tiry schreibt) werden nie aus dem Posteingang geräumt – nur das Ordner-Etikett
+      const kontakt = !!s.absender && this.db.istKontakt(s.absender);
+      const bleibt = kontakt || Aufraeumer.bleibtImPosteingang(text);
       const plan: Plan = { aktionen: ['label'], add: [gelernt.ordner], remove: [], papierkorb: false, abmelden: false };
       if (!bleibt && mail.labelIds.includes('INBOX')) { plan.remove.push('INBOX'); plan.aktionen.push('archivieren'); }
-      const grund = `${gelernt.grund} Sicherheit ${Math.round(gelernt.sicherheit * 100)} %.${bleibt ? ' Bleibt trotzdem im Posteingang (Versand, Bestellung oder Zeitkritisches räumst du selbst weg) – nur mit Ordner-Etikett.' : ''}`;
+      const grund = `${gelernt.grund} Sicherheit ${Math.round(gelernt.sicherheit * 100)} %.${bleibt ? ` Bleibt trotzdem im Posteingang (${kontakt ? 'jemand, dem du schreibst' : 'Versand, Bestellung oder Zeitkritisches räumst du selbst weg'}) – nur mit Ordner-Etikett.` : ''}`;
       id = await this.aus.ausfuehren(mail, s, { ...entscheidung, begruendung: grund }, plan, { durchlauf, trocken: e.trockenlauf, zeit });
       this.db.markiereVerarbeitet(mail.id, zeit);
-      if (!this.massenlauf) this.emit('aktion', this.db.eintrag(id));
+      if (!still) this.emit('aktion', this.db.eintrag(id));
       return true;
     }
     // Belege (Bestellung, Versand, Rechnung …) → Etikett „Belege“. Versand/Bestellung bleiben im Posteingang (Tirys Wunsch).
@@ -286,19 +298,23 @@ export class Aufraeumer extends Ereignisse {
       && (entscheidung.kategorie === 'benachrichtigung' || (['wichtig', 'persoenlich'].includes(entscheidung.kategorie) && automat)) ? beleg(text) : null;
     if (belegWort) {
       const plan: Plan = { aktionen: ['label'], add: [`${LABEL_PREFIX}/Belege`, ...(ordner ? [ordner.name] : [])], remove: [], papierkorb: false, abmelden: false };
-      const bleibt = !!versandOderBestellung(text) || /bestell|versand|versend|lieferung|zustellung|sendung|paket|order|shipped|delivery/.test(belegWort);
+      // Neue Mail einer Firma mit eigenem Ordner: nur Etiketten, bleibt im Posteingang bis „Alles einordnen“ (Tirys Wunsch)
+      const bleibt = !!ordner || !!versandOderBestellung(text) || /bestell|versand|versend|lieferung|zustellung|sendung|paket|order|shipped|delivery/.test(belegWort);
       if (!bleibt && mail.labelIds.includes('INBOX')) { plan.remove.push('INBOX'); plan.aktionen.push('archivieren'); }
-      const grund = bleibt
+      const versandArt = !!versandOderBestellung(text) || /bestell|versand|versend|lieferung|zustellung|sendung|paket|order|shipped|delivery/.test(belegWort);
+      const grund = versandArt
         ? `Versand/Bestellung („${belegWort}“) → Etikett „Belege“${ordner ? ` und „${ordner.name}“` : ''}. Bleibt im Posteingang – Tiry verschiebt oder löscht selbst.`
-        : `Beleg („${belegWort}“) → Ordner „Belege“${ordner ? ` und „${ordner.name}“` : ''} – wie bei Apple Mail und HEY. Bleibt erhalten, nur raus aus dem Posteingang.`;
+        : ordner
+          ? `Beleg („${belegWort}“) → Etiketten „Belege“ und „${ordner.name}“. Bleibt im Posteingang, bis du „Alles einordnen“ drückst.`
+          : `Beleg („${belegWort}“) → Ordner „Belege“ – wie bei Apple Mail und HEY. Bleibt erhalten, nur raus aus dem Posteingang.`;
       id = await this.aus.ausfuehren(mail, s, { ...entscheidung, kategorie: 'benachrichtigung', begruendung: grund }, plan, { durchlauf, trocken: e.trockenlauf, zeit });
       this.db.markiereVerarbeitet(mail.id, zeit);
-      if (!this.massenlauf) this.emit('aktion', this.db.eintrag(id));
+      if (!still) this.emit('aktion', this.db.eintrag(id));
       return true;
     }
     if (ordner && (schutz.geschuetzt || !this.plan(mail, s, entscheidung).papierkorb)) {
       // Firmen-Ordner: auch Bestellungen/Rechnungen (Tirys Wunsch) – nur verschieben, nie löschen
-      const plan = this.mitOrdner(schutz.geschuetzt ? null : this.plan(mail, s, entscheidung), mail, ordner.name, true);
+      const plan = this.mitOrdner(schutz.geschuetzt ? null : this.plan(mail, s, entscheidung), mail, ordner.name, true, entscheidung.kategorie);
       const grund = `${entscheidung.begruendung} Kommt in den Ordner „${ordner.name}“ (${ordner.anzahl} Mails von dieser Firma).`;
       id = await this.aus.ausfuehren(mail, s, { ...entscheidung, begruendung: grund }, plan, { durchlauf, trocken: e.trockenlauf, zeit });
     } else if (schutz.geschuetzt) {
@@ -320,7 +336,7 @@ export class Aufraeumer extends Ereignisse {
       }
     }
     this.db.markiereVerarbeitet(mail.id, zeit);
-    if (!this.massenlauf) this.emit('aktion', this.db.eintrag(id)); // Massenläufe melden nur am Ende einmal (sonst hängt die Oberfläche)
+    if (!still) this.emit('aktion', this.db.eintrag(id)); // Massenläufe melden nur am Ende einmal (sonst hängt die Oberfläche)
     return true;
   }
   // ---------------- Ordner-Gedächtnis (lernt aus Tirys Verschieben) ----------------
@@ -425,7 +441,6 @@ export class Aufraeumer extends Ereignisse {
   }
 
   /** Läuft gerade eine Nachprüfung über viele Mails? Dann keine Einzelmeldungen an die Oberfläche. */
-  private massenlauf = false;
   private gedaechtnisLaeuft = false;
 
   // ---------------- Ordner für Vielschreiber ----------------
@@ -456,16 +471,23 @@ export class Aufraeumer extends Ereignisse {
   }
 
   /** Plan „in den Ordner verschieben“: Ordner-Etikett statt Sorten-Etikett, raus aus dem Posteingang. */
-  private mitOrdner(plan: Plan | null, mail: Mail, name: string, neueMail = false): Plan {
+  private mitOrdner(plan: Plan | null, mail: Mail, name: string, neueMail = false, kategorie?: Kategorie, festSchutz = false): Plan {
     const p: Plan = { aktionen: ['label'], add: [name], remove: [], papierkorb: false, abmelden: !!plan?.abmelden };
-    // Neue Mails bleiben im Posteingang (Tiry will sie sehen) – sie bekommen nur das Firmen-Etikett und wandern nach dem Lesen
-    // per „Einordnen“ in den Ordner. Werbung/Newsletter räumt der Aufräumer wie gewohnt gleich weg.
-    const raus = !neueMail || !!plan?.remove.includes('INBOX');
+    // Neue Mails bleiben im Posteingang (Tiry will sie sehen) – sie bekommen nur das Firmen-Etikett und wandern erst
+    // per „Alles einordnen“ in den Ordner. Nur Werbung/Newsletter räumt der Aufräumer wie gewohnt gleich weg.
+    // Fest geschützte Mails (Kontakt, Weiße Liste), Versand/Bestellung und Zeitkritisches bleiben immer im Posteingang.
+    // Nur per Schutzwort geschützte (z. B. „Rechnung“) dürfen beim Aufräumen des Altbestands in den Firmen-Ordner (Tirys Wunsch).
+    const text = `${mail.headers['subject'] ?? ''} ${mail.snippet ?? ''}`;
+    const bleibt = festSchutz || (neueMail && !plan) || Aufraeumer.bleibtImPosteingang(text);
+    const raus = !bleibt && (!neueMail || (!!plan?.remove.includes('INBOX') && (kategorie === 'werbung' || kategorie === 'newsletter')));
     if (raus && mail.labelIds.includes('INBOX')) { p.remove.push('INBOX'); p.aktionen.push('archivieren'); }
     if (plan?.remove.includes('UNREAD')) { p.remove.push('UNREAD'); p.aktionen.push('gelesen'); }
     if (p.abmelden) p.aktionen.push('abmelden');
     return p;
   }
+
+  /** Tirys feste Regel: Versand-Infos, Bestellungen und Zeitkritisches (Mahnung, Code, Termin …) bleiben im Posteingang. */
+  static bleibtImPosteingang(text: string): boolean { return !!(versandOderBestellung(text) || zeitkritisch(text)); }
 
   /** Alle Firmen-Ordner mit Mengen (für die Oberfläche). */
   ordnerListe(): Array<{ basis: string; name: string; anzahl: number; aktiv: boolean; ueberSchwelle: boolean }> {
@@ -499,7 +521,7 @@ export class Aufraeumer extends Ereignisse {
     // Zeitkritisches (Mahnung, Paket heute, Code, Termin …) bleibt im Posteingang – auch wenn es Update oder Beleg ist.
     // Versand-Infos und Bestellungen ebenso – auch wenn sie wie Werbung aussehen (Tirys Wunsch: er räumt sie selbst weg).
     const text = `${s.betreff} ${mail.snippet}`;
-    if (e.kategorie === 'werbung' && versandOderBestellung(text)) {
+    if (e.kategorie === 'werbung' && Aufraeumer.bleibtImPosteingang(text)) {
       return { aktionen: ['label'], add: [`${LABEL_PREFIX}/Belege`], remove: [], papierkorb: false, abmelden: false };
     }
     if ((e.kategorie === 'benachrichtigung' || e.kategorie === 'newsletter') && (zeitkritisch(text) || versandOderBestellung(text))) {
@@ -550,7 +572,7 @@ export class Aufraeumer extends Ereignisse {
       .catch((e) => this.log(`Gmail-Filter: ${(e as Error).message}`)).finally(() => { this.filterLaeuft = null; });
   }
 
-  async entscheide(mailId: string, wahl: 'behalten' | 'weg', opt: { ohneFilter?: boolean } = {}): Promise<{ regel: Regel; eintrag: number | null; anzahl: number }> {
+  async entscheide(mailId: string, wahl: 'behalten' | 'weg', opt: { ohneFilter?: boolean; still?: boolean } = {}): Promise<{ regel: Regel; eintrag: number | null; anzahl: number }> {
     const alleOffen = this.db.zuPruefen();
     const offen = alleOffen.find((p) => p.mailId === mailId);
     if (!offen) throw new Error('Mail ist nicht (mehr) in „Zu prüfen“.');
@@ -580,7 +602,7 @@ export class Aufraeumer extends Ereignisse {
       }
     }
     for (const p of gruppe) this.db.pruefenErledigt(p.mailId, this.jetzt());
-    if (eintrag && !this.massenlauf) this.emit('aktion', this.db.eintrag(eintrag));
+    if (eintrag && !opt.still) this.emit('aktion', this.db.eintrag(eintrag));
     if (!opt.ohneFilter) this.filterBald();
     this.emit('postfach', { neu: 0 });
     return { regel, eintrag, anzahl: gruppe.length };
@@ -591,14 +613,13 @@ export class Aufraeumer extends Ereignisse {
     const gruppen = new Map<string, ReturnType<Speicher['zuPruefen']>>();
     for (const p of this.db.zuPruefen()) { if (!gruppen.has(p.absender)) gruppen.set(p.absender, []); gruppen.get(p.absender)!.push(p); }
     let weg = 0, behalten = 0, mails = 0, fehler = 0;
-    this.massenlauf = true;
-    try {
+    {
       for (const [, g] of gruppen) {
         const wahl = MUELL.includes(g[0].kategorie) ? 'weg' : 'behalten';
-        try { const r = await this.entscheide(g[0].mailId, wahl, { ohneFilter: true }); mails += r.anzahl; if (wahl === 'weg') weg++; else behalten++; }
+        try { const r = await this.entscheide(g[0].mailId, wahl, { ohneFilter: true, still: true }); mails += r.anzahl; if (wahl === 'weg') weg++; else behalten++; }
         catch (e) { fehler++; this.log(`Vorschlag für ${g[0].absender}: ${(e as Error).message}`); }
       }
-    } finally { this.massenlauf = false; }
+    }
     this.filterBald();
     this.emit('postfach', { neu: 0 });
     return { absender: weg + behalten, weg, behalten, mails, fehler };
@@ -622,21 +643,27 @@ export class Aufraeumer extends Ereignisse {
       // auch die Mails dieses Absenders, die schon im Posteingang liegen, gleich wegräumen (nie endgültig: Archiv bzw. Papierkorb)
       let weg = 0;
       try {
-        // doppelt sicher: nur Mails, deren Absender wirklich diese Adresse ist
-        const kandidaten = await this.alleIds(`from:${adresse} in:inbox`, 5000);
-        const ids: string[] = [];
-        for (let i = 0; i < kandidaten.length; i += 100) for (const m of await this.gmail.holeMetadaten(kandidaten.slice(i, i + 100))) if ((m.headers['from'] ?? '').toLowerCase().includes(adresse)) ids.push(m.id);
+        // nur Mails, deren Absender genau diese Adresse ist; nie mit Stern; Versand/Bestellung/Zeitkritisches bleiben (Tirys Regel).
+        // Jede Mail läuft über den Ausführer → steht im Verlauf und lässt sich zurückholen.
+        const kandidaten = await this.alleIds(`from:${adresse} in:inbox -is:starred`, 5000);
         const akt = this.db.einstellungen().aktionen[kat] ?? [];
-        if (ids.length && !this.db.einstellungen().trockenlauf) {
-          if (akt.includes('papierkorb')) {
-            for (const m of await this.gmail.holeMetadaten(ids)) { await this.gmail.trash(m.id); this.db.platzMerken(m.sizeEstimate ?? 0); }
-          } else {
-            const add = akt.includes('label') ? [await this.aus.labelId(`${LABEL_PREFIX}/${KATEGORIE_NAME[kat]}`)] : [];
-            const remove = ['INBOX', ...(akt.includes('gelesen') ? ['UNREAD'] : [])];
-            for (let i = 0; i < ids.length; i += 1000) await this.gmail.batchModify(ids.slice(i, i + 1000), add, remove);
+        const trocken = this.db.einstellungen().trockenlauf;
+        if (kandidaten.length && !trocken) {
+          const durchlauf = `immerweg-${this.jetzt()}`;
+          for (let i = 0; i < kandidaten.length; i += 100) {
+            for (const m of await this.gmail.holeMetadaten(kandidaten.slice(i, i + 100))) {
+              if (parseAdresse(m.headers['from'] ?? '').adresse.toLowerCase() !== adresse || m.labelIds.includes('STARRED')) continue;
+              const sg = ermittleSignale(m, null);
+              const text = `${sg.betreff} ${m.snippet}`;
+              if (versandOderBestellung(text) || zeitkritisch(text)) continue;
+              const plan = planeAktionen(kat, akt, m, sg, { abmeldenErlaubt: false });
+              if (plan.aktionen.length === 1 && plan.aktionen[0] === 'behalten') continue;
+              await this.aus.ausfuehren(m, sg, { kategorie: kat, sicherheit: 100, stufe: 'regeln', begruendung: `Von dir auf „Immer weg“ gesetzt: ${adresse}.` } as Entscheidung, plan,
+                { durchlauf, trocken: false, zeit: this.jetzt() });
+              weg++;
+            }
           }
-          weg = ids.length;
-          this.emit('postfach', { neu: 0 });
+          if (weg) this.emit('postfach', { neu: 0 });
         }
       } catch (e) { problem = (e as Error).message; this.log(`Vorhandene Mails von ${adresse}: ${problem}`); }
       return `${adresse} steht auf „Immer weg“ – künftig ${KATEGORIE_NAME[kat]}.${weg ? ` ${weg} vorhandene ${weg === 1 ? 'Mail' : 'Mails'} gleich weggeräumt.` : ''}${problem ? ` Die schon vorhandenen Mails konnte ich gerade nicht wegräumen (${/quota|rate/i.test(problem) ? 'Google bremst' : problem}) – das holt der nächste Durchlauf nach.` : ''}`;
@@ -794,19 +821,18 @@ export class Aufraeumer extends Ereignisse {
     const schon = new Set((this.db.db.prepare("SELECT DISTINCT mail_id AS id FROM protokoll WHERE durchlauf = 'nachpruefung3'").all() as any[]).map((r) => r.id));
     const kandidaten = ids.filter((id) => !schon.has(id));
     let neu = 0;
-    this.massenlauf = true;
-    try {
+    {
       for (let i = 0; i < kandidaten.length; i += 50) {
         await this.vorrangAbwarten();
         for (const m of await this.gmail.holeMetadaten(kandidaten.slice(i, i + 50))) {
           this.db.vergiss(m.id);
-          await this.verarbeite(m, 'nachpruefung3');
+          await this.verarbeite(m, 'nachpruefung3', true);
           const k = katVon(m.id);
           if (k === 'werbung' || k === 'newsletter') neu++;
         }
         await new Promise((r) => setTimeout(r, 15_000)); // Schneckentempo (~35 Einheiten/s): darf Tiry nie Googles Kontingent wegnehmen
       }
-    } finally { this.massenlauf = false; }
+    }
     this.db.set('werbungNachpruefung3', true);
     if (neu) { this.log(`Nachprüfung: ${neu} getarnte Werbe-Mails im Posteingang erkannt und weggeräumt.`); this.emit('postfach', { neu: 0 }); }
     return neu;
@@ -935,11 +961,21 @@ export class Aufraeumer extends Ereignisse {
     return gruppen;
   }
 
-  private zielAusKopf(fromHeader: string, auth: string, kat: string | null | undefined): string {
-    // Spam/Betrug bekommt nie einen eigenen Ordner, sondern landet im Spam
-    if (kat === 'spam' || kat === 'phishing' || /dkim=fail|spf=fail|dmarc=fail/i.test(auth)) return 'SPAM';
+  /** Kontakt (Tiry hat ihm geschrieben) oder Weiße Liste (Adresse/Firma) – solche Mails kommen nie in den Spam. */
+  private istGeschuetzt(adresse: string): boolean {
+    if (!adresse) return false;
+    if (this.db.istKontakt(adresse)) return true;
+    const domain = adresse.split('@')[1] ?? '';
+    return this.db.regeln().some((r) => r.art === 'weiss' && r.aktiv && (r.feld === 'adresse' ? r.wert === adresse
+      : r.feld === 'domain' ? domain === r.wert || domain.endsWith(`.${r.wert}`) : false));
+  }
+
+  private zielAusKopf(fromHeader: string, _auth: string, kat: string | null | undefined): string {
     const von = fromHeader.toLowerCase();
     const adresse = /[^<\s"]+@[^>\s"]+/.exec(von)?.[0] ?? '';
+    // Spam/Betrug (laut Einordnung) bekommt keinen eigenen Ordner, sondern landet im Spam – nie bei Kontakten oder Weißer Liste.
+    // Eine fehlgeschlagene Signaturprüfung allein reicht NICHT (passiert oft bei Newsletter-Diensten wie rapidmail; Gmail löscht Spam nach 30 Tagen).
+    if ((kat === 'spam' || kat === 'phishing') && !this.istGeschuetzt(adresse)) return 'SPAM';
     const domain = adresse.split('@')[1] ?? '';
     const basis = ordnerBasis(domain);
     if (basis && !this.db.get<string[]>('ordnerAus', []).includes(basis)) return ordnerName(basis);
@@ -986,7 +1022,7 @@ export class Aufraeumer extends Ereignisse {
         if (!still) this.emit('einordnen', { ...this.einordnen });
       }
       rueck[name] = [...(rueck[name] ?? []), ...ids];
-      if (!still) this.db.set('einordnenLetzter', { zeit: this.jetzt(), ordner: rueck }); // nach jedem Ordner sichern – bricht es ab, bleibt Rückgängig möglich
+      this.db.set('einordnenLetzter', { zeit: this.jetzt(), ordner: rueck }); // nach jedem Ordner sichern – bricht es ab, bleibt Rückgängig möglich
     }
     this.einordnen = { ...this.einordnen, phase: 'fertig', zeit: this.jetzt() };
     this.log(`Posteingang eingeordnet: ${this.einordnen.gesamt} Mails in ${this.einIds.size} Ordner.`);
@@ -1008,6 +1044,7 @@ export class Aufraeumer extends Ereignisse {
     if (this.einordnen.phase === 'laeuft' || this.einordnen.phase === 'zaehlt') throw new Error('Das Einordnen läuft schon.');
     const Q = 'in:inbox -is:starred';
     const rueck: Record<string, string[]> = {};
+    const lauf = ++this.einordnenLauf; // neuer Lauf oder Rückgängig bricht eine anstehende Nachlese ab
     // sofort „läuft“ zeigen – schon beim Lesen der Liste zählt die Zahl der gefundenen Mails mit
     this.einordnen = { phase: 'laeuft', gesamt: 0, erledigt: 0, ziele: [] }; this.emit('einordnen', { ...this.einordnen });
     let ids = await this.alleIds(Q, 100_000, (n) => { this.einordnen = { phase: 'laeuft', gesamt: n, erledigt: 0, ziele: [] }; this.emit('einordnen', { ...this.einordnen }); });
@@ -1029,14 +1066,17 @@ export class Aufraeumer extends Ereignisse {
     this.log(`Posteingang eingeordnet: ${verschoben} Mails in ${Object.keys(rueck).length} Ordner${fehler ? `, ${fehler} übersprungen` : ''}.`);
     this.emit('einordnen', this.einordnen); this.emit('postfach', { neu: 0 });
     // Nachkontrolle still im Hintergrund: was inzwischen neu im Posteingang liegt, auch noch einordnen
-    void this.einordnenNachlese(Q, rueck, merke).catch((e) => this.log(`Einordnen (Nachlese): ${(e as Error).message}`));
+    void this.einordnenNachlese(Q, rueck, merke, lauf).catch((e) => this.log(`Einordnen (Nachlese): ${(e as Error).message}`));
     return { gesamt: verschoben, ordner: Object.keys(rueck).length, fehler, grund };
   }
 
-  private async einordnenNachlese(q: string, rueck: Record<string, string[]>, merke: () => void) {
+  /** Zählt Einordnen-Läufe; eine Nachlese arbeitet nur, solange ihr Lauf der neueste ist (nicht nach Rückgängig). */
+  private einordnenLauf = 0;
+  private async einordnenNachlese(q: string, rueck: Record<string, string[]>, merke: () => void, lauf = this.einordnenLauf) {
     await new Promise((r) => setTimeout(r, 8000));
+    if (lauf !== this.einordnenLauf) return;
     const ids = await this.alleIds(q); if (!ids.length) return;
-    for (let i = 0; i < ids.length; i += 500) { await this.einordnenHaeppchen(ids.slice(i, i + 500), rueck, () => {}); merke(); }
+    for (let i = 0; i < ids.length; i += 500) { if (lauf !== this.einordnenLauf) return; await this.einordnenHaeppchen(ids.slice(i, i + 500), rueck, () => {}); merke(); }
     this.emit('postfach', { neu: 0 });
   }
 
@@ -1066,6 +1106,7 @@ export class Aufraeumer extends Ereignisse {
   }
 
   async einordnenRueckgaengig(): Promise<number> {
+    this.einordnenLauf++; // anstehende Nachlese darf danach nichts mehr verschieben
     const l = this.db.get<{ zeit: number; ordner: Record<string, string[]> } | null>('einordnenLetzter', null);
     if (!l) return 0;
     let n = 0;
@@ -1131,7 +1172,6 @@ export class Aufraeumer extends Ereignisse {
   arbeitetSelbst(): boolean { return aktiv(this.altbestand?.phase) || aktiv(this.einordnen.phase) || aktiv(this.entruempeln.phase); }
   /** Stand gebündelt (≤ 1,5 s) ablegen. Das Handy nur, solange es selbst arbeitet (und einmal danach). */
   standBald(): void {
-    if (this.massenlauf) return;
     const a = this.arbeitetSelbst();
     if (this.ohneGmailRegeln && !a && !this.warArbeit) return;
     this.warArbeit = a;
@@ -1197,7 +1237,8 @@ export class Aufraeumer extends Ereignisse {
   async leereOrdnerLoeschen(): Promise<string[]> {
     if (!this.gmail.labelLoeschen || this.db.einstellungen().trockenlauf) return [];
     await this.vorrangAbwarten();
-    const labels = (await this.gmail.labels()).filter((l) => l.id.startsWith('Label_'));
+    // eigene Etiketten des Aufräumers (Aufräumer/…) nie löschen – sie werden gleich wieder gebraucht
+    const labels = (await this.gmail.labels()).filter((l) => l.id.startsWith('Label_') && l.name !== LABEL_PREFIX && !l.name.startsWith(`${LABEL_PREFIX}/`));
     const vonFilter = new Set<string>();
     try { for (const f of await this.gmail.filterListe()) for (const id of f.action.addLabelIds ?? []) vonFilter.add(id); } catch { return []; }
     const weg: string[] = [];
@@ -1209,7 +1250,7 @@ export class Aufraeumer extends Ereignisse {
         await this.gmail.labelLoeschen(l.id); weg.push(l.name);
       } catch (e) { this.log(`Ordner „${l.name}“: ${(e as Error).message}`); }
     }
-    if (weg.length) { this.log(`Leere Ordner gelöscht: ${weg.join(', ')}.`); this.emit('postfach', { neu: 0 }); }
+    if (weg.length) { this.aus.labelCacheLeeren(); this.labelZeit = 0; this.log(`Leere Ordner gelöscht: ${weg.join(', ')}.`); this.emit('postfach', { neu: 0 }); }
     return weg;
   }
 
@@ -1245,16 +1286,18 @@ export class Aufraeumer extends Ereignisse {
     const ordner = kandidat && (anzahl.get(kandidat.basis) ?? 0) >= e.ordnerAb ? kandidat : null;
     if (ordner) {
       const grundPlan = r.schutz.geschuetzt ? null : this.plan(m, r.signale, r.entscheidung);
-      const trash = !!grundPlan && (grundPlan.papierkorb || (e.altPlatzSchaffen && (r.entscheidung.kategorie === 'werbung' || r.entscheidung.kategorie === 'newsletter')));
+      const bleibt = Aufraeumer.bleibtImPosteingang(`${r.signale.betreff} ${m.snippet}`);
+      const trash = !!grundPlan && !bleibt && (grundPlan.papierkorb || (e.altPlatzSchaffen && (r.entscheidung.kategorie === 'werbung' || r.entscheidung.kategorie === 'newsletter')));
       if (!trash) {
-        const plan = this.mitOrdner(grundPlan, m, ordner.name); plan.abmelden = false; plan.aktionen = plan.aktionen.filter((x) => x !== 'abmelden');
+        const festSchutz = r.schutz.geschuetzt && !/^Schutzwort/.test(r.schutz.grund ?? '');
+        const plan = this.mitOrdner(grundPlan, m, ordner.name, false, r.entscheidung.kategorie, festSchutz); plan.abmelden = false; plan.aktionen = plan.aktionen.filter((x) => x !== 'abmelden');
         return { r, plan, ziel: 'ordner' as const, kandidat, ordnerName: ordner.name };
       }
     }
     if (r.schutz.geschuetzt) return { r, plan: null as Plan | null, ziel: 'bleibt' as const, kandidat };
     const k = r.entscheidung.kategorie;
     let plan = this.plan(m, r.signale, r.entscheidung);
-    if (e.altPlatzSchaffen && (k === 'werbung' || k === 'newsletter')) {
+    if (e.altPlatzSchaffen && (k === 'werbung' || k === 'newsletter') && !Aufraeumer.bleibtImPosteingang(`${r.signale.betreff} ${m.snippet}`)) {
       plan = planeAktionen(k, ['papierkorb'], m, r.signale, { abmeldenErlaubt: false });
     }
     // Altbestand: nie massenhaft rückwirkend abmelden

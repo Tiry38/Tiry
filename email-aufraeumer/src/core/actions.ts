@@ -44,6 +44,9 @@ export class Ausfuehrer {
 
   constructor(private gmail: GmailPort, private db: Speicher, private opt: { eigeneAdresse: () => string; post?: HttpPost; log?: (s: string) => void } ) {}
 
+  /** Gemerkte Label-IDs vergessen (nach dem Löschen von Ordnern). */
+  labelCacheLeeren() { this.labelCache.clear(); }
+
   async labelId(name: string): Promise<string> {
     // nur echte Gmail-System-Labels durchreichen – Firmen-Ordner wie „SKY“, „DHL“ oder „IKEA“ sind eigene Labels
     if (SYSTEM_LABELS.has(name) || name.startsWith('CATEGORY_')) return name;
@@ -80,8 +83,15 @@ export class Ausfuehrer {
           this.db.platzMerken(mail.sizeEstimate ?? 0);
           nachher = simuliere(vorher, plan);
         } else if (plan.add.length || plan.remove.length) {
-          const add = await Promise.all(plan.add.map((n) => this.labelId(n)));
-          await this.gmail.modify(mail.id, add, plan.remove);
+          let add = await Promise.all(plan.add.map((n) => this.labelId(n)));
+          try { await this.gmail.modify(mail.id, add, plan.remove); }
+          catch (err) {
+            // Ordner wurde inzwischen gelöscht (in Gmail oder als leerer Ordner) – gemerkte ID ist ungültig: neu holen, einmal wiederholen
+            if (!/invalid label|label.*not found|notFound/i.test((err as Error).message)) throw err;
+            this.labelCacheLeeren();
+            add = await Promise.all(plan.add.map((n) => this.labelId(n)));
+            await this.gmail.modify(mail.id, add, plan.remove);
+          }
           nachher = [...new Set([...vorher.filter((l) => !plan.remove.includes(l)), ...add])];
         }
         if (plan.abmelden && !this.db.istAbgemeldet(s.absender)) {
@@ -163,10 +173,13 @@ export class Ausfuehrer {
     const ist = new Set(aktuell.labelIds);
     // „Zurückholen“ heißt für Tiry: zurück in den Posteingang – auch wenn die Mail (z. B. durch eine alte Gmail-Regel)
     // schon vorher nicht mehr drin lag. Spam/Papierkorb bleiben draußen.
-    const soll = new Set(e.vorherLabels);
-    if (!soll.has('SPAM') && !soll.has('TRASH') && !soll.has('SENT')) soll.add('INBOX');
-    const add = [...soll].filter((l) => !ist.has(l) && l !== 'TRASH');
-    const remove = [...ist].filter((l) => !soll.has(l) && l !== 'TRASH');
+    // Nur zurücknehmen, was DIESE Aktion geändert hat – was Tiry danach selbst gesetzt hat (z. B. Stern, Ordner), bleibt.
+    const vorher = new Set(e.vorherLabels), nachher = new Set(e.nachherLabels ?? []);
+    const zurueck = new Set([...vorher].filter((l) => !nachher.has(l)));            // von der Aktion entfernt → wieder dran
+    const weg = new Set([...nachher].filter((l) => !vorher.has(l)));                // von der Aktion gesetzt → wieder ab
+    if (!vorher.has('SPAM') && !vorher.has('TRASH') && !vorher.has('SENT')) zurueck.add('INBOX');
+    const add = [...zurueck].filter((l) => !ist.has(l) && l !== 'TRASH');
+    const remove = [...ist].filter((l) => weg.has(l) && l !== 'TRASH' && l !== 'STARRED');
     if (add.length || remove.length) await this.gmail.modify(e.mailId, add, remove);
     this.db.markiereRueckgaengig(id, jetzt);
     return { ok: true };
