@@ -250,7 +250,7 @@ function listeGeruest() {
   $('#d-aufr').addEventListener('click', () => void zumAufraeumer());
   const sucheAuf = () => { $('#suchform').hidden = false; $<HTMLInputElement>('#suchfeld').focus(); };
   $('#d-suche').addEventListener('click', sucheAuf); $('#suchen').addEventListener('click', sucheAuf);
-  $('#suchform').addEventListener('submit', (e) => { e.preventDefault(); suche = $<HTMLInputElement>('#suchfeld').value.trim(); void laden(true); $<HTMLInputElement>('#suchfeld').blur(); });
+  $('#suchform').addEventListener('submit', (e) => { e.preventDefault(); suche = $<HTMLInputElement>('#suchfeld').value.trim(); titelSetzen(); void laden(true); $<HTMLInputElement>('#suchfeld').blur(); });
   $('#suche-zu').addEventListener('click', () => { $('#suchform').hidden = true; if (suche) { suche = ''; void laden(true); } });
   $('#d-schreiben').addEventListener('click', () => schreiben({}));
   $('#konto').addEventListener('click', kontoBogen);
@@ -412,17 +412,30 @@ function ziehenZumAktualisieren() {
 }
 
 // ---------- Bogen (Bottom-Sheet) ----------
+/** Offener Bogen (wird vom Zurück-Ereignis geschlossen) und Anzahl Zurück-Schritte, die wir selbst ausgelöst haben. */
+let bogenZu: (() => void) | null = null;
+let popIgnorieren = 0;
+
 function bogen(titel: string, inhalt: string): { el: HTMLElement; zu: () => void } {
+  bogenZu?.();
   document.querySelector('.bogen')?.remove(); document.querySelector('.schleier')?.remove();
   const schleier = document.createElement('div'); schleier.className = 'schleier';
   const el = document.createElement('section'); el.className = 'bogen'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', titel);
   el.innerHTML = `<div class="bogen-griff"><i></i></div><h2>${h(titel)}</h2><div class="bogen-inhalt">${inhalt}</div>`;
   document.body.append(schleier, el);
+  // eigener Schritt im Zurück-Stapel: Android-Zurück schließt nur den Bogen (nicht die Mail darunter, nicht die App)
+  history.pushState({ bogen: 1 }, '');
+  let eintragDa = true;
   const hoehe = () => el.offsetHeight;
   const setze = (y: number) => { el.style.transform = `translate3d(0,${y}px,0)`; schleier.style.setProperty('--schleier', String(Math.max(0, 1 - y / hoehe()))); };
   setze(hoehe()); feder(hoehe(), 0, setze, { k: 320, d: 28 });
   let zuGemacht = false;
-  const zu = (v0 = 0) => { if (zuGemacht) return; zuGemacht = true; feder(Number(/(-?[\d.]+)px,0/.exec(el.style.transform)?.[1] ?? 0), hoehe() + 20, setze, { k: 260, d: 26, v0, fertig: () => { el.remove(); schleier.remove(); } }); };
+  const zu = (v0 = 0, vonZurueck = false) => {
+    if (zuGemacht) return; zuGemacht = true; bogenZu = null;
+    if (eintragDa && !vonZurueck) { popIgnorieren++; history.back(); } // eigenen Schritt wieder abbauen (ohne weitere Wirkung)
+    eintragDa = false;
+    feder(Number(/(-?[\d.]+)px,0/.exec(el.style.transform)?.[1] ?? 0), hoehe() + 20, setze, { k: 260, d: 26, v0, fertig: () => { el.remove(); schleier.remove(); } }); };
+  bogenZu = () => zu(0, true);
   schleier.addEventListener('click', () => zu());
   // am Griff oder Titel nach unten ziehen
   let y0 = 0, dy = 0, t0 = 0, zieht = false;
@@ -437,7 +450,7 @@ function bogen(titel: string, inhalt: string): { el: HTMLElement; zu: () => void
 
 function ordnerWahl(o: Ordner, aktuell: string) {
   const farbe = o.art === 'sorte' ? FARBE[namenZuKat.get(o.name) ?? ''] ?? 'var(--linie)' : o.art === 'firma' ? 'var(--text-3)' : '';
-  return `<button class="wahl" data-o="${h(o.id)}" aria-current="${o.id === aktuell}">${farbe ? `<span class="punkt" style="--farbe:${farbe}"></span>` : ''}${h(o.name)}${o.ungelesen ? `<b>${o.ungelesen}</b>` : ''}</button>`;
+  return `<button class="wahl" data-o="${h(o.id)}" aria-current="${o.id === aktuell}">${farbe ? `<span class="punkt" style="--farbe:${farbe}"></span>` : ''}${h(o.art === 'sorte' && ordnerListe.some((x) => x.art === 'system' && x.name === o.name) ? `${o.name} (aussortiert)` : o.name)}${o.ungelesen ? `<b>${o.ungelesen}</b>` : ''}</button>`;
 }
 function ordnerGruppen(aktuell: string, nurZiele = false) {
   const sys = ordnerListe.filter((o) => o.art === 'system' && (!nurZiele || ['INBOX'].includes(o.id)));
@@ -675,8 +688,9 @@ function ebene(klasse: string, html: string, vonRechts = true): { el: HTMLElemen
     document.body.style.overflow = '';
     feder(0, start, setze, { k: 300, d: 32, fertig: () => el.remove() });
   };
-  // vom linken Rand nach rechts wischen = zurück (wie iOS)
+  // vom linken Rand nach rechts wischen = zurück (wie iOS) – ein schmaler Randstreifen liegt über dem Mailinhalt (iframe)
   if (vonRechts) {
+    const rand = document.createElement('div'); rand.className = 'rand-wisch'; rand.setAttribute('aria-hidden', 'true'); el.append(rand);
     let x0 = -1, dx = 0, t0 = 0;
     el.addEventListener('touchstart', (e) => { const x = e.touches[0].clientX; if (x < 28) { x0 = x; t0 = performance.now(); } }, { passive: true });
     el.addEventListener('touchmove', (e) => { if (x0 < 0) return; dx = Math.max(0, e.touches[0].clientX - x0); setze(dx); }, { passive: true });
@@ -690,8 +704,8 @@ function lesenSchliessen() { lesenEbene?.zu(); lesenEbene = null; offen = null; 
 
 async function lesen(id: string) {
   const z = zeilen.find((x) => x.id === id);
-  lesenEbene?.el.remove();
-  history.pushState({ lesen: id }, '');
+  if (lesenEbene) { lesenEbene.el.remove(); history.replaceState({ lesen: id }, ''); } // schon offen: Schritt ersetzen, nicht stapeln
+  else history.pushState({ lesen: id }, '');
   const e = ebene('lesen-ebene', `<div class="ebene-kopf">
       <button class="ikon" data-a="zurueck" aria-label="Zurück">${ik('zurueck')}</button><span class="platz"></span>
       <button class="ikon" data-a="archiv" aria-label="Archivieren">${ik('archiv')}</button>
@@ -888,7 +902,7 @@ function schreiben(v: SchreibStart) {
     input.value = ''; zeigeDateien();
   });
   const leer = () => !$<HTMLInputElement>('#s-an', e.el).value.trim() && !t.value.trim() && !dateien.length;
-  $('[data-s="zu"]', e.el).addEventListener('click', () => { if (leer() || confirm('Nachricht verwerfen?')) history.back(); });
+  $('[data-s="zu"]', e.el).addEventListener('click', () => { if (leer() || confirm('Nachricht verwerfen?')) { fertig = true; history.back(); } });
   $('[data-s="senden"]', e.el).addEventListener('click', async (ev) => {
     const b = ev.currentTarget as HTMLButtonElement; b.disabled = true; arbeitet(true);
     const liste = (s: string) => s.split(/[,;]/).map((x) => x.trim()).filter(Boolean);
@@ -900,16 +914,22 @@ function schreiben(v: SchreibStart) {
       return true;
     });
     b.disabled = false;
-    if (ok) { schreibEbene = null; history.back(); e.zu(); toast('Gesendet ✓'); blitz(); if (ordner === 'SENT') void laden(true, true); }
+    if (ok) { fertig = true; history.back(); toast('Gesendet ✓'); blitz(); if (ordner === 'SENT') void laden(true, true); }
   });
-  schreibEbene = e;
+  let fertig = false; // gesendet oder bewusst verworfen → Zurück schließt ohne Rückfrage
+  schreibEbene = { ...e, leer, fertig: () => fertig };
 }
-let schreibEbene: { el: HTMLElement; zu: () => void } | null = null;
+let schreibEbene: { el: HTMLElement; zu: () => void; leer: () => boolean; fertig: () => boolean } | null = null;
 
 // Zurück-Taste (Android) / Wischgeste schließt Ebenen in der richtigen Reihenfolge
 addEventListener('popstate', () => {
-  if (document.querySelector('.bogen')) { (document.querySelector('.schleier') as HTMLElement)?.click(); }
-  if (schreibEbene) { schreibEbene.zu(); schreibEbene = null; return; }
+  if (popIgnorieren > 0) { popIgnorieren--; return; } // selbst ausgelöst (Bogen per Tipp geschlossen)
+  if (bogenZu) { bogenZu(); return; }                  // offener Bogen: nur ihn schließen
+  if (schreibEbene) {
+    // angefangene Mail nicht kommentarlos verwerfen
+    if (!schreibEbene.fertig() && !schreibEbene.leer() && !confirm('Nachricht verwerfen?')) { history.pushState({ schreiben: 1 }, ''); return; }
+    schreibEbene.zu(); schreibEbene = null; return;
+  }
   if (aufrEbene && !lesenEbene) { aufrEbene.zu(); aufrEbene = null; return; }
   if (lesenEbene) { lesenSchliessen(); }
 });

@@ -973,7 +973,7 @@ main::-webkit-scrollbar-thumb, textarea::-webkit-scrollbar-thumb { background: #
     background: linear-gradient(90deg, #5fd38a, #4fc3b8, #f6c945, #f59a3c, #ec5a3f); }
   body.handy .nav .nav-zahl:not(:empty) { top: 0; right: 2px; }
   .handy-dock { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) 88px; gap: 2px; align-items: stretch;
-    padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: rgba(6, 8, 11, .98); border-top: 1px solid var(--linie); }
+    padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); background: #06080b; border-top: 1px solid var(--linie); }
   .handy-dock button { min-height: 56px; border: 0; border-radius: 14px; background: transparent; display: grid; place-items: center; gap: 2px; padding: 6px 0 4px;
     font-family: inherit; font-size: 12px; font-weight: 700; line-height: 1.1; color: var(--text-2, #9aa1ab); position: relative; cursor: pointer; }
   .handy-dock svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }

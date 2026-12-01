@@ -455,9 +455,10 @@ async function regeln() {
     const li = b.closest('.regel') as HTMLElement; const id = Number(li.dataset.id);
     if (b.dataset.tat === 'schalten') {
       const an = b.getAttribute('aria-checked') !== 'true';
-      b.setAttribute('aria-checked', String(an)); li.classList.toggle('aus', !an);
+      const stelle = (x: boolean) => { b.setAttribute('aria-checked', String(x)); b.setAttribute('aria-label', `Regel ${x ? 'ausschalten' : 'einschalten'}`); li.classList.toggle('aus', !x); };
+      stelle(an);
       try { await api.rufe('regelSchalten', id, an); }
-      catch (e) { b.setAttribute('aria-checked', String(!an)); li.classList.toggle('aus', an); melde(`Hat nicht geklappt: ${(e as Error).message}`); }
+      catch (e) { stelle(!an); melde(`Hat nicht geklappt: ${(e as Error).message}`); }
     } else if (await bestaetigen('Regel löschen?', 'Ein zugehöriger Gmail-Filter wird ebenfalls entfernt.', 'Löschen')) {
       try { await api.rufe('regelLoeschen', id); } catch (e) { melde(`Regel nicht gelöscht: ${(e as Error).message}`); }
       void regeln();
