@@ -264,6 +264,29 @@ export class PostfachUI {
         void this.laden();
     }
     /** Liste laden (mehr = nächste Seite anhängen). */
+    /** Erste sichtbare Mailzeile merken (bevor die Liste aufgefrischt wird). */
+    leseAnker() {
+        const ol = $('#pf-zeilen', this.wurzel);
+        const scroller = [ol.closest('.pf-liste'), ol.closest('main'), document.scrollingElement].find((e) => e && e.scrollTop > 0);
+        if (!scroller)
+            return null; // ganz oben: neue Mails dürfen oben erscheinen
+        const oben = scroller === document.scrollingElement ? 0 : scroller.getBoundingClientRect().top;
+        for (const z of ol.querySelectorAll('.pf-zeile[data-id]')) {
+            const t = z.getBoundingClientRect().top;
+            if (t >= oben)
+                return { id: z.dataset.id, top: t, el: scroller };
+        }
+        return null;
+    }
+    /** Nach dem Auffrischen dieselbe Zeile an dieselbe Stelle rücken. */
+    ankerHalten(a) {
+        const z = this.wurzel.querySelector(`.pf-zeile[data-id="${CSS.escape(a.id)}"]`);
+        if (!z)
+            return;
+        const d = z.getBoundingClientRect().top - a.top;
+        if (Math.abs(d) >= 1)
+            a.el.scrollTop += d;
+    }
     /** Zuletzt gesehene Listen je Ordner/Suche – für sofortiges Umschalten. */
     listen = new Map();
     async laden(mehr = false) {
@@ -271,6 +294,7 @@ export class PostfachUI {
         if (mehr && this.laedt)
             return; // „Ältere laden“ nicht doppelt
         const lauf = ++this.ladeLauf;
+        let anker = null;
         this.laedt = true;
         const ol = $('#pf-zeilen', this.wurzel);
         const name = this.ordner.find((o) => o.id === this.aktiv)?.name ?? 'Posteingang';
@@ -303,6 +327,7 @@ export class PostfachUI {
                 // Auffrischen (z. B. neue Mail): erste Seite erneuern, schon geladene ältere Mails behalten – keine Sprünge in der Liste
                 const neu = new Set(r.zeilen.map((z) => z.id)), grenze = r.zeilen[r.zeilen.length - 1].datum;
                 this.zeilen = [...r.zeilen, ...this.zeilen.filter((z) => !neu.has(z.id) && z.datum <= grenze)];
+                anker = this.leseAnker();
             }
             else {
                 this.zeilen = r.zeilen;
@@ -310,6 +335,8 @@ export class PostfachUI {
             }
             this.listen.set(schluessel, { zeilen: this.zeilen, weiter: this.weiter });
             this.listeZeichnen();
+            if (anker)
+                this.ankerHalten(anker);
             void this.api.rufe('pfVorladen', this.zeilen.slice(0, 8).map((z) => z.id)).catch(() => { });
         }
         catch (e) {
@@ -761,7 +788,7 @@ export class PostfachUI {
         try {
             const weg = await this.api.rufe('pfSpamLeeren');
             this.listen.clear();
-            this.melde(weg ? `${weg.toLocaleString('de-DE')} Spam-Mails im Papierkorb.` : 'Im Spam war nichts.', weg ? this.zurueckHolen : undefined);
+            this.melde(weg ? `${weg.toLocaleString('de-DE')} ${weg === 1 ? 'Spam-Mail' : 'Spam-Mails'} im Papierkorb.` : 'Im Spam war nichts.', weg ? this.zurueckHolen : undefined);
             void this.ordnerLaden();
         }
         catch (e) {
@@ -787,7 +814,7 @@ export class PostfachUI {
         try {
             const weg = await this.api.rufe('pfPapierkorbLeeren');
             this.listen.clear();
-            this.melde(weg ? `${weg.toLocaleString('de-DE')} Mails endgültig gelöscht.` : 'Der Papierkorb war schon leer.');
+            this.melde(weg ? `${weg.toLocaleString('de-DE')} ${weg === 1 ? 'Mail' : 'Mails'} endgültig gelöscht.` : 'Der Papierkorb war schon leer.');
             void this.ordnerLaden();
         }
         catch (e) {
