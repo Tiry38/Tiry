@@ -2,7 +2,7 @@
 // Gelöscht wird auch hier nie endgültig: „Löschen“ = Papierkorb (Gmail leert ihn nach 30 Tagen).
 import type { GmailPort } from './gmail';
 import type { Kategorie, Mail } from './types';
-import { parseAdresse, parseAdressListe, dekodiereMimeWort } from './headers';
+import { parseAdresse, parseAdressListe, dekodiereMimeWort, zerlegeAdressText, formatAdresse } from './headers';
 import { zerlegeVoll, baueMail, betreffMit, type VolleMail, type Anhang } from './mime';
 import { vorlageHtml, signaturText, BILD_CID, grussText, schonGegruesst } from './vorlage';
 import { trenneZitat, htmlZuText, textAufraeumen, zitatDatum } from './zitat';
@@ -35,6 +35,16 @@ const SYSTEM: Ordner[] = [
 /** Google meldet „nicht gefunden“ (Ordner/Mail gibt es schon nicht mehr) – dann einfach überspringen. */
 const nichtGefunden = (e: any) => (e?.code ?? e?.status ?? e?.response?.status) === 404 || /not found/i.test(String(e?.message));
 
+/**
+ * Empfänger aus der Oberfläche: dort wird eingetippter Text stur an Kommas zerlegt („"Mustermann“ + „Max" <max@kunde.de>“).
+ * Darum erst wieder zusammensetzen und dann richtig zerlegen (Kommas in Anführungszeichen gehören zum Namen).
+ */
+const empfaenger = (l?: string[]) => zerlegeAdressText((l ?? []).join(', '));
+/** Header-Wert → Einträge fürs Schreibfenster („Name <adresse>“, Namen mit Komma in Anführungszeichen, encoded-words lesbar). */
+const fuerFeld = (wert?: string) => zerlegeAdressText(wert).map((x) => { const a = parseAdresse(x); return a.adresse.includes('@') ? formatAdresse(a.name, a.adresse) : x; });
+/** Anhang einer vorhandenen Mail, der beim Weiterleiten mitgeht (wird erst beim Senden geladen). */
+export interface MailAnhang { name: string; mime: string; groesse: number; mailId: string; anhangId: string }
+
 /** Bilder der gestalteten Mail. persoenlich = auf dem Gerät erzeugt (Kopfbild mit Name/Datum, Name als Leuchtschrift). */
 export interface MailBildBytes { kopf: Uint8Array; logo: Uint8Array; anruf?: Uint8Array; whatsapp?: Uint8Array; karte?: Uint8Array; persoenlich?: boolean }
 
@@ -45,7 +55,7 @@ export class Postfach {
   private laeuft = new Map<string, Promise<any>>();
   private labelNamen = new Map<string, string>();
   /** Letzte Aktion für „Rückgängig“: Mail-IDs mit ihren Labels vorher. */
-  private letzte: Array<{ id: string; vorher: string[]; groesse?: number }> = [];
+  private letzte: Array<{ id: string; vorher: string[]; groesse?: number; nurZurueck?: boolean }> = [];
   /** Wird mit der Größe aufgerufen, wenn Mails in den Papierkorb gehen (negativ beim Zurückholen) – für „Platz frei gemacht“. */
   platz: (bytes: number) => void = () => {};
 
@@ -141,8 +151,7 @@ export class Postfach {
   /** Entwurf speichern – ein echter Gmail-Entwurf (auch am Handy und in Gmail sichtbar). Nur der Text, gestaltet wird beim Senden. */
   async entwurfSpeichern(e: { an?: string[]; cc?: string[]; betreff?: string; text?: string; threadId?: string; inReplyTo?: string; references?: string; entwurfId?: string | null }): Promise<string | null> {
     if (!this.gmail.entwurfSchreiben) return null;
-    const liste = (l?: string[]) => (l ?? []).flatMap((x) => x.split(/[,;]/)).map((x) => x.trim()).filter(Boolean);
-    const raw = baueMail({ von: this.eigeneAdresse(), an: liste(e.an), cc: liste(e.cc), betreff: e.betreff ?? '', text: e.text ?? '', inReplyTo: e.inReplyTo, references: e.references });
+    const raw = baueMail({ von: this.eigeneAdresse(), an: empfaenger(e.an), cc: empfaenger(e.cc), betreff: e.betreff ?? '', text: e.text ?? '', inReplyTo: e.inReplyTo, references: e.references });
     return this.gmail.entwurfSchreiben(raw, e.entwurfId ?? null, e.threadId);
   }
   async entwurfLoeschen(entwurfId: string) { await this.gmail.entwurfEntfernen?.(entwurfId); }
@@ -150,28 +159,38 @@ export class Postfach {
   async entwurfOeffnen(messageId: string) {
     const [entwurfId, roh] = await Promise.all([this.gmail.entwurfZuNachricht?.(messageId) ?? null, this.gmail.holeVoll(messageId)]);
     const v = zerlegeVoll(roh);
-    const liste = (s?: string) => (s ?? '').split(',').map((x) => x.trim()).filter(Boolean);
-    return { entwurfId, an: liste(v.headers['to']), cc: liste(v.headers['cc']), betreff: dekodiereMimeWort(v.headers['subject'] ?? ''), text: v.text ?? '',
+    return { entwurfId, an: fuerFeld(v.headers['to']), cc: fuerFeld(v.headers['cc']), betreff: dekodiereMimeWort(v.headers['subject'] ?? ''), text: v.text ?? '',
       threadId: roh.threadId, inReplyTo: v.headers['in-reply-to'], references: v.headers['references'] };
   }
 
   async vorlage(id: string, art: 'antworten' | 'allen' | 'weiter') {
     const m = await this.lesen(id);
-    const ich = this.eigeneAdresse().toLowerCase();
+    // eigene Adresse ohne Namen („Tiry <tiry@gmail.com>“ → „tiry@gmail.com“)
+    const ich = parseAdresse(this.eigeneAdresse()).adresse;
     // Ursprungsmail als lesbarer Text (HTML-Mails werden sauber umgewandelt, nicht nur Tags entfernt)
     const ursprung = textAufraeumen(m.text?.trim() ? m.text : htmlZuText(m.html ?? ''));
     const absender = m.von && m.von !== m.vonAdresse ? `${m.von} <${m.vonAdresse}>` : m.vonAdresse;
     const zitat = `Am ${zitatDatum(m.datum)} schrieb ${absender}:\n` + ursprung.split('\n').map((z) => (z ? `> ${z}` : '>')).join('\n');
-    const antwortAn = m.headers['reply-to'] || m.headers['from'] || '';
+    // Eigene (gesendete) Mail: Antwort geht an die ursprünglichen Empfänger – nicht an mich selbst
+    const eigene = !!ich && parseAdresse(m.headers['from']).adresse === ich;
+    const antwortAn = eigene ? m.an : (m.headers['reply-to'] || m.headers['from'] || '');
     let an: string[] = [], cc: string[] = [];
-    if (art === 'antworten') an = [antwortAn];
+    if (art === 'antworten' || art === 'allen') an = fuerFeld(antwortAn);
     if (art === 'allen') {
-      an = [antwortAn];
-      cc = [...parseAdressListe(m.an), ...parseAdressListe(m.cc)].filter((x) => x.adresse !== ich && x.adresse !== parseAdresse(antwortAn).adresse)
-        .map((x) => (x.name ? `${x.name} <${x.adresse}>` : x.adresse));
+      // doppelte Adressen nur einmal, ich selbst und die Empfänger aus „An“ nicht nochmal in Cc
+      const schon = new Set([ich, ...parseAdressListe(antwortAn).map((x) => x.adresse)]);
+      for (const x of eigene ? parseAdressListe(m.cc) : [...parseAdressListe(m.an), ...parseAdressListe(m.cc)]) {
+        if (schon.has(x.adresse)) continue;
+        schon.add(x.adresse);
+        cc.push(formatAdresse(x.name, x.adresse));
+      }
     }
+    // Weiterleiten: echte Anhänge gehen mit (Bilder, die das HTML nur selbst zeigt, nicht – die Weiterleitung ist Text)
+    const mailAnhaenge: MailAnhang[] = art === 'weiter'
+      ? m.anhaenge.filter((a) => a.anhangId && !a.inline).map((a) => ({ name: a.name, mime: a.mime, groesse: a.groesse, mailId: id, anhangId: a.anhangId }))
+      : [];
     return {
-      an, cc, betreff: betreffMit(art === 'weiter' ? 'Fwd' : 'Re', m.betreff),
+      an, cc, mailAnhaenge, betreff: betreffMit(art === 'weiter' ? 'Fwd' : 'Re', m.betreff),
       text: art === 'weiter'
         ? `\n\n---------- Weitergeleitete Nachricht ----------\nVon: ${absender}\nDatum: ${zitatDatum(m.datum)}\nBetreff: ${m.betreff}${m.an ? `\nAn: ${m.an}` : ''}\n\n${ursprung}`
         : `\n\n${zitat}`,
@@ -182,15 +201,22 @@ export class Postfach {
   }
 
   async senden(e: { an: string[]; cc?: string[]; bcc?: string[]; betreff: string; text: string; threadId?: string; inReplyTo?: string; references?: string;
-    anhaenge?: Array<{ name: string; mime: string; daten: Uint8Array }>; links?: Array<{ name: string; groesse: number; link: string }>; gestaltet?: boolean; vonName?: string; signatur?: Partial<Signatur>; bilder?: MailBildBytes }) {
-    const an = e.an.flatMap((x) => x.split(/[,;]/)).map((x) => x.trim()).filter(Boolean);
+    anhaenge?: Array<{ name: string; mime: string; daten: Uint8Array }>; links?: Array<{ name: string; groesse: number; link: string }>; gestaltet?: boolean; vonName?: string; signatur?: Partial<Signatur>; bilder?: MailBildBytes;
+    /** Anhänge einer vorhandenen Mail (Weiterleiten) – werden hier bei Google geladen. */
+    mailAnhaenge?: MailAnhang[] }) {
+    const an = empfaenger(e.an), cc = empfaenger(e.cc), bcc = empfaenger(e.bcc);
     if (!an.length) throw new Error('Bitte mindestens einen Empfänger eintragen.');
-    for (const x of [...an, ...(e.cc ?? []), ...(e.bcc ?? [])]) if (!/@[^@\s>]+\.[^@\s>]+/.test(x)) throw new Error(`„${x}“ ist keine gültige Adresse.`);
+    for (const x of [...an, ...cc, ...bcc]) if (!/@[^@\s>]+\.[^@\s>]+/.test(parseAdresse(x).adresse)) throw new Error(`„${x}“ ist keine gültige Adresse.`);
+    if (e.mailAnhaenge?.length) {
+      const geladen = [];
+      for (const a of e.mailAnhaenge) geladen.push({ name: a.name, mime: a.mime, daten: await this.gmail.anhang(a.mailId, a.anhangId) });
+      e = { ...e, anhaenge: [...(e.anhaenge ?? []), ...geladen] };
+    }
     const b = e.bilder;
     const ein = b ? { kopf: `cid:${BILD_CID.kopf}`, logo: `cid:${BILD_CID.logo}`, anruf: b.anruf ? `cid:${BILD_CID.anruf}` : undefined, whatsapp: b.whatsapp ? `cid:${BILD_CID.whatsapp}` : undefined, karte: b.karte ? `cid:${BILD_CID.karte}` : undefined } : undefined;
     const html = e.gestaltet === false ? undefined : vorlageHtml({ betreff: e.betreff, text: e.text, vonName: e.vonName ?? 'Tiry', links: e.links, signatur: e.signatur, bilder: ein, kopfMitText: !!b?.persoenlich, nameImBild: false,
       anhaenge: e.anhaenge?.map((a) => ({ name: a.name, groesse: a.daten.length })) });
-    const raw = baueMail({ von: this.eigeneAdresse(), an, cc: e.cc, bcc: e.bcc, betreff: e.betreff, text: textFassung(e.text, e.signatur), inReplyTo: e.inReplyTo, references: e.references, anhaenge: e.anhaenge, html,
+    const raw = baueMail({ von: this.eigeneAdresse(), an, cc, bcc, betreff: e.betreff, text: textFassung(e.text, e.signatur), inReplyTo: e.inReplyTo, references: e.references, anhaenge: e.anhaenge, html,
       bilder: html && b ? [{ cid: BILD_CID.kopf, mime: 'image/jpeg', name: 'kopf.jpg', daten: b.kopf }, { cid: BILD_CID.logo, mime: 'image/jpeg', name: 'signatur.jpg', daten: b.logo },
         ...(b.anruf ? [{ cid: BILD_CID.anruf, mime: 'image/png', name: 'anrufen.png', daten: b.anruf }] : []), ...(b.whatsapp ? [{ cid: BILD_CID.whatsapp, mime: 'image/png', name: 'whatsapp.png', daten: b.whatsapp }] : []), ...(b.karte ? [{ cid: BILD_CID.karte, mime: 'image/png', name: 'kontakt-daten.png', daten: b.karte }] : [])] : undefined });
     await this.gmail.sendeMail(raw, e.threadId);
@@ -235,10 +261,19 @@ export class Postfach {
   /** Letzte Aktion zurücknehmen – Labels exakt wie vorher. */
   async rueckgaengig(): Promise<number> {
     let n = 0;
-    for (const { id, vorher, groesse } of this.letzte) {
+    for (const { id, vorher, groesse, nurZurueck } of this.letzte) {
       let [ist] = await this.gmail.holeMetadaten([id]);
       if (!ist) continue;
       if (ist.labelIds.includes('TRASH') && !vorher.includes('TRASH')) { await this.gmail.untrash(id); this.platz(-(groesse ?? 0)); [ist] = await this.gmail.holeMetadaten([id]); }
+      // vorher im Papierkorb (z. B. „zurück in den Posteingang“ aus dem Papierkorb) → wieder hinein
+      else if (!ist.labelIds.includes('TRASH') && vorher.includes('TRASH')) { await this.gmail.trash(id); [ist] = await this.gmail.holeMetadaten([id]); if (!ist) continue; }
+      // Spam leeren: die Labels vorher sind nicht bekannt – nur zurücklegen, nichts wegnehmen (UNREAD, Kategorie bleiben)
+      if (nurZurueck) {
+        const add = vorher.filter((l) => !ist.labelIds.includes(l) && l !== 'TRASH');
+        if (add.length) await this.gmail.modify(id, add, []);
+        this.cache.delete(id); n++;
+        continue;
+      }
       const add = vorher.filter((l) => !ist.labelIds.includes(l) && l !== 'TRASH');
       const rem = ist.labelIds.filter((l) => !vorher.includes(l) && l !== 'TRASH');
       if (add.length || rem.length) await this.gmail.modify(id, add, rem);
@@ -260,7 +295,7 @@ export class Postfach {
         fertig++; if (fertig % 10 === 0 || fertig === ids.length) fortschritt(fertig, ids.length);
       }
     }));
-    this.letzte = ids.map((id) => ({ id, vorher: ['SPAM'], groesse: 0 }));
+    this.letzte = ids.map((id) => ({ id, vorher: ['SPAM'], groesse: 0, nurZurueck: true }));
     return ids.length;
   }
 

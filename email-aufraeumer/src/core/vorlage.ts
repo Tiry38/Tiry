@@ -123,7 +123,7 @@ function signaturBlock(d: VorlageDaten): string {
   const ort = [s.plz, s.ort].map((x) => (x ?? '').trim()).filter(Boolean).join(' ');
   const mobil = (s.mobil ?? '').replace(/\s+/g, '');
   // Knöpfe als Licht auf dem Wasser (Bilder, die ganze Fläche klickbar); ohne Bilder schlichte Text-Links
-  const lichtKnopf = (href: string, src: string, alt: string) => `<a href="${esc(href)}" target="_blank" style="display:block;text-decoration:none"><img src="${src}" width="270" height="75" alt="${alt}" style="display:block;width:100%;max-width:270px;height:auto;border:0;color:${AKZENT};font:600 15px/75px ${SANS}"></a>`;
+  const lichtKnopf = (href: string, src: string, alt: string) => `<a href="${esc(href)}" target="_blank" style="display:block;text-decoration:none"><img src="${esc(src)}" width="270" height="75" alt="${esc(alt)}" style="display:block;width:100%;max-width:270px;height:auto;border:0;color:${AKZENT};font:600 15px/75px ${SANS}"></a>`;
   const knoepfe = (m: string) => d.bilder?.anruf && d.bilder?.whatsapp
     ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:552px"><tr>
         <td width="50%" valign="top" style="padding-right:6px">${lichtKnopf(`tel:${telLink(m)}`, d.bilder.anruf, `Anrufen: ${m}`)}</td>

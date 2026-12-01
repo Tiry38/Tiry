@@ -117,6 +117,16 @@ export function erzeugeWebGmail(token: () => string | null): GmailPort {
         // Dann über die normale Adresse senden: die liefert den echten Grund (oder klappt einfach).
         if (!(e instanceof TypeError)) throw e;
         if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('Keine Internetverbindung – Mail wurde nicht gesendet.');
+        // Kann auch heißen: Google HAT die Mail angenommen, nur die Antwort kam nicht an. Dann nicht nochmal senden (sonst geht sie doppelt raus).
+        // Erkennbar an der eindeutigen Message-ID, die baueMail setzt.
+        const mid = /^Message-ID:\s*<([^<>\r\n]+)>/im.exec(raw.split(/\r?\n\r?\n/)[0])?.[1];
+        if (mid) {
+          await warte(1500); // Google braucht einen Moment, bis die Mail unter „Gesendet“ steht
+          try {
+            const r = await rufe(`/messages?maxResults=1&q=${encodeURIComponent(`rfc822msgid:${mid} in:anywhere`)}`);
+            if (r?.messages?.length) return; // schon gesendet
+          } catch (f) { if (f instanceof AnmeldungAbgelaufen) throw f; /* Prüfen ging nicht – dann lieber senden als verlieren */ }
+        }
         await rufe('/messages/send', { method: 'POST', body: JSON.stringify({ raw: textZuBase64url(raw), ...(threadId ? { threadId } : {}) }) });
       }
     },

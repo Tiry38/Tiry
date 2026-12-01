@@ -64,7 +64,9 @@ function schrift(t: string): string {
 }
 
 const FARBE = /#[0-9a-f]{3,8}\b|rgba?\([^)]*\)|\b[a-z]+\b/gi;
-const tausche = (wert: string, f: (t: string) => string) => wert.replace(FARBE, (t) => (t.startsWith('#') || /^rgb/i.test(t) || NAMEN[t.toLowerCase()] ? f(t) : t));
+// url(…) bleibt unangetastet – sonst würden Farbnamen in Bild-Adressen ersetzt („/white/logo.png“)
+const tausche = (wert: string, f: (t: string) => string) => wert.split(/(url\([^)]*(?:\)|$))/i)
+  .map((teil, i) => (i % 2 ? teil : teil.replace(FARBE, (t) => (t.startsWith('#') || /^rgb/i.test(t) || NAMEN[t.toLowerCase()] ? f(t) : t)))).join('');
 
 /** Rechnet alle Farben der Mail (style-Attribute, <style>-Blöcke, bgcolor/color-Attribute) auf dunkel um. */
 /** Ist die Mail schon dunkel gestaltet (eigenes dunkles Farbschema oder dunkler Grund)? Dann nichts umfärben. */

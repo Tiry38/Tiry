@@ -3,7 +3,7 @@ import { schonGegruesst } from '../src/renderer/gruss';
 import { trenneZitat, mitZitat, zitatVorschau } from '../src/renderer/zitat';
 // Tiry's Mails – Handy-App. Gleicher Kern wie am PC (src/core), Gmail direkt über das Netz.
 import { dunkelCss, dunkelMarkieren, schonDunkel } from '../src/core/dunkel';
-import { Postfach, type Ordner, type Zeile, type Lesen } from '../src/core/postfach';
+import { Postfach, type Ordner, type Zeile, type Lesen, type MailAnhang } from '../src/core/postfach';
 import type { GmailPort } from '../src/core/gmail';
 import { KATEGORIE_NAME, type Kategorie } from '../src/core/types';
 import { textZuHtml, bytesZuBase64 } from '../src/core/mime';
@@ -828,12 +828,14 @@ function verschiebenBogen(ids: string[]) {
 }
 
 // ---------- Schreiben ----------
-interface SchreibStart { an?: string[]; cc?: string[]; betreff?: string; text?: string; threadId?: string; inReplyTo?: string; references?: string }
+interface SchreibStart { an?: string[]; cc?: string[]; betreff?: string; text?: string; threadId?: string; inReplyTo?: string; references?: string; mailAnhaenge?: MailAnhang[] }
 const GRENZE = 24 * 1024 * 1024;
 
 function schreiben(v: SchreibStart) {
   history.pushState({ schreiben: 1 }, '');
   const dateien: Array<{ name: string; mime: string; daten: Uint8Array }> = [];
+  // Weiterleiten: Anhänge der Ursprungsmail gehen mit (einzeln entfernbar), geladen werden sie erst beim Senden
+  const mailAnh = [...(v.mailAnhaenge ?? [])];
   // Antwort/Weiterleitung: im Feld nur der eigene Text – die Ursprungsmail steht unter Gruß und Signatur
   const { eigen: eigenText, zitat } = trenneZitat(v.text ?? '');
   const e = ebene('schreib-ebene', `<div class="ebene-kopf">
@@ -889,9 +891,12 @@ function schreiben(v: SchreibStart) {
   if (v.text && v.an?.length) { t.setSelectionRange(0, 0); }
   $('[data-s="cc"]', e.el).addEventListener('click', () => { $('#s-cc-feld', e.el).hidden = false; $<HTMLInputElement>('#s-cc', e.el).focus(); });
   const zeigeDateien = () => {
-    $('#s-dateien', e.el).innerHTML = dateien.map((d, i) => `<div class="datei">${ik('klammer')}<span>${h(d.name)}</span><small>${groesse(d.daten.length)}</small><button class="ikon" data-weg="${i}" aria-label="${h(d.name)} entfernen">${ik('zu')}</button></div>`).join('');
+    $('#s-dateien', e.el).innerHTML = dateien.map((d, i) => `<div class="datei">${ik('klammer')}<span>${h(d.name)}</span><small>${groesse(d.daten.length)}</small><button class="ikon" data-weg="${i}" aria-label="${h(d.name)} entfernen">${ik('zu')}</button></div>`).join('')
+      + mailAnh.map((d, i) => `<div class="datei">${ik('klammer')}<span>${h(d.name)}</span><small>${groesse(d.groesse)}</small><button class="ikon" data-weg-mail="${i}" aria-label="${h(d.name)} entfernen">${ik('zu')}</button></div>`).join('');
     e.el.querySelectorAll<HTMLButtonElement>('[data-weg]').forEach((b) => b.addEventListener('click', () => { dateien.splice(Number(b.dataset.weg), 1); zeigeDateien(); }));
+    e.el.querySelectorAll<HTMLButtonElement>('[data-weg-mail]').forEach((b) => b.addEventListener('click', () => { mailAnh.splice(Number(b.dataset.wegMail), 1); zeigeDateien(); }));
   };
+  if (mailAnh.length) zeigeDateien();
   $<HTMLInputElement>('#s-datei', e.el).addEventListener('change', async (ev) => {
     const input = ev.target as HTMLInputElement;
     for (const f of Array.from(input.files ?? [])) {
@@ -910,7 +915,7 @@ function schreiben(v: SchreibStart) {
       if (DEMO) { await new Promise((r) => setTimeout(r, 700)); }
       await post.senden({ an: liste($<HTMLInputElement>('#s-an', e.el).value), cc: liste($<HTMLInputElement>('#s-cc', e.el).value),
         betreff: betreff.value.replace(/\s*\n\s*/g, ' ').trim(), text: mitZitat(t.value, zitat), threadId: v.threadId, inReplyTo: v.inReplyTo, references: v.references,
-        anhaenge: dateien, gestaltet: $<HTMLInputElement>('#s-gestaltet', e.el).checked, vonName: 'Tiry', ...(({ vorschau: _v, ...rest }) => rest)(await mailZusatz()) });
+        anhaenge: dateien, mailAnhaenge: mailAnh, gestaltet: $<HTMLInputElement>('#s-gestaltet', e.el).checked, vonName: 'Tiry', ...(({ vorschau: _v, ...rest }) => rest)(await mailZusatz()) });
       return true;
     });
     b.disabled = false;

@@ -1,4 +1,5 @@
 // Mails zerlegen (Gmail „full“-Format) und neue Mails als RFC-822 bauen.
+import { zerlegeAdressText, formatAdresse } from './headers';
 
 export interface Anhang { name: string; mime: string; groesse: number; anhangId: string; cid: string | null; inline: boolean }
 export interface VolleMail {
@@ -44,25 +45,46 @@ function kopf(part: any): Record<string, string> {
 /** Zerlegt die Antwort von messages.get(format: 'full'). */
 export function zerlegeVoll(m: any): VolleMail {
   const out: VolleMail = { id: m.id, threadId: m.threadId, labelIds: m.labelIds ?? [], datum: Number(m.internalDate ?? 0), headers: kopf(m.payload), html: null, text: null, anhaenge: [] };
-  const lauf = (p: any) => {
-    if (!p) return;
+  const alsAnhang = new Set<Anhang>(); // Content-Disposition: attachment → nie inline
+  type Inhalt = { html: string | null; text: string | null; bildCid?: string };
+  const lauf = (p: any): Inhalt => {
+    if (!p) return { html: null, text: null };
     const h = kopf(p);
     const typ = String(p.mimeType ?? '').toLowerCase();
     const dispo = (h['content-disposition'] ?? '').toLowerCase();
     if (p.filename || p.body?.attachmentId) {
       if (p.body?.attachmentId || p.body?.data) {
-        out.anhaenge.push({
+        const a: Anhang = {
           name: p.filename || 'anhang', mime: typ || 'application/octet-stream', groesse: Number(p.body?.size ?? 0),
-          anhangId: p.body?.attachmentId ?? '', cid: (h['content-id'] ?? '').replace(/[<>]/g, '') || null, inline: dispo.startsWith('inline') || !!h['content-id'],
-        });
+          anhangId: p.body?.attachmentId ?? '', cid: (h['content-id'] ?? '').replace(/[<>]/g, '').trim() || null, inline: false,
+        };
+        out.anhaenge.push(a);
+        if (dispo.startsWith('attachment')) alsAnhang.add(a);
+        // Bild zwischen Textteilen (iOS: multipart/mixed [html, Foto, html]) – an seiner Stelle zeigen
+        if (a.cid && dispo.startsWith('inline') && /^image\//.test(a.mime)) return { html: null, text: null, bildCid: a.cid };
       }
-      return;
+      return { html: null, text: null };
     }
-    if (typ === 'text/html' && p.body?.data && out.html === null) out.html = dekodiere(base64urlZuBytes(p.body.data), zeichensatz(h['content-type']));
-    else if (typ === 'text/plain' && p.body?.data && out.text === null) out.text = dekodiere(base64urlZuBytes(p.body.data), zeichensatz(h['content-type']));
-    for (const k of p.parts ?? []) lauf(k);
+    if (typ === 'text/html' && p.body?.data) return { html: dekodiere(base64urlZuBytes(p.body.data), zeichensatz(h['content-type'])), text: null };
+    if (typ === 'text/plain' && p.body?.data) return { html: null, text: dekodiere(base64urlZuBytes(p.body.data), zeichensatz(h['content-type'])) };
+    const kinder = (p.parts ?? []).map(lauf) as Inhalt[];
+    if (typ === 'multipart/mixed') {
+      // alle Textteile der Reihe nach aneinanderhängen; Bilder dazwischen (nur mit HTML-Fassung und wenn das HTML sie nicht schon selbst zeigt)
+      const mitHtml = kinder.some((k) => k.html !== null);
+      const html = mitHtml ? kinder.map((k) => {
+        if (k.bildCid) return kinder.some((x) => x.html?.includes(`cid:${k.bildCid}`)) ? null : `<img src="cid:${k.bildCid}" alt="" style="max-width:100%">`;
+        return k.html ?? (k.text !== null ? textZuHtml(k.text) : null);
+      }).filter((x): x is string => x !== null).join('\n') : null;
+      const texte = kinder.map((k) => k.text).filter((x): x is string => x !== null);
+      return { html, text: texte.length ? texte.join('\n\n') : null };
+    }
+    // alternative/related/sonstige: die erste vorhandene Fassung (Bilder in related zeigt das HTML selbst per cid:)
+    return { html: kinder.find((k) => k.html !== null)?.html ?? null, text: kinder.find((k) => k.text !== null)?.text ?? null };
   };
-  lauf(m.payload);
+  const inhalt = lauf(m.payload);
+  out.html = inhalt.html; out.text = inhalt.text;
+  // inline nur, wenn die HTML-Fassung das Bild wirklich über cid: zeigt – sonst steht es in der Anhangsliste
+  for (const a of out.anhaenge) a.inline = !!a.cid && !alsAnhang.has(a) && !!out.html && out.html.includes(`cid:${a.cid}`);
   return out;
 }
 
@@ -75,13 +97,56 @@ export function textZuHtml(t: string): string {
 function wort(s: string): string {
   return /^[\x20-\x7e]*$/.test(s) ? s : `=?UTF-8?B?${utf8Base64(s)}?=`;
 }
+/** Text als RFC-2047-Wörter, jedes höchstens 75 Zeichen (≤ 45 Bytes je Wort, nie mitten in einem Zeichen getrennt). */
+function woerter(s: string): string[] {
+  const out: string[] = []; let teil = '', bytes = 0;
+  for (const z of s) {
+    const n = new TextEncoder().encode(z).length;
+    if (bytes + n > 45 && teil) { out.push(teil); teil = ''; bytes = 0; }
+    teil += z; bytes += n;
+  }
+  if (teil || !out.length) out.push(teil);
+  return out.map((t) => `=?UTF-8?B?${utf8Base64(t)}?=`);
+}
+const nurAscii = (s: string) => /^[\x20-\x7e]*$/.test(s);
+/** Betreff: ASCII bleibt lesbar (gefaltet wird an Leerzeichen), sonst mehrere kurze encoded-words. */
+function betreffKopf(s: string): string {
+  return nurAscii(s) && !s.split(' ').some((w) => w.length > 900) ? s : woerter(s).join(' ');
+}
 function adressen(liste: string[]): string {
-  return liste.map((a) => a.trim()).filter(Boolean).map((a) => {
-    const m = /^(.*)<([^>]+)>$/.exec(a);
-    return m ? `${wort(m[1].trim().replace(/^"|"$/g, ''))} <${m[2].trim()}>` : a;
+  // Liste kann auch „a, b“ als einen Eintrag enthalten – Kommas in "…" gehören zum Namen
+  return liste.flatMap((a) => zerlegeAdressText(a)).map((a) => {
+    const m = /^(.*?)<([^<>]+)>$/.exec(a);
+    if (!m) return a.replace(/^"|"$/g, '');
+    const name = m[1].trim().replace(/^"(.*)"$/, '$1').replace(/\\(["\\])/g, '$1').trim();
+    const adresse = m[2].trim();
+    if (!name) return adresse;
+    // Umlaute → encoded-words; ASCII mit Sonderzeichen (, ; : @ . " ( ) < >) → in Anführungszeichen
+    return nurAscii(name) ? formatAdresse(name, adresse) : `${woerter(name).join(' ')} <${adresse}>`;
   }).join(', ');
 }
 function kopfZeileSauber(s: string): string { return s.replace(/[\r\n]+/g, ' '); }
+/** Kopfzeile falten (RFC 5322): Umbruch nur an Leerzeichen, Folgezeilen beginnen mit Leerzeichen – keine Zeile über 998 Zeichen. */
+function falte(name: string, wert: string): string {
+  let akt = `${name}:`;
+  const zeilen: string[] = [];
+  for (const w of kopfZeileSauber(wert).split(' ')) {
+    if (w && akt !== `${name}:` && akt.length + 1 + w.length > 78) { zeilen.push(akt); akt = ` ${w}`; }
+    else akt += ` ${w}`;
+  }
+  zeilen.push(akt);
+  return zeilen.join('\r\n');
+}
+/** References: lange Verläufe auf die erste und die letzten 10 IDs kürzen (wie es RFC 5322 empfiehlt). */
+function kurzeReferences(s: string): string {
+  const ids = kopfZeileSauber(s).match(/<[^<>]+>/g) ?? kopfZeileSauber(s).split(/\s+/).filter(Boolean);
+  return (ids.length > 11 ? [ids[0], ...ids.slice(-10)] : ids).join(' ');
+}
+/** Eindeutige Message-ID – damit lässt sich prüfen, ob eine Mail schon angekommen ist (kein Doppelversand). */
+function neueMessageId(von: string): string {
+  const domain = /@([A-Za-z0-9.-]+)>?\s*$/.exec(von.trim())?.[1] ?? 'tirys-mails.local';
+  return `<tm.${Date.now().toString(36)}.${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}@${domain}>`;
+}
 
 export interface Entwurf {
   von: string; an: string[]; cc?: string[]; bcc?: string[]; betreff: string; text: string;
@@ -96,13 +161,14 @@ export interface Entwurf {
 /** Baut eine RFC-822-Nachricht (UTF-8, base64), optional mit Anhängen. */
 export function baueMail(e: Entwurf): string {
   const zeilen = [
-    `From: ${kopfZeileSauber(e.von)}`,
-    `To: ${kopfZeileSauber(adressen(e.an))}`,
-    ...(e.cc?.length ? [`Cc: ${kopfZeileSauber(adressen(e.cc))}`] : []),
-    ...(e.bcc?.length ? [`Bcc: ${kopfZeileSauber(adressen(e.bcc))}`] : []),
-    `Subject: ${wort(kopfZeileSauber(e.betreff))}`,
-    ...(e.inReplyTo ? [`In-Reply-To: ${kopfZeileSauber(e.inReplyTo)}`] : []),
-    ...(e.references ? [`References: ${kopfZeileSauber(e.references)}`] : []),
+    falte('From', e.von),
+    falte('To', adressen(e.an)),
+    ...(e.cc?.length ? [falte('Cc', adressen(e.cc))] : []),
+    ...(e.bcc?.length ? [falte('Bcc', adressen(e.bcc))] : []),
+    falte('Subject', betreffKopf(kopfZeileSauber(e.betreff))),
+    `Message-ID: ${neueMessageId(e.von)}`,
+    ...(e.inReplyTo ? [falte('In-Reply-To', e.inReplyTo)] : []),
+    ...(e.references ? [falte('References', kurzeReferences(e.references))] : []),
     'MIME-Version: 1.0',
   ];
   const b64 = (s: string) => utf8Base64(s).replace(/.{76}/g, '$&\r\n');
