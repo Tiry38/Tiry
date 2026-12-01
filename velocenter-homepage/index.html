@@ -4874,7 +4874,9 @@ const eur=n=>n==null?'':n.toLocaleString('de-DE')+' €';
 const vP=v=>v.angebot||v.preis||0;
 function lgNorm1(d){let R=d.raeder;
  if(!R&&d.modelle){R=[];d.modelle.forEach(m=>(m.varianten||[]).forEach(v=>R.push(Object.assign({},m,v,{varianten:undefined}))))}
- return (R||[]).map((r,i)=>{const base=Object.assign({},r,{farben:undefined});const v=r.farben?r.farben.map(f=>Object.assign({},base,f)):[r];
+ const hr=x=>{if(x&&x.rahmen)x.rahmen=String(x.rahmen).replace(/\bDiamant\b/gi,'Herren')};/* Tiry 01.12.2026: Diamant heißt beim Kunden „Herren“ */
+ R=(R||[]).map(r=>{r=Object.assign({},r);hr(r);if(r.farben)r.farben=r.farben.map(f=>{f=Object.assign({},f);hr(f);return f});return r});
+ return R.map((r,i)=>{const base=Object.assign({},r,{farben:undefined});const v=r.farben?r.farben.map(f=>Object.assign({},base,f)):[r];
   const lager=v.some(x=>x.status!=='bestellt');const ps=v.map(vP).filter(Boolean);const js=[...new Set(v.map(x=>x.jahr).filter(Boolean))].sort();
   const abs=v.filter(x=>x.status==='bestellt'&&x.ab).map(x=>x.ab).sort();
   return Object.assign({},base,v[0],{_i:i,v,lager,deal:v.some(x=>x.angebot),minP:ps.length?Math.min(...ps):null,multiP:new Set(ps).size>1,ab:lager?'':(abs[0]||''),
@@ -4937,7 +4939,7 @@ function lgOk(m,f){const q=String(f.q||'').toLowerCase().trim().split(/\s+/).fil
  return (!f.mk||lgMkName(m)===f.mk)&&(!f.rf||(m.rfs||[]).includes(f.rf))&&(!f.gr||m.v.some(x=>x.status!=='bestellt'&&lgGrK(x.gr)===f.gr&&(!f.rf||x.rahmen===f.rf)))&&(!f.nur||m.lager)&&(!f.deal||m.deal)&&q.every(w=>[m.marke,m.modell,m.rahmen,m.jahr,...m.grs,...m.fs].join(' ').toLowerCase().includes(w))}
 const lgAny=f=>LG.M.some(m=>lgOk(m,f));
 /* Kunde wählt Rahmenform/Größe: passt die andere Angabe nicht dazu, fällt sie weg; passt die Marke nicht, fällt die Marke weg */
-function lgPrim(k){const f=LG.f,o=k==='rf'?'gr':'rf';if(f[o]&&!lgAny(Object.assign({},f,{mk:'',q:''})))f[o]='';if(f.mk&&!lgAny(f))f.mk=''}
+function lgPrim(k){const f=LG.f,o=k==='rf'?'gr':'rf';if(f[o]&&!lgAny(Object.assign({},f,{mk:'',q:''})))f[o]='';if(f.mk&&!lgAny(f))f.mk='';if(!lgAny(f)){f.q='';f.deal=false;f.nur=false;$('#lgQ').value='';$('#lgNur').checked=false}}
 function lgFilter(){const f=LG.f;
  let L=LG.M.filter(m=>lgOk(m,f));
  if(f.sort==='pa')L.sort((a,b)=>(a.minP||9e9)-(b.minP||9e9));else if(f.sort==='pd')L.sort((a,b)=>(b.minP||0)-(a.minP||0));else if(f.sort==='mk')L.sort((a,b)=>(a.marke+a.modell).localeCompare(b.marke+b.modell,'de'));
@@ -5186,8 +5188,8 @@ function bzConvert(txt,bilder){const {kopf,rows}=bzCsv(txt),f=re=>kopf.findIndex
  if(m.marke<0||m.modell<0)throw new Error('Spalten Marke und Modell nicht gefunden – ist das der Fahrzeugbestand aus Veloport?');
  const w=(r,i)=>i>=0&&i<r.length?String(r[i]).trim():'',ja=v=>/^(j|ja|1|x|true|y|yes)$/i.test(String(v).trim());
  const preis=v=>{v=v.replace(/€|\s/g,'');if(!v)return null;if(v.includes(','))v=v.replace(/\./g,'').replace(',','.');const p=parseFloat(v);return isFinite(p)&&p>=300?Math.round(p):null};
- const RFV={'us':'Tiefeinsteiger','us hardtail':'Tiefeinsteiger','kompakt':'Kompaktrad','herren':'Diamant','trapez':'Trapez','mtb hardtail':'MTB','dreirad':'Dreirad','unisex':'Unisex'};
- const rform=(rf,dh,mo)=>{if(RFV[rf.trim().toLowerCase()])return RFV[rf.trim().toLowerCase()];const t=(rf+' '+dh+' '+mo).toLowerCase();if(/wave|tief|damen|easy ?entry|low ?step|\bus\b|unisex/.test(t))return 'Tiefeinsteiger';if(/trapez|mixte|\btz\b/.test(t))return 'Trapez';if(/diamant|herren|\bh\b/.test(t))return 'Diamant';return ''};
+ const RFV={'us':'Tiefeinsteiger','us hardtail':'Tiefeinsteiger','kompakt':'Kompaktrad','herren':'Herren','diamant':'Herren','trapez':'Trapez','mtb hardtail':'MTB','dreirad':'Dreirad','unisex':'Unisex'};
+ const rform=(rf,dh,mo)=>{if(RFV[rf.trim().toLowerCase()])return RFV[rf.trim().toLowerCase()];const t=(rf+' '+dh+' '+mo).toLowerCase();if(/wave|tief|damen|easy ?entry|low ?step|\bus\b|unisex/.test(t))return 'Tiefeinsteiger';if(/trapez|mixte|\btz\b/.test(t))return 'Trapez';if(/diamant|herren|\bh\b/.test(t))return 'Herren';return ''};
  const grs=g=>{g=g.replace(/''/g,'"');return /^\d{2}$/.test(g)?g+' cm':g.replace(/(\d)\s?cm/g,'$1 cm')};
  const heute=new Date();heute.setHours(0,0,0,0);const kwf=s=>{const x=s.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})$/);if(!x)return /kw/i.test(s)?s:'';const y=+x[3]<100?2000+ +x[3]:+x[3],d=new Date(y,+x[2]-1,+x[1]);if(d<heute)return '';
   const t=new Date(Date.UTC(y,+x[2]-1,+x[1])),dn=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-dn);const iy=t.getUTCFullYear(),wk=Math.ceil(((t-Date.UTC(iy,0,1))/864e5+1)/7);return iy===heute.getFullYear()?'KW '+wk:'KW '+wk+'/'+String(iy).slice(2)};
