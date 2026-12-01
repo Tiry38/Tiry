@@ -1026,7 +1026,9 @@ function zeigeUpdate(s) {
 }
 let obStand = null;
 function versionZeigen(version) {
-    const el = $('#schiene-version');
+    const el = document.getElementById('schiene-version');
+    if (!el)
+        return; // Handy-Seite ohne Versionszeile
     const ob = obStand?.quelle === 'netz' && obStand.stand ? new Date(obStand.stand).toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
     el.innerHTML = `Version ${h(version)}${ob ? `<br><span class="schiene-ob">Oberfläche ${h(ob)}</span>` : ''}`;
     el.title = ob ? `Installiert: Version ${version}. Die Oberfläche wurde zuletzt am ${ob} Uhr aus dem Netz aktualisiert.` : `Installiert: Version ${version}`;

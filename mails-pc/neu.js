@@ -1,6 +1,10 @@
 // „Was ist neu“ – wie bei SparRadar: nach jeder Aktualisierung einmal kurz zeigen, was sich geändert hat.
 // Pflege: Bei jeder Änderung, die Tiry merkt, oben einen Eintrag mit der nächsthöheren Nummer ergänzen (einfaches Deutsch).
 export const NEU = [
+    { nr: 14, datum: '01.12.2026', texte: [
+            'Handy: Das Postfach hat jetzt dieselbe Nacht-Farbwelt wie der Aufräumer, das PC-Programm und deine Mails – Titel in Champagner, Wasser am unteren Rand.',
+            'Der Aufräumer startet zuverlässig, auch wenn ein Teil der Anzeige fehlt.',
+        ] },
     { nr: 13, datum: '01.12.2026', texte: [
             'Handy: unten überall dieselbe Leiste – Postfach, Ordner, Aufräumen, Suchen, Schreiben. Im Aufräumer stehen seine Bereiche (Übersicht, Prüfen, Absender, Regeln, Verlauf, Optionen) als Reiter oben.',
         ] },
