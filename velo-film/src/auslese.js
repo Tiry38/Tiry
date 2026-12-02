@@ -31,7 +31,10 @@ const PAGE_LESEN = `(() => {
 const RENDER = `(() => { const st = window.Konva && Konva.stages[0]; if (!st) return null;
   const boxen = []; st.find('Image').forEach(n => { const im = n.image(); if (!n.isVisible() || !im) return; const bb = n.getClientRect();
     if (bb.width < 3 || bb.x < -500) return; boxen.push({ src: (im.src || '').split('/').pop(), x: bb.x / st.width(), y: bb.y / st.height(), w: bb.width / st.width(), h: bb.height / st.height() }); });
-  return { png: st.toDataURL({ pixelRatio: 1.5 }), w: st.width(), h: st.height(), boxen }; })()`;
+  // volle Original-Auflösung der VDV-Einzelbilder nutzen (meist ~2-fach der Anzeige)
+  let pr = 1.5; st.find('Image').forEach(n => { const im = n.image(); if (!n.isVisible() || !im || !im.naturalWidth) return; const bb = n.getClientRect(); if (bb.width > 40) pr = Math.max(pr, im.naturalWidth / bb.width); });
+  pr = Math.min(2.5, pr);
+  return { png: st.toDataURL({ pixelRatio: pr }), pr, w: st.width(), h: st.height(), boxen }; })()`;
 
 const UEBERSICHT = `((produktUrl) => {
   const code = produktUrl.split('/').pop();

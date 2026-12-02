@@ -292,11 +292,12 @@ function lightBand(im, r, x, width, strength) { // Licht nur auf dem Rad (reakti
   og.globalCompositeOperation = 'destination-in'; og.fillStyle = gr; og.fillRect(0, 0, W, H); og.globalCompositeOperation = 'source-over';
   g.globalCompositeOperation = 'lighter'; g.drawImage(off, 0, 0, W, H); g.globalCompositeOperation = 'source-over';
 }
-function reflection(im, r, floorY, a) {
-  g.save(); g.beginPath(); g.rect(0, floorY, W, H - floorY); g.clip();
-  g.translate(0, floorY * 2); g.scale(1, -1); g.globalAlpha = a; g.drawImage(im, r.x, r.y, r.w, r.h); g.restore(); g.globalAlpha = 1;
-  const gr = g.createLinearGradient(0, floorY, 0, floorY + r.h * .35); gr.addColorStop(0, 'rgba(18,18,20,0.35)'); gr.addColorStop(1, 'rgba(18,18,20,1)');
-  g.fillStyle = gr; g.fillRect(0, floorY, W, H - floorY);
+function reflection(im, r, floorY, a) { // Spiegelung im matten Boden, weich ausgeblendet (Maske statt Deckfarbe)
+  og.setTransform(DPR, 0, 0, DPR, 0, 0); og.clearRect(0, 0, W, H); og.globalCompositeOperation = 'source-over';
+  og.save(); og.translate(0, floorY * 2); og.scale(1, -1); og.drawImage(im, r.x, r.y, r.w, r.h); og.restore();
+  og.globalCompositeOperation = 'destination-in'; const gr = og.createLinearGradient(0, floorY, 0, floorY + r.h * .3); gr.addColorStop(0, 'rgba(0,0,0,1)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+  og.fillStyle = gr; og.fillRect(0, 0, W, H); og.fillStyle = '#000'; og.globalCompositeOperation = 'destination-out'; og.fillRect(0, 0, W, floorY); og.globalCompositeOperation = 'source-over';
+  g.globalAlpha = a; g.drawImage(off, 0, 0, W, H); g.globalAlpha = 1;
 }
 
 function seek(t) {
@@ -320,17 +321,28 @@ function seek(t) {
   const r = bikeRect(cam); r.x += shiftX; r.y += shiftY;
   if (SQ && inSum) { r.x -= sumK * 200; }
   const floorY = r.y + r.h * .955;
-  // Lichtkegel/Showroom-Boden
+  // Studio-Hohlkehle: Wand, weicher Übergang, matter Boden, Softbox-Licht folgt dem Rad (große ruhige Flächen = sauber komprimierbar)
   const showBike = t >= sMotor.t0 + MT.morph - .1;
-  const spotA = S.kind === 'intro' ? clamp((lt - 1) / 3) * .8 : 1;
-  const cx = r.x + r.w * .5, cy = floorY - r.h * .35;
+  const spotA = S.kind === 'intro' ? clamp((lt - 1) / 3) : 1;
+  const cx = r.x + r.w * .5;
   let warm = ev.color ? clamp(spring(t - ev.color, .45, .9)) : 0;
-  const sp = g.createRadialGradient(cx, cy, 10, cx, cy, Math.max(r.w * .75, 300));
-  sp.addColorStop(0, `rgba(${46 + warm * 14},${45 + warm * 8},${48 - warm * 6},${spotA})`); sp.addColorStop(1, 'rgba(18,18,20,0)');
-  g.fillStyle = sp; g.fillRect(0, 0, W, H);
-  // Boden-Linie
-  const fl = g.createLinearGradient(r.x - r.w * .2, 0, r.x + r.w * 1.2, 0); fl.addColorStop(0, 'rgba(60,60,66,0)'); fl.addColorStop(.5, `rgba(70,70,78,${.6 * spotA})`); fl.addColorStop(1, 'rgba(60,60,66,0)');
-  g.fillStyle = fl; g.fillRect(r.x - r.w * .2, floorY, r.w * 1.4, 1);
+  const hor = clamp(floorY, H * .35, H * 1.6), kehle = Math.max(90, r.h * .32);
+  { const wg = g.createLinearGradient(0, 0, 0, hor); wg.addColorStop(0, '#101012'); wg.addColorStop(.7, '#18181B'); wg.addColorStop(1, `rgb(${34 + warm * 6},${33 + warm * 3},${36})`);
+    g.fillStyle = wg; g.fillRect(0, 0, W, hor);
+    const fg = g.createLinearGradient(0, hor - kehle * .5, 0, hor + kehle * 2.2); fg.addColorStop(0, 'rgba(34,33,36,0)'); fg.addColorStop(.25, `rgb(${36 + warm * 6},${35 + warm * 3},${38})`); fg.addColorStop(1, '#141416');
+    g.fillStyle = fg; g.fillRect(0, hor - kehle * .5, W, H - hor + kehle * .5 + 2); }
+  // Softbox-Lichtsäule von oben
+  { const bw = r.w * .62; const sg = g.createLinearGradient(cx - bw, 0, cx + bw, 0); const a = .075 * spotA;
+    sg.addColorStop(0, 'rgba(255,240,225,0)'); sg.addColorStop(.5, `rgba(255,${238 - warm * 10},${220 - warm * 20},${a})`); sg.addColorStop(1, 'rgba(255,240,225,0)');
+    g.fillStyle = sg; g.fillRect(cx - bw, 0, bw * 2, hor); }
+  // Lichtinsel auf dem Boden (Ellipse)
+  { g.save(); g.translate(cx, hor + kehle * .25); g.scale(1, .16); const R2 = r.w * .78; const pg = g.createRadialGradient(0, 0, 0, 0, 0, R2);
+    pg.addColorStop(0, `rgba(${92 + warm * 20},${88 + warm * 10},${90},${.55 * spotA})`); pg.addColorStop(.55, `rgba(60,58,62,${.25 * spotA})`); pg.addColorStop(1, 'rgba(20,20,22,0)');
+    g.fillStyle = pg; g.fillRect(-R2, -R2, R2 * 2, R2 * 2); g.restore(); }
+  // Signatur: feine orange Horizontkante, nur rechts, verläuft weich aus
+  { const lg = g.createLinearGradient(W * .35, 0, W, 0); lg.addColorStop(0, 'rgba(255,111,0,0)'); lg.addColorStop(.7, `rgba(255,111,0,${.55 * spotA})`); lg.addColorStop(1, `rgba(255,140,40,${.2 * spotA})`);
+    g.fillStyle = lg; g.fillRect(W * .35, hor - 1, W * .65, 2);
+    const hg = g.createLinearGradient(0, hor - 60, 0, hor); hg.addColorStop(0, 'rgba(255,111,0,0)'); hg.addColorStop(1, `rgba(255,111,0,${.05 * spotA})`); g.fillStyle = hg; g.fillRect(W * .5, hor - 60, W * .5, 60); }
 
   // Bild-Wechsel
   const imL = ev.img; let cur = 0, prevI = 0, tch = -9; for (const e of imL) { if (e.t <= t) { prevI = cur; cur = e.v; tch = e.t; } }
@@ -371,7 +383,7 @@ function seek(t) {
     if (outK > 0) { g.globalAlpha = outK * .8; g.drawImage(lines[1], r.x, r.y, r.w, r.h); g.globalAlpha = 1; }
   }
   { const tg = g.createLinearGradient(0, 0, 0, 150); tg.addColorStop(0, 'rgba(18,18,20,.92)'); tg.addColorStop(1, 'rgba(18,18,20,0)'); g.fillStyle = tg; g.fillRect(0, 0, W, 150);
-    if (!V) { const bg3 = g.createLinearGradient(0, H * .62, 0, H); bg3.addColorStop(0, 'rgba(18,18,20,0)'); bg3.addColorStop(1, 'rgba(18,18,20,.92)'); g.fillStyle = bg3; g.fillRect(0, H * .62, W * .7, H * .38); } }
+    if (!V) { const bg3 = g.createRadialGradient(W * .12, H * 1.05, 0, W * .12, H * 1.05, W * .62); bg3.addColorStop(0, 'rgba(16,16,18,.9)'); bg3.addColorStop(.5, 'rgba(16,16,18,.55)'); bg3.addColorStop(1, 'rgba(16,16,18,0)'); g.fillStyle = bg3; g.fillRect(0, 0, W, H); } }
   // Bauteil-Marker: pulsierende Ringe in Akzentfarbe + Leitlinie zur Bauteil-Tafel
   if (showBike) for (const m of ev.marks) { if (t < m.t || t > m.until) continue; const k = t - m.t, out = clamp((m.until - t) / .25);
     const mx = r.x + m.u * r.w, my = r.y + m.v * r.h; const R0 = Math.max(16, r.w * .018);
@@ -385,10 +397,9 @@ function seek(t) {
       g.beginPath(); g.moveTo(mx, my); g.lineTo(lerp(mx, cx2, lk), lerp(my, cy2, lk)); g.strokeStyle = 'rgba(255,111,0,.85)'; g.lineWidth = 2; g.stroke(); }
     g.restore(); }
   // Vignette + Grain (Material)
-  const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.45)');
+  const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.32)');
   g.fillStyle = vg; g.fillRect(0, 0, W, H);
-  g.globalAlpha = .045; g.globalCompositeOperation = 'overlay'; g.fillStyle = g.createPattern(grains[fi % 6], 'repeat'); g.fillRect(0, 0, W, H); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-  g.globalAlpha = .028; g.fillRect(0, 0, W, H); g.globalAlpha = 1;
+  g.globalAlpha = .03; g.globalCompositeOperation = 'overlay'; g.fillStyle = g.createPattern(grains[0], 'repeat'); g.fillRect(0, 0, W, H); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
 
   /* ----- DOM ----- */
   // Parallaxe: Ebenen folgen der Kamera unterschiedlich stark

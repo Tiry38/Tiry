@@ -32,6 +32,44 @@ const EBENEN = {
 const kurz = (s, n) => { s = String(s || '').trim(); if (s.length <= n) return s; const c = s.slice(0, n); const i = c.lastIndexOf(' '); return c.slice(0, i > n * 0.6 ? i : n).replace(/[,;:.\s]+$/, '') + ' …'; };
 const titelKurz = t => String(t).replace(/\s*\(.*$/, '').replace(/,.*$/, '').trim();
 const gross1 = s => s.charAt(0) + s.slice(1).toLowerCase();
+const KATEGORIE = { 'GPS TRACKING': 'GPS-Tracking', 'SATTELSTÜTZE': 'Sattelstütze', 'FRONTZUBEHÖR': 'Frontzubehör', 'HECKZUBEHÖR': 'Heckzubehör', 'LADEGERÄT': 'Ladegerät' };
+const katName = q => KATEGORIE[(q.n || '').toUpperCase()] || gross1(q.name || q.n).replace(/\bGps\b/g, 'GPS');
+
+// Rohnamen aus dem Konfigurator in sprechbare, natürliche Sätze bringen
+function teilName(qn, t) {
+  let x = String(t || '');
+  if (/^RAHMEN$/.test(qn)) { const m = x.match(/^(Low|Mid|High|Trapez|Diamant|Wave|Tief\w*)?\s*·?\s*(XXL|XL|XS|S|M|L)?\s*\((\d+)\s*cm\)\s*·?\s*\((\d),(\d{2})\s*-\s*(\d),(\d{2})\s*m\)/i);
+    if (m) return `${m[1] ? m[1] + '-Rahmen' : 'Rahmen'}${m[2] ? ' in Größe ' + m[2] : ''}, ${m[3]} Zentimeter – passend für ${m[4]} Meter ${m[5]} bis ${m[6]} Meter ${m[7]} Körpergröße`; }
+  if (/^(GABEL|RAHMENSCHLOSS)$/.test(qn)) x = x.split(',')[0];
+  x = x.replace(/\s*\b\d{2}-\d{3}\b\s*\(?\s*(\d{2}(?:[.,]\d)?)\s*"?\)?/, ' in $1 Zoll').replace(/\s*\b\d{2}-\d{3}\b/, '');
+  x = x.replace(/\bby\.\s*Schulz\b/gi, 'by Schulz').replace(/\(gleichschließend\)/i, 'gleichschließend').replace(/\s*\/\s*/g, ' und ').replace(/\s{2,}/g, ' ').trim();
+  return x;
+}
+function textGlatt(t) { return String(t || '').replace(/\bby\.\s*schulz/gi, 'by Schulz').replace(/\bG\.[\s\u00a0]+(\d)/g, 'G.$1').replace(/zum stehen/g, 'zum Stehen').replace(/[ \t]{2,}/g, ' ').trim(); }
+
+// Wissen für Teile, zu denen VELO DE VILLE keinen Beschreibungstext liefert (nur gesicherte, allgemeine Technik)
+const WISSEN = [
+  [/AUTOMATiQ/i, 'Die Nabe schaltet stufenlos und vollautomatisch: Du trittst einfach, die Übersetzung passt sich von selbst an.'],
+  [/enviolo/i, 'Stufenlose Nabenschaltung: kein Gangsprung, schaltbar auch im Stand.'],
+  [/Nexus|Alfine|Nabenschaltung/i, 'Nabenschaltung: Die Gänge liegen geschützt in der Hinterradnabe und lassen sich auch im Stand schalten.'],
+  [/Deore|CUES|Alivio|Acera|XT\b|SLX|Kettenschaltung/i, 'Kettenschaltung mit großer Bandbreite – leicht am Berg, schnell in der Ebene.'],
+  [/Riemen|Belt|Gates/i, 'Der Riemen läuft sauber, leise und ohne Öl.'],
+  [/Suntour.*Air|Air.*Lockout/i, 'Luftgefederte Gabel: Sie schluckt Stöße und lässt sich über den Luftdruck auf dein Gewicht abstimmen.'],
+  [/Suntour|Federgabel/i, 'Die Federgabel dämpft Schlaglöcher und Kanten, bevor sie Hände und Arme erreichen.'],
+  [/Starr/i, 'Starrgabel: leicht und wartungsarm.']
+];
+const WISSEN_Q = {
+  RAHMEN: '',
+  RAHMENSCHLOSS: 'Das Schloss sitzt fest am Rahmen und sichert das Hinterrad mit einem Handgriff.',
+  RAHMENFARBE: '', DEKOR: ''
+};
+function wissen(qn, t) {
+  let w = WISSEN_Q[qn]; if (w === undefined) { const f = WISSEN.find(([re]) => re.test(t)); w = f ? f[1] : ''; }
+  if (qn === 'RAHMENSCHLOSS' && /gleichschließend/i.test(t)) w += ' Gleichschließend heißt: ein Schlüssel für Schloss und Akku.';
+  if (qn === 'RAHMEN' && /^(Low|Tief|Wave)/i.test(t)) w = 'Der tiefe Einstieg macht das Auf- und Absteigen besonders leicht – auch mit Gepäck.';
+  if (qn === 'GABEL') { const fw = t.match(/(\d{2,3})\s*mm/); if (fw) w += ` ${fw[1]} Millimeter Federweg.`; if (/Lockout/i.test(t)) w += ' Mit dem Lockout stellst du die Federung auf glatter Straße fest.'; }
+  return w.trim();
+}
 function saetze(text, max) {
   const zeilen = String(text || '').split('\n').map(z => z.trim()).filter(z => z && !/^(Previous|Next|Zurück|Weiter|×|Schließen)$/i.test(z));
   if (zeilen.length) zeilen.shift(); // erste Zeile = Titel
@@ -83,17 +121,17 @@ function baue(konf) {
         if (s) { lauf.img = s.img; lauf.preis = s.preis; }
         const img = lauf.img; const oi = q.pk ? 0 : q.o.findIndex(x => x.t === o.t); if (oi < 0) continue;
         const vor = s && konf.renders[img - 1] ? konf.renders[img - 1].boxen : null; const m = markerAus(konf.renders[img].boxen, vor, q.n);
-        const text = (s && s.text) || o.text || '';
-        const vdv = saetze(text, 260);
+        const text = textGlatt((s && s.text) || o.text || '') || (wissen(q.n, o.t) ? o.t + '\n' + wissen(q.n, o.t) : '');
+        const vdv = textGlatt(saetze(text, 260));
         const serie = !s;
-        clicks.push({ q: q.n, o: oi, img, price: lauf.preis, mk: m ? m.mk : undefined, zoom: m ? Math.max(1.35, Math.min(2.1, 0.30 / Math.max(0.05, m.gr))) : 1,
+        clicks.push({ q: q.n, o: oi, img, price: lauf.preis, mk: m ? m.mk : undefined, zoom: m ? Math.max(1.35, Math.min(2.5, 0.32 / Math.max(0.05, m.gr))) : 1,
           cap: kurz(titelKurz(o.t), 34), capS: kurz(saetze(text, 120) || (serie ? 'Serienausstattung' : o.t), 78), event: /SCHEINWERFER|LICHT/.test(q.n) && m && s ? 'beam' : undefined, pk: q.pk, serie });
-        sprecher.push({ anker: { typ: 'cap', q: q.n }, text: `${gross1(q.name || q.n)}: ${o.t}${serie && !q.pk ? ', serienmäßig' : ''}. ${vdv}`.trim() });
+        sprecher.push({ anker: { typ: 'cap', q: q.n }, text: `${katName(q)}: ${teilName(q.n, o.t)}${serie && !q.pk ? ', serienmäßig' : ''}. ${vdv}`.trim() });
       }
     }
     // Abhängige Fragen: erscheinen nach dem Klick, der sie freischaltet
     qs.forEach((qq, i) => { if (qq.appear === '?') { const vorher = g.q.slice(0, i).map(x => x.n).reverse().find(n => clicks.some(c => c.q === n)); qq.appear = vorher || null; } });
-    const was = g.q.map(q => gross1(q.name || q.n)).filter((x, i, a) => a.indexOf(x) === i).slice(0, 6).join(' · ');
+    const was = g.q.map(q => katName(q)).filter((x, i, a) => a.indexOf(x) === i).slice(0, 6).join(' · ');
     const text = kb.warum || '';
     sprecher.push({ anker: { typ: 'head', id: g.id }, text: `${kb.head.replace(/\.$/, '')}. ${text}` });
     return { id: g.id, short: kb.short, head: kb.head, was, warum: text, q: qs, clicks };

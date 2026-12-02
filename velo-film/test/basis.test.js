@@ -33,3 +33,23 @@ test('Drehbuch aus Konfiguration', { skip: !fs.existsSync(fx) }, () => {
   assert.ok(sprecher.every(s => s.text && s.text.length < 400));
   for (const t of film.tabs) for (const c of t.clicks) { assert.ok(c.img >= 1 && c.img < konf.renders.length); if (c.mk) assert.ok(c.mk[0] > 0 && c.mk[0] < 1 && c.mk[1] > -0.2 && c.mk[1] < 1.1); }
 });
+test('Sprechertext: jedes Teil natürlich benannt und erklärt', { skip: !fs.existsSync(fx) }, () => {
+  const { sprecher } = baue(JSON.parse(fs.readFileSync(fx, 'utf8')));
+  const cap = k => sprecher.find(s => s.anker.typ === 'cap' && s.anker.q === k).text;
+  assert.match(cap('SCHALTUNG'), /stufenlos und vollautomatisch/);
+  assert.match(cap('RAHMEN'), /Low-Rahmen in Größe L, 53 Zentimeter – passend für 1 Meter 70 bis 1 Meter 85/);
+  assert.match(cap('GABEL'), /^Gabel: SR Suntour NRX32 Air\. Luftgefederte/); assert.match(cap('GABEL'), /75 Millimeter Federweg/);
+  assert.match(cap('RAHMENSCHLOSS'), /^Rahmenschloss: ABUS 4750 XL\. /);
+  assert.match(cap('BEREIFUNG'), /Schwalbe Marathon E Plus in 28 Zoll\./);
+  assert.match(cap('GPS TRACKING'), /^GPS-Tracking: /);
+  assert.ok(!/G\. 2|by\.\s*Schulz|\(\d+$/.test(sprecher.map(s => s.text).join(' ')));
+  // jedes Teil außer Farbe/Dekor hat eine Erklärung nach dem Namen
+  for (const s of sprecher.filter(s => s.anker.typ === 'cap' && !/RAHMENFARBE|DEKOR/.test(s.anker.q))) assert.ok(s.text.split('. ').length >= 2, 'ohne Erklärung: ' + s.text);
+});
+test('Aussprache Studio-Stimme: Markennamen bleiben, Kürzel/Einheiten ausgeschrieben', () => {
+  const g = t => sprechtext(t, 'google');
+  assert.strictEqual(g('Das AEB 990CX PRO. Akku: Bosch PowerTube 800 Wh. Preis: 6.677 €.'), 'Das A-E-B 990 C-X Pro. Akku: Bosch PowerTube 800 Wattstunden. Preis: 6677 Euro.');
+  assert.strictEqual(g('Motor Bosch Performance Line CX (max. 120 Nm)'), 'Motor Bosch Performance Line C-X, maximal 120 Newtonmeter');
+  assert.strictEqual(g('Ladegerät: Bosch 4A'), 'Ladegerät: Bosch 4 Ampere');
+  assert.match(g('Scheinwerfer: Supernova M99 Pro 2 (130/450 Lux Fernlicht)'), /130 Lux, Fernlicht 450 Lux/);
+});

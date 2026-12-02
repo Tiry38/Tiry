@@ -97,14 +97,17 @@ async function erstelle({ veloId, treiber, renderer, ffmpeg, modellDir, ausgabeD
   schritt(0.63, 'Mische Musik, Sounds und Sprecher …');
   const wav = mische({ T: info.TOTAL, ev: info.ev, szenen: { motor: sc('motor').t0, tab: (info.scenes.find(s => s.kind === 'tab') || sc('summary')).t0, outro: sc('outro').t0 }, stimme });
   const wavPfad = path.join(arbeit, 'ton.wav'); fs.writeFileSync(wavPfad, wav);
+  stimme.sort((a, b) => a.t - b.t);
   fs.writeFileSync(path.join(job, `${konf.veloId}_Untertitel.srt`), stimme.map((s, i) => `${i + 1}\n${srtZeit(s.t)} --> ${srtZeit(s.t + s.dauer)}\n${s.anzeige}\n`).join('\n'));
 
   if (process.env.STANDBILDER) { for (const t of process.env.STANDBILDER.split(',')) fs.writeFileSync(path.join(arbeit, `stand_${t}.jpg`), await seite.bild(+t)); await seite.schliessen(); return { arbeit, info: { T: info.TOTAL, scenes: info.scenes } }; }
   // 6) Bilder rendern -> ffmpeg
   const name = `${konf.modell.replace(/[^\w-]+/g, '-')}_${konf.veloId}.mp4`; const ziel = path.join(job, name);
   const N = Math.round((process.env.KURZ ? Math.min(info.TOTAL, +process.env.KURZ) : info.TOTAL) * fps);
+  // Bitrate so hoch wie möglich, Datei bleibt aber unter ~95 MB (WhatsApp)
+  const rate = Math.round(Math.max(2000, Math.min(6000, 95 * 8 * 1000 / (N / fps) - 170)));
   const ff = spawn(ffmpeg, ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-', '-i', wavPfad,
-    '-c:v', 'libx264', '-preset', 'medium', '-crf', '21', '-maxrate', '2000k', '-bufsize', '4000k', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-level:v', '4.1',
+    '-c:v', 'libx264', '-preset', 'slow', '-crf', '19', '-maxrate', rate + 'k', '-bufsize', (rate * 2) + 'k', '-x264-params', 'aq-mode=3:aq-strength=0.85:deblock=-1,-1', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-level:v', '4.1',
     '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11,alimiter=limit=0.84:level=false', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', ziel], { stdio: ['pipe', 'ignore', 'pipe'] });
   let fehler = ''; ff.stderr.on('data', d => { fehler += d; });
   const fertig = new Promise((res, rej) => ff.on('close', c => c === 0 ? res() : rej(new Error('Video-Kodierung fehlgeschlagen: ' + fehler.slice(-400)))));
