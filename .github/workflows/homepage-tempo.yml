@@ -2,17 +2,26 @@ name: Homepage – Tempo-Wächter
 
 # Tiry 30.11.2026: „Die Homepage soll selbst erkennen, wann es schlecht wird, und selber eine Lösung finden –
 # ohne dass Qualität oder Flüssigkeit leiden.“
-# Jeden Montag früh: echte Besucherwerte + Handy-Labortest → Urteil. Nur bei Handlungsbedarf werden Lade-Reihenfolge-
+# Tiry 02.12.2026: „Wenn Handeln nötig ist, soll sofort etwas passieren – unter 80 % gebe ich mich und auch der Wächter
+# nicht zufrieden.“ → läuft TÄGLICH, Ziel = mind. 80 % gut (Labor: jede Seite ≤ 2,5 s / Springen ≤ 0,1). Reichen die
+# eigenen Lade-Regeln nicht, startet automatisch der Claude-Notdienst (gleiche Qualität, nur Tempo), Übernahme nur nach
+# Gegenprobe (schneller, keine Seite schlechter) + Wächter vorher/nachher. Bleibt das Ziel verfehlt: Lauf rot → Mail an Tiry.
+# Früher: jeden Montag früh: echte Besucherwerte + Handy-Labortest → Urteil. Nur bei Handlungsbedarf werden Lade-Reihenfolge-
 # Regeln ausprobiert (tools/tempo_vorrang.py: gleiche Bilder, gleiche Auflösung, gleiche Animationen) und nur
 # gemessene Gewinner übernommen. Live geht es mit dem Wächter vorher/nachher (automatischer Rückfall).
 # Bericht: tempo.json im Web-Repo → Admin → Analyse → „Ladezeit & Stabilität“.
 on:
   schedule:
-    - cron: '41 2 * * 1'
+    - cron: '41 2 * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/homepage-tempo.yml']
 
 permissions:
   contents: write
+  id-token: write
+  actions: read
 
 concurrency:
   group: homepage-live
@@ -25,7 +34,7 @@ env:
 jobs:
   tempo:
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,7 +54,7 @@ jobs:
           H=velocenter-homepage
           # Vergleichsbasis: Live-Fassung ganz ohne Tempo-Regeln
           TEMPO_REGELN='{"daten":false,"seiten":{}}' python3 $H/tools/live_bauen.py "$RUNNER_TEMP/basis"
-          node $H/tools/tempo_feld.js 14 > "$RUNNER_TEMP/feld.json" || echo '{"fehlt":"Abruf fehlgeschlagen"}' > "$RUNNER_TEMP/feld.json"
+          node $H/tools/tempo_feld.js 7 > "$RUNNER_TEMP/feld.json" || echo '{"fehlt":"Abruf fehlgeschlagen"}' > "$RUNNER_TEMP/feld.json"
           cat "$RUNNER_TEMP/feld.json"
           python3 $H/tools/tempo_waechter.py "$RUNNER_TEMP/basis" "$RUNNER_TEMP/feld.json" "$RUNNER_TEMP/tempo.json"
 
@@ -61,10 +70,75 @@ jobs:
           python3 $H/tools/live_bauen.py "$RUNNER_TEMP/live"
           for f in "$RUNNER_TEMP"/live/index.html "$RUNNER_TEMP"/live/*/index.html; do node $H/tools/js_pruefen.js "$f"; done
 
+      # ---------- Notdienst: eigene Lade-Regeln reichen nicht → Claude behebt die Ursache ----------
+      - name: Claude-Notdienst vorbereiten
+        id: nd
+        if: steps.w.outputs.labor_ok == '0'
+        env:
+          OAUTH: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          [ -n "$OAUTH" ] || { echo "::warning::CLAUDE_CODE_OAUTH_TOKEN fehlt – kein Notdienst möglich"; exit 0; }
+          git pull -q --rebase origin "$QUELL_ZWEIG" || true
+          TEMPO_REGELN='{"daten":false,"seiten":{}}' python3 velocenter-homepage/tools/live_bauen.py "$RUNNER_TEMP/alt" >/dev/null
+          echo "los=1" >> "$GITHUB_OUTPUT"
+
+      - name: Claude-Notdienst arbeitet
+        if: steps.nd.outputs.los == '1'
+        continue-on-error: true
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          claude_args: '--model opus --effort high --allowedTools "Read,Edit,Write,Glob,Grep,Bash(python3 velocenter-homepage/tools/*),Bash(node velocenter-homepage/tools/*)" --max-turns 80'
+          prompt: |
+            Du bist der Tempo-Notdienst der Homepage www.velo-center.de (Quelle: velocenter-homepage/, Regeln in
+            velocenter-homepage/ENTSCHEIDUNGEN.md und CLAUDE.md). Der Tempo-Wächter hat gemessen, dass Seiten im
+            Handy-Labortest (Slow-4G, Prozessor 4×) nicht „gut“ sind. Bericht: ${{ runner.temp }}/tempo.json (labor = ms/CLS je Seite).
+            ZIEL: jede Seite Ladezeit (LCP) ≤ 2500 ms und Springen (CLS) ≤ 0,1 – Tiry gibt sich unter 80 % gut nicht zufrieden.
+            HARTE GRENZEN: Aussehen, Bilder-Schärfe/Auflösung, Texte, Animationen und Funktionen bleiben 100 % gleich
+            (alle Animationen laufen immer, auch bei reduzierter Bewegung). Nichts löschen, was sichtbar ist.
+            Keine Datei CNAME anfassen. Keine Geheimnisse. Nur Dateien in velocenter-homepage/ ändern.
+            Erlaubt: Lade-Reihenfolge, Vorab-Anforderungen, feste Maße gegen Springen (width/height, aspect-ratio,
+            min-height für nachgeladene Bereiche), Skripte später/aufgeteilt ausführen, unsichtbare Bereiche später laden.
+            Bauen + prüfen: python3 velocenter-homepage/tools/live_bauen.py /tmp/neu
+            Messen (alt = ${{ runner.temp }}/alt): python3 velocenter-homepage/tools/tempo_gegenprobe.py ${{ runner.temp }}/alt /tmp/neu /tmp/g.json
+            Arbeite, bis die Gegenprobe „BESSER“ meldet und möglichst „Ziel erreicht“. Wenn eine Änderung nicht hilft,
+            nimm sie zurück. Am Ende eine kurze deutsche Zusammenfassung der Änderungen.
+
+      - name: Notdienst gegenprüfen
+        id: ng
+        if: steps.nd.outputs.los == '1'
+        run: |
+          H=velocenter-homepage
+          if git diff --quiet -- $H; then echo "Notdienst hat nichts geändert"; exit 0; fi
+          git diff --stat -- $H
+          git diff --name-only | grep -qv "^$H/" && { echo "Notdienst hat außerhalb der Quelle geändert – verworfen"; git checkout -- .; exit 0; }
+          TEMPO_REGELN='{"daten":false,"seiten":{}}' python3 $H/tools/live_bauen.py "$RUNNER_TEMP/nd" >/dev/null
+          python3 $H/tools/tempo_gegenprobe.py "$RUNNER_TEMP/alt" "$RUNNER_TEMP/nd" "$RUNNER_TEMP/gegen.json"
+          if [ "$(python3 -c "import json;print(int(json.load(open('$RUNNER_TEMP/gegen.json'))['besser']))")" != "1" ]; then
+            echo "Gegenprobe nicht bestanden – Änderung verworfen"; git checkout -- $H; exit 0
+          fi
+          git config user.name "Homepage-Tempo-Waechter"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add $H
+          git commit -q -m "Tempo-Notdienst: Ladezeit verbessert (Gegenprobe bestanden)"
+          for i in 1 2 3 4; do git push -q origin "HEAD:$QUELL_ZWEIG" && break; sleep $((3*i)); git pull -q --rebase origin "$QUELL_ZWEIG"; done
+          rm -rf "$RUNNER_TEMP/live"; python3 $H/tools/live_bauen.py "$RUNNER_TEMP/live"
+          for f in "$RUNNER_TEMP"/live/index.html "$RUNNER_TEMP"/live/*/index.html; do node $H/tools/js_pruefen.js "$f"; done
+          python3 - <<PY
+          import json; r=json.load(open('$RUNNER_TEMP/tempo.json')); g=json.load(open('$RUNNER_TEMP/gegen.json'))
+          r['labor']={k:{'lcp':v['lcp'],'cls':v['cls']} for k,v in g['neu'].items() if v}
+          r['massnahme']=(r.get('massnahme','')+' Claude-Notdienst: Ursache in der Seite behoben, Gegenprobe bestanden.').strip()
+          r['ziel']=bool(g['ziel'])
+          json.dump(r,open('$RUNNER_TEMP/tempo.json','w'),ensure_ascii=False,indent=1)
+          PY
+          echo "neu=1" >> "$GITHUB_OUTPUT"
+          echo "ziel=$(python3 -c "import json;print(int(json.load(open('$RUNNER_TEMP/gegen.json'))['ziel']))")" >> "$GITHUB_OUTPUT"
+
       - name: Live stellen + Bericht
         env:
           WEB_TOKEN: ${{ secrets.WEB_TOKEN }}
-          NEU: ${{ steps.w.outputs.geaendert }}
+          NEU: ${{ (steps.w.outputs.geaendert == '1' || steps.ng.outputs.neu == '1') && '1' || '0' }}
         run: |
           [ -n "$WEB_TOKEN" ] || { echo "GitHub-Secret WEB_TOKEN fehlt"; exit 1; }
           git clone -q --depth 1 "https://x-access-token:${WEB_TOKEN}@github.com/${WEB_REPO}.git" "$RUNNER_TEMP/web"
@@ -87,3 +161,16 @@ jobs:
           if [ "$NEU" = "1" ]; then
             python3 "$GITHUB_WORKSPACE/velocenter-homepage/tools/live_wache.py" nachher .
           fi
+
+      - name: Ziel erreicht?
+        if: always()
+        env:
+          LABOR_OK: ${{ steps.ng.outputs.ziel || steps.w.outputs.labor_ok }}
+          ZIEL: ${{ steps.w.outputs.ziel }}
+        run: |
+          python3 -c "import json;r=json.load(open('$RUNNER_TEMP/tempo.json'));print(r['urteil']);print(r['massnahme'])" || true
+          if [ "$LABOR_OK" != "1" ]; then
+            echo "::error::Tempo-Ziel verfehlt: nicht jede Seite ist im Handy-Test „gut“ (≤ 2,5 s, Springen ≤ 0,1) – bitte Claude im Chat Bescheid geben."
+            exit 1
+          fi
+          [ "$ZIEL" = "1" ] || echo "::warning::Labor überall gut, echte Besucherwerte noch unter 80 % – das 7-Tage-Fenster zieht nach."

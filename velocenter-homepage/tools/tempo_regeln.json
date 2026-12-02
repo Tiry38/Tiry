@@ -1,8 +1,1 @@
-{
- "daten": false,
- "seiten": {
-  "start": {"eager": 1, "preload": 2},
-  "service": {"eager": 1, "preload": 1},
-  "dreirad": {"eager": 1, "preload": 1}
- }
-}
+{"daten": false, "seiten": {"start": {"eager": 1, "preload": 2}, "service": {"eager": 1, "preload": 1}, "dreirad": {"eager": 1, "preload": 1}, "treffen": {"eager": 1, "preload": 1}}}

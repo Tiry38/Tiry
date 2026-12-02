@@ -1316,6 +1316,17 @@ html body main>section.view.vk[hidden]{display:block!important;content-visibilit
 .refl,.wml{pointer-events:none}
 .thumbs{position:relative;z-index:3}
 .bd.rs{background:#FEF3C7;color:#92400E}
+/* ===== Tempo (Tiry 02.12.2026): Rad-Finder-Platz vorab freihalten – sonst schob der nachträglich gebaute Finder
+   den Showroom um bis zu 620 px nach unten (Hersteller-Seite „springt“, CLS 0,135). Höhen = gemessene Endhöhe. ===== */
+#fnd:empty{min-height:760px}
+@media(min-width:370px){#fnd:empty{min-height:700px}}
+@media(min-width:400px){#fnd:empty{min-height:672px}}
+@media(min-width:480px){#fnd:empty{min-height:650px}}
+@media(min-width:540px){#fnd:empty{min-height:612px}}
+@media(min-width:700px){#fnd:empty{min-height:420px}}
+@media(min-width:1000px){#fnd:empty{min-height:440px}}
+@media(min-width:1150px){#fnd:empty{min-height:460px}}
+@media(min-width:1280px){#fnd:empty{min-height:475px}}
 /* ===== Tempo: gleiche Animationen, ohne teure Echtzeit-Weichzeichner =====
    Blobs: weiche Kreise als Verlauf statt filter:blur (wird nicht mehr in jedem Bild neu gerechnet)
    Bänder: weiche Kante per Maske statt blur · keine Mischmodi auf Vollbild-Ebenen · Glas = fast deckend statt backdrop-filter */
@@ -4023,7 +4034,7 @@ m696 -454 c28 -13 46 -31 55 -51 22 -53 -50 -177 -173 -300 -187 -186 -647
     <p class="lead hello" style="--d:.16s">E-Dreiräder vom niederländischen Spezialrad-Hersteller Van Raam. Bei uns: der Easy Rider Compact Plus und der Easy Rider 3. Du sitzt bequem wie im Sessel und hast drei Räder unter dir.</p>
     <div class="row hello" style="--d:.24s;margin-top:32px"><a class="cta" href="#termin" data-pre="Probefahrt E-Dreirad"><svg><use href="#i-tri"/></svg>Jetzt Probe fahren</a><a class="ghost" href="https://www.vanraam.com/" target="_blank" rel="noopener">Van Raam entdecken<svg><use href="#i-arrow"/></svg></a></div>
    </div>
-   <div class="ped hello" style="--d:.2s;--a1:#22D3EE;--a2:#60A5FA;--a3:#C084FC"><img src="img/p-vanraam.webp" alt="Van Raam Easy Rider E-Dreirad" width="1600" height="1193"></div>
+   <div class="ped hello" style="--d:.2s;--a1:#22D3EE;--a2:#60A5FA;--a3:#C084FC"><img src="img/p-vanraam.webp" srcset="img/p-vanraam-600.webp 600w, img/p-vanraam-900.webp 900w, img/p-vanraam-1200.webp 1200w, img/p-vanraam.webp 1600w" sizes="(max-width: 980px) 88vw, 580px" alt="Van Raam Easy Rider E-Dreirad" width="1600" height="1193"></div>
   </div>
  </div>
  <div class="sec zone z-mint">
@@ -4130,7 +4141,7 @@ m696 -454 c28 -13 46 -31 55 -51 22 -53 -50 -177 -173 -300 -187 -186 -647
   <div class="wrap">
    <div class="drhero pre"><div><p class="eyebrow">Van Raam <b>Easy Rider 3</b></p><h2 class="big" style="margin-top:14px">Der Klassiker.<br><span class="gt">Bequem wie ein Sessel.</span></h2>
    <p class="lead" style="margin-top:18px">Du sitzt wie in einem bequemen Sessel, steigst tief ein und hast die Füße sicher vorne auf den Pedalen. Zwei Rahmengrößen, bis 140 kg belastbar, mit elektrischer Tretunterstützung.</p></div>
-   <div class="drimg"><img src="img/p-vanraam.webp" alt="Van Raam Easy Rider 3" loading="lazy" width="1600" height="1193"></div></div>
+   <div class="drimg"><img src="img/p-vanraam.webp" srcset="img/p-vanraam-600.webp 600w, img/p-vanraam-900.webp 900w, img/p-vanraam-1200.webp 1200w, img/p-vanraam.webp 1600w" sizes="(max-width: 980px) 94vw, 640px" alt="Van Raam Easy Rider 3" loading="lazy" width="1600" height="1193"></div></div>
    <ul class="drk2 pre" style="--k:3">
     <li style="--c:#22D3EE"><span class="dki"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20.5h18"/><path d="M6.5 20.5v-4h11v4"/><path d="M12 3.5v8"/><path d="m8.8 8.6 3.2 3.2 3.2-3.2"/></svg></span><span class="dkt"><b>35 cm</b><small>Einstiegshöhe</small></span></li>
     <li style="--c:#A855F7"><span class="dki"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.2 9.5h11.6l2.2 10.5H4z"/><path d="M9.4 9.5a2.6 2.6 0 1 1 5.2 0"/><path d="M10 15h4" opacity=".6"/></svg></span><span class="dkt"><b>140 kg</b><small>max. Fahrergewicht · verstärkt 180 kg</small></span></li>

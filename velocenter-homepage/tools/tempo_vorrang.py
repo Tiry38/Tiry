@@ -8,7 +8,7 @@ Läuft als letzter Schritt von live_bauen.py über die fertige Live-Fassung:
    angefordert statt erst nach dem Laden der ganzen Seite (fsGet nimmt die Antwort ab). Spart Wartezeit, ändert nichts am Aussehen.
 Aufruf: python3 tools/tempo_vorrang.py <live-ordner>
 """
-import json, os, re, sys
+import hashlib, json, os, re, sys
 
 ZIEL = sys.argv[1]
 SEITEN = {'': 'start', 'service': 'service', 'hersteller': 'marken', 'lager': 'lager', 'isy-experte': 'isy', 'isy-treffen': 'treffen',
@@ -43,6 +43,59 @@ def erstes_bild(s, view):
     return None
 
 
+def fremde_bilder_spaeter(s, view):
+    """Unterseiten (Tiry 02.12.2026): Bilder der unsichtbaren Startseite (Hauptbild 128 KB mit höchster Priorität)
+    wurden auf JEDER Unterseite sofort mitgeladen und nahmen dem eigenen Hauptbild die Leitung weg.
+    Sie laden jetzt erst, wenn die Startseite wirklich gezeigt wird (loading=lazy). Gleiche Datei, gleiches Aussehen."""
+    if view == 'start':
+        return s
+    i = s.find('<section class="view" data-v="start"')
+    if i < 0:
+        return s
+    j = s.find('</section>', i)
+    teil = s[i:j]
+
+    def fix(m):
+        t = m.group(0)
+        if 'loading=' in t or ' src="' not in t:
+            return t
+        t = t.replace(' fetchpriority="high"', '')
+        return t.replace('<img', '<img loading="lazy"', 1)
+    return s[:i] + re.sub(r'<img\b[^>]*>', fix, teil) + s[j:]
+
+
+JS_TYP = re.compile(r'\stype="(?!text/javascript|module)')
+
+
+def skripte_auslagern(s):
+    """Haupt-Skript auslagern (Tiry 02.12.2026, „mindestens 80 % gut“): ~150 KB gepackter Programmcode standen in JEDER Seite
+    und nahmen dem Hauptbild die Leitung weg (Startbild erst nach 2,7 s da). Jetzt eigene Dateien js/<name>-<prüfsumme>.js mit
+    defer: gleiche Reihenfolge, laufen nach dem Aufbau der Seite (direkt vor „DOMContentLoaded“, wie bisher am Ende der Seite),
+    werden einmal geladen und auf allen Unterseiten aus dem Browser-Speicher genommen. Prüfsumme im Namen = nie veraltet.
+    Getrennte Dateien statt einer: ein Fehler in einem Skript stoppt die anderen nicht (wie bei getrennten <script>-Blöcken)."""
+    tags = [m for m in re.finditer(r'<script\b([^>]*)>(.*?)</script>', s, re.S)
+            if 'src=' not in m.group(1) and not JS_TYP.search(m.group(1))]
+    if not tags:
+        return s, {}
+    gross = max(tags, key=lambda m: len(m.group(2)))
+    if len(gross.group(2)) < 50000:
+        return s, {}
+    lauf = [gross]
+    for m in tags[tags.index(gross) + 1:]:
+        if s[lauf[-1].end():m.start()].strip():
+            break
+        lauf.append(m)
+    dateien, neu = {}, []
+    for m in lauf:
+        code = m.group(2)
+        idm = re.search(r'\sid="([\w-]+)"', m.group(1))
+        name = (idm.group(1) if idm else 'app') + '-' + hashlib.sha1(code.encode()).hexdigest()[:10] + '.js'
+        dateien[name] = code
+        neu.append('<script defer src="js/' + name + '"' + (' id="' + idm.group(1) + '"' if idm else '') + ' data-tempo></script>')
+    a, e = lauf[0].start(), lauf[-1].end()
+    return s[:a] + '\n'.join(neu) + s[e:], dateien
+
+
 def main():
     fbm = re.search(r'const FBC=(\{.*?\});', open(os.path.join(ZIEL, 'index.html'), encoding='utf-8').read())
     fb = json.loads(fbm.group(1)) if fbm else None
@@ -55,6 +108,13 @@ def main():
         vorher = s
         if 'data-tempo' in s:
             continue
+        s = fremde_bilder_spaeter(s, view)
+        if REG.get('js', True):
+            s, dat = skripte_auslagern(s)
+            for name, code in dat.items():
+                os.makedirs(os.path.join(ZIEL, 'js'), exist_ok=True)
+                with open(os.path.join(ZIEL, 'js', name), 'w', encoding='utf-8') as fo:
+                    fo.write(code)
         kopf = ''
         r = REG.get('seiten', {}).get(view, {})
         b = erstes_bild(s, view) if (r.get('eager') or r.get('preload')) else None
@@ -72,8 +132,13 @@ def main():
                 # preload 2 = erst NACH den Vorab-Anforderungen des Hintergrund-Standbilds (direkt vor dem Favicon).
                 # Startseite (Tiry 30.11.2026): ganz oben nimmt es dem Standbild die Leitung weg → LCP 3,3 → 4,5 s;
                 # nach dem Standbild 3,3 → 2,7 s (Handy, Slow-4G, CPU 4×, je 6 Messungen).
+                # Immer HINTER <meta name="viewport"> (Tiry 02.12.2026): davor rechnet der Browser mit 980 px Breite und holt
+                # über imagesrcset die größte Datei (Dreirad: 248 KB vorab + 188 KB fürs Bild = doppelt, LCP 5,3 s).
+                vp = re.search(r'<meta name="viewport"[^>]*>\n?', s)
                 if r.get('preload') == 2 and s.count('<link rel="icon"') == 1:
                     s = s.replace('<link rel="icon"', pl + '<link rel="icon"', 1)
+                elif vp:
+                    s = s[:vp.end()] + pl + s[vp.end():]
                 else:
                     kopf += pl
             n += 1

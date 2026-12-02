@@ -4,8 +4,9 @@ ohne dass Qualität oder Flüssigkeit leiden.“
 
 Ablauf (läuft wöchentlich in .github/workflows/homepage-tempo.yml):
 1. Echte Besucher (tools/tempo_feld.js) + Labortest (Handy, Slow-4G, Prozessor 4×) der aktuellen Regeln.
-2. Urteil: Google-Maßstab – mind. 75 % der Besuche „gut“ (gehandelt wird schon unter 80 %, ab 30 Messungen),
-   im Labor Ladezeit > 4 s oder Springen > 0,25 = schlecht.
+2. Urteil (Tiry 02.12.2026: „unter 80 % gebe ich mich und auch der Wächter nicht zufrieden“):
+   Ziel = mind. 80 % der echten Besuche „gut“, besser 100 %. Im Labor muss JEDE Seite „gut“ sein
+   (Ladezeit ≤ 2,5 s, Springen ≤ 0,1 – Google-Grenzen). Alles darunter = Handlungsbedarf.
 3. Nur wenn es schlecht/knapp ist: Kandidaten ausprobieren. Erlaubt sind AUSSCHLIESSLICH Lade-Reihenfolge-Regeln
    (tools/tempo_vorrang.py): Hauptbild sofort/mit Vorrang laden, Daten früher anfordern – oder eine alte Regel
    wieder entfernen. Gleiche Bilder, gleiche Auflösung, gleiche Animationen: Qualität bleibt zu 100 % gleich.
@@ -19,8 +20,9 @@ T = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, T)
 from tempo_test import variante, messen  # noqa: E402
 
-SEITEN = ['start', 'service', 'marken', 'kontakt', 'isy', 'dreirad']
-NAME = {'start': 'Start', 'service': 'Service', 'marken': 'Marken', 'kontakt': 'Kontakt', 'isy': 'i:SY', 'dreirad': 'E-Dreiräder'}
+SEITEN = ['start', 'service', 'marken', 'lager', 'kontakt', 'isy', 'treffen', 'dreirad']
+NAME = {'start': 'Start', 'service': 'Service', 'marken': 'Marken', 'lager': 'Auf Lager', 'kontakt': 'Kontakt', 'isy': 'i:SY', 'treffen': 'i:SY-Treffen', 'dreirad': 'E-Dreiräder'}
+ZIEL_LCP, ZIEL_CLS, ZIEL_ANTEIL = 2500, 0.1, 0.80
 N = int(os.environ.get('TEMPO_N', '3'))
 
 
@@ -52,12 +54,12 @@ def main():
     gruende = []
     for k in ('lcp', 'cls'):
         q = gut(feld.get(k))
-        if q is not False and q is not None and q < .80:
+        if q is not False and q is not None and q < ZIEL_ANTEIL:
             gruende.append(('Ladezeit' if k == 'lcp' else 'Bildruhe') + f' bei echten Besuchern nur {round(q * 100)} % gut')
     for k, v in labor.items():
-        if v['lcp'] > 4000:
+        if v['lcp'] > ZIEL_LCP:
             gruende.append(f'{NAME[k]} lädt im Handy-Test {v["lcp"] / 1000:.1f} s')
-        if v['cls'] > .25:
+        if v['cls'] > ZIEL_CLS:
             gruende.append(f'{NAME[k]} springt beim Laden ({v["cls"]})')
 
     massnahme, neu = '', None
@@ -86,7 +88,7 @@ def main():
             if p and best.get('seiten', {}).get(p) != reg.get('seiten', {}).get(p):
                 continue  # für diese Seite schon einen Gewinner
             m = mess(basis, r, seiten)
-            ok = all(m.get(s) and jetzt.get(s) and m[s]['lcp'] <= jetzt[s]['lcp'] * (0.90 if p else 1.05)
+            ok = all(m.get(s) and jetzt.get(s) and (m[s]['lcp'] <= jetzt[s]['lcp'] * (0.90 if p else 1.05) or (p and m[s]['lcp'] <= ZIEL_LCP < jetzt[s]['lcp']))
                      and m[s]['cls'] <= jetzt[s]['cls'] + .01 for s in seiten)
             if not p:  # global: Summe muss ≥ 10 % besser sein
                 ok = ok and sum(m[s]['lcp'] for s in seiten) <= .90 * sum(jetzt[s]['lcp'] for s in seiten)
@@ -112,6 +114,11 @@ def main():
         else:
             massnahme = 'Keine Lade-Regel war messbar besser – nichts geändert. Mögliche Ursache steht dann in den Seiten selbst (Tiry/Claude prüfen).'
 
+    rest = [f'{NAME[k]} {v["lcp"] / 1000:.1f} s / {v["cls"]}' for k, v in labor.items() if v['lcp'] > ZIEL_LCP or v['cls'] > ZIEL_CLS]
+    feld_schwach = [k for k in ('lcp', 'cls') if gut(feld.get(k)) is not None and gut(feld.get(k)) is not False and gut(feld.get(k)) < ZIEL_ANTEIL]
+    ziel = not rest and not feld_schwach
+    if os.environ.get('GITHUB_OUTPUT'):
+        open(os.environ['GITHUB_OUTPUT'], 'a').write(f'ziel={int(ziel)}\nlabor_ok={int(not rest)}\n')
     if neu is not None:
         json.dump(neu, open(regf, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
         open(regf, 'a').write('\n')
@@ -120,8 +127,11 @@ def main():
     urteil = ('Gut – alles im grünen Bereich.' if not gruende else ('Handlungsbedarf: ' + '; '.join(gruende) + '.'))
     if feld.get('fehlt'):
         urteil += ' (Echte Besucherwerte: ' + feld['fehlt'] + ' – Urteil nur nach Labortest.)'
+    if not ziel:
+        urteil += (' Noch nicht im Ziel: ' + ', '.join(rest) + '.' if rest else
+                   ' Labor überall gut; echte Besucherwerte noch unter 80 % (Fenster der letzten Tage zieht nach).')
     out = {'ts': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'), 'urteil': urteil,
-           'massnahme': massnahme, 'labor': labor, 'feld': feld, 'regeln': neu if neu is not None else reg}
+           'massnahme': massnahme, 'ziel': ziel, 'ziel_text': 'mind. 80 % gut (Ladezeit ≤ 2,5 s, Springen ≤ 0,1)', 'labor': labor, 'feld': feld, 'regeln': neu if neu is not None else reg}
     json.dump(out, open(bericht, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     print(json.dumps(out, ensure_ascii=False, indent=1))
 
