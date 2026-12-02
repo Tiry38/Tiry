@@ -89,7 +89,7 @@ async function erstelle({ veloId, treiber, renderer, ffmpeg, modellDir, ausgabeD
     model: Math.max(10.5, (find(s => s.anker.typ === 'model').dauer || 0) + 1.5),
     motor: 12, summary: Math.max(11, (find(s => s.anker.typ === 'summary').dauer || 0) + 2.5), outro: Math.max(9, (find(s => s.anker.typ === 'outro').dauer || 0) + 3)
   };
-  const mot = find(s => s.anker.typ === 'motor'); film.zeiten.motor = Math.min(14.5, Math.max(10, (mot ? mot.dauer : 0) + 5)); // ein Motor: kurz und klar
+  const mot = find(s => s.anker.typ === 'motor'); film.zeiten.motor = Math.min(20, Math.max(10, (mot ? mot.dauer : 0) + 5)); // ein Motor: kurz und klar
   for (const tb of film.tabs) {
     const h = find(s => s.anker.typ === 'head' && s.anker.id === tb.id); tb.headDauer = Math.max(5.2, (h ? h.dauer : 0) + 1.4);
     for (const c of tb.clicks) { const v = find(s => s.anker.typ === 'cap' && s.anker.q === c.q && !s.vergeben); if (v) { v.vergeben = true; c.dauer = Math.max(3.0, v.dauer + 0.7); } }
@@ -99,7 +99,7 @@ async function erstelle({ veloId, treiber, renderer, ffmpeg, modellDir, ausgabeD
 
   // 4) Engine öffnen, echte Zeitpunkte holen
   schritt(0.61, 'Berechne Zeitplan …');
-  const seite = await renderer.oeffne({ filmDir, arbeit, w: 1920, h: 1080 });
+  const seite = await renderer.oeffne({ filmDir, arbeit, w: 1920, h: 1080, skala: process.env.HD ? 1 : 2 }); // 4K (3840×2160)
   const info = await seite.info();
   const sc = k => info.scenes.find(s => s.kind === k);
   const stimme = []; let capIdx = 0; const caps = info.ev.caps;
@@ -123,7 +123,7 @@ async function erstelle({ veloId, treiber, renderer, ffmpeg, modellDir, ausgabeD
   const name = `${konf.modell.replace(/[^\w-]+/g, '-')}_${konf.veloId}.mp4`; const ziel = path.join(job, name);
   const N = Math.round((process.env.KURZ ? Math.min(info.TOTAL, +process.env.KURZ) : info.TOTAL) * fps);
   const ff = spawn(ffmpeg, ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-', '-i', wavPfad,
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-x264-params', 'aq-mode=3:aq-strength=0.9:deblock=-1,-1', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-level:v', '4.1',
+    '-c:v', 'libx264', '-preset', 'slow', '-crf', '17', '-x264-params', 'aq-mode=3:aq-strength=0.9:deblock=-1,-1', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-level:v', '5.1',
     '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11,alimiter=limit=0.84:level=false', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', ziel], { stdio: ['pipe', 'ignore', 'pipe'] });
   let fehler = ''; ff.stderr.on('data', d => { fehler += d; });
   const fertig = new Promise((res, rej) => ff.on('close', c => c === 0 ? res() : rej(new Error('Video-Kodierung fehlgeschlagen: ' + fehler.slice(-400)))));

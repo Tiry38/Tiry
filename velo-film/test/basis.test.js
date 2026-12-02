@@ -58,5 +58,8 @@ test('Motor: nur der Motor des Kunden, keine Aufzählung', { skip: !fs.existsSyn
   const { film, sprecher } = baue(JSON.parse(fs.readFileSync(fx, 'utf8')));
   assert.strictEqual(film.motors.length, 1); assert.strictEqual(film.motors[0].model, film.meinMotor);
   const t = sprecher.filter(s => ['model', 'motor'].includes(s.anker.typ)).map(s => s.text).join(' ');
-  assert.ok(!/Motoren|zur Wahl|vier|Vier/.test(t), t); assert.match(t, /Dein Antrieb: der Bosch .+ Newtonmeter/);
+  assert.ok(!/Motoren|zur Wahl|vier|Vier/.test(t), t); assert.match(t, /Dein Antrieb: der (neue )?Bosch .+ Newtonmeter/);
+  const mm = film.motors[0];
+  if (/Performance Line CX/.test(mm.motor) && mm.nm >= 100) { assert.strictEqual(mm.nmVon, 85); assert.match(t, /85 bis 120 Newtonmeter\. .*85 Newtonmeter reichen völlig aus\. 120 Newtonmeter erhöhen den Verschleiß massiv\. .*Flow App/); assert.match(film.texte.motorHead, /85–120 Nm/); }
 });
+test('Aussprache: VDV als Velo de Ville', () => { assert.strictEqual(sprechtext('Dein VDV', 'google'), 'Dein Velo de Ville'); assert.match(sprechtext('Dein VDV', 'offline'), /Welo de Will/); });

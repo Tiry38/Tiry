@@ -157,7 +157,7 @@ for (const step of plan) {
       ev.img.push({ t: tp + .05, v: c.img }); ev.price.push({ t: tp + .1, v: c.price });
       const mk = c.mk || [.5, .52]; const zc = c.mk ? Math.min(c.zoom || 2, ({ full: 2.1, calm: 1.8, mid: 1.8, hl: 1.7, fast: 1.4, turbo: 1 })[step[2]]) : 1;
       ev.cam.push({ t: tp + .1, cx: zc > 1 ? mk[0] : .5, cy: zc > 1 ? mk[1] : .52, z: zc });
-      if (c.mk) ev.marks.push({ t: tp + .15, until: tp + pace.pick * .4 + hold + .05, u: c.mk[0], v: c.mk[1] });
+      if (c.mk) ev.marks.push({ t: tp + .15, until: tp + pace.pick * .4 + hold + .05, u: c.mk[0], v: c.mk[1], q: c.q, name: c.cap });
       ev.sfx.push({ t: tp + .1, k: c.event === 'color' ? 'color' : 'build' });
       rows.filter(r => r.appear === id).forEach(r => { ev.appearAt[r.id] = tp + .3; });
       if (c.event) { ev[c.event] = tp + .1; if (c.event === 'beam') ev.beamPos = mk; }
@@ -233,7 +233,7 @@ function discSVG(nm, d) {
 }
 D.motors.forEach((m, i) => {
   const e = document.createElement('div'); e.className = 'mo';
-  e.innerHTML = `<div class="disc" style="width:${mLay.disc}px;height:${mLay.disc}px">${discSVG(m.nm, mLay.disc)}</div><div class="txt"><div class="mn mono">${m.model}</div><div class="mm">${m.motor}</div><div class="nm" style="font-size:${mLay.nm}px"><span class="nv">0</span><small>Nm</small></div><div class="bar"><i></i></div><div class="use">${m.use}</div><div class="mp mono">${m.price}</div></div>`;
+  e.innerHTML = `<div class="disc" style="width:${mLay.disc}px;height:${mLay.disc}px">${discSVG(m.nm, mLay.disc)}</div><div class="txt"><div class="mn mono">${m.model}</div><div class="mm">${m.motor}</div><div class="nm" style="font-size:${m.nmVon ? Math.round(mLay.nm * .66) : mLay.nm}px"><span class="nv">0</span><small>Nm</small></div><div class="bar"><i></i></div><div class="use">${m.use}</div><div class="mp mono">${m.price}</div></div>`;
   if (L.motors !== 'row') { e.style.display = 'flex'; e.style.gap = '28px'; e.querySelector('.txt').style.width = (V ? 760 : 820) + 'px'; e.querySelector('.nm').style.display = 'none'; e.querySelector('.mm').innerHTML = `${m.motor} <span style="color:var(--acc);font-weight:600">${m.nm} Nm</span>`; }
   else if (D.motors.length === 1) { e.style.width = mLay.disc + 'px'; const tx = e.querySelector('.txt'); Object.assign(tx.style, { width: '760px', marginLeft: (mLay.disc / 2 - 380) + 'px', textAlign: 'center' });
     e.querySelector('.mp').style.display = 'none'; e.querySelector('.mn').style.display = 'none'; e.querySelector('.mm').style.fontSize = '30px'; e.querySelector('.use').style.fontSize = '22px';
@@ -256,7 +256,10 @@ const outEl = $('#out'); const OS = V ? { x: 60, y: 300, a: 150 } : SQ ? { x: 50
 outEl.innerHTML = `<div class="a" style="font-size:${OS.a}px">Dein<br>${D.familie}.</div><div class="b mono">Wir freuen uns auf die Übergabe</div><div class="c">Velocenter Hessert</div><div class="b" style="margin-top:14px;letter-spacing:.02em;text-transform:none;font-size:18px">Hartmannstraße 25 · 76744 Wörth am Rhein · Tel. 07271 78033</div>`;
 Object.assign(outEl.style, { left: OS.x + 'px', top: OS.y + 'px' });
 document.title = D.modell + ' – Velo-Film'; $('#intro .t').textContent = D.familie; $('#intro .u').innerHTML = [D.modelljahr ? 'Modelljahr ' + D.modelljahr : '', D.kat, 'Velo-ID ' + D.veloId].filter(Boolean).map(x => `<span>${x}</span>`).join(''); $('#concept').textContent = 'Deine Konfiguration · Velo-ID ' + D.veloId + ' · Bilder: VELO DE VILLE Konfigurator';
-const introEl = $('#intro'); const IS = V ? { x: 60, y: 260, fs: 250 } : SQ ? { x: 50, y: 90, fs: 170 } : { x: 80, y: 150, fs: 300 };
+const introEl = $('#intro');
+// Ebene ÜBER dem Intro-Titel: das fertig konfigurierte Rad steht vor der großen Schrift (Magazin-Titel)
+const cvTop = document.createElement('canvas'); cvTop.id = 'cvTop'; cvTop.width = W * DPR; cvTop.height = H * DPR; cvTop.style.cssText = `position:absolute;left:0;top:0;width:${W}px;height:${H}px;pointer-events:none`;
+$('#Lmid').after(cvTop); const gTop = cvTop.getContext('2d'); gTop.imageSmoothingQuality = 'high'; const IS = V ? { x: 60, y: 260, fs: 250 } : SQ ? { x: 50, y: 90, fs: 170 } : { x: 80, y: 150, fs: 300 };
 Object.assign(introEl.style, { left: IS.x + 'px', top: IS.y + 'px' }); introEl.querySelector('.t').style.fontSize = IS.fs + 'px';
 function introFit() { const te = introEl.querySelector('.t'); te.style.whiteSpace = 'nowrap'; te.style.display = 'inline-block'; te.style.fontSize = IS.fs + 'px'; const maxW = W - IS.x * 2; if (te.scrollWidth > maxW) te.style.fontSize = (IS.fs * maxW / te.scrollWidth) + 'px'; }
 introFit();
@@ -307,7 +310,7 @@ function seek(t) {
   t = clamp(t, 0, TOTAL - 1e-4);
   const fi = Math.round(t * 60);
   const S = scenes.find(s => t >= s.t0 && t < s.t1) || scenes[scenes.length - 1]; const lt = t - S.t0;
-  g.setTransform(DPR, 0, 0, DPR, 0, 0);
+  g.setTransform(DPR, 0, 0, DPR, 0, 0); gTop.setTransform(1, 0, 0, 1, 0, 0); gTop.clearRect(0, 0, cvTop.width, cvTop.height); gTop.setTransform(DPR, 0, 0, DPR, 0, 0);
   // Grund
   g.fillStyle = '#121214'; g.fillRect(0, 0, W, H);
   // Kamera
@@ -349,7 +352,10 @@ function seek(t) {
   if (S.kind === 'intro') {
     const p = clamp((lt - S.dur * .07) / (S.dur * .42)); const sx = lerp(-50, W + 50, ease(p));
     const fade = clamp((S.dur - lt) / (S.dur * .2));
-    g.save(); g.beginPath(); g.rect(0, 0, sx, H); g.clip(); g.globalAlpha = .55 * fade; g.drawImage(lines[0], r.x, r.y, r.w, r.h); g.restore(); g.globalAlpha = 1;
+    g.save(); g.beginPath(); g.rect(0, 0, sx, H); g.clip(); g.globalAlpha = .55 * fade; g.drawImage(lines[1], r.x, r.y, r.w, r.h); g.restore(); g.globalAlpha = 1;
+    // Das fertig konfigurierte Rad steht schon kurz da („genau so, wie du es konfiguriert hast“)
+    const fin = imgs[imgs.length - 1], ba = ease(clamp((p - .78) / .25)) * fade;
+    if (ba > 0) { reflection(fin, r, floorY, .16 * ba); gTop.globalAlpha = ba; gTop.drawImage(fin, r.x, r.y, r.w, r.h); gTop.globalAlpha = 1; }
     if (p > 0 && p < 1) { const lg = g.createLinearGradient(sx - 3, 0, sx + 3, 0); lg.addColorStop(0, 'rgba(255,111,0,0)'); lg.addColorStop(.5, 'rgba(255,190,130,.95)'); lg.addColorStop(1, 'rgba(255,111,0,0)'); g.fillStyle = lg; g.fillRect(sx - 3, r.y - 40, 6, r.h + 80); }
   }
 
@@ -377,8 +383,7 @@ function seek(t) {
     if (S.kind === 'summary' && lt > .8 && lt < 3.6) { const k = (lt - .8) / 2.8; lightBand(imgs[cur], r, r.x + r.w * (-.1 + k * 1.2), r.w * .08, .5); }
     g.restore();
   }
-  { const tg = g.createLinearGradient(0, 0, 0, 150); tg.addColorStop(0, 'rgba(18,18,20,.92)'); tg.addColorStop(1, 'rgba(18,18,20,0)'); g.fillStyle = tg; g.fillRect(0, 0, W, 150);
-    if (!V) { const bg3 = g.createRadialGradient(W * .12, H * 1.05, 0, W * .12, H * 1.05, W * .62); bg3.addColorStop(0, 'rgba(16,16,18,.9)'); bg3.addColorStop(.5, 'rgba(16,16,18,.55)'); bg3.addColorStop(1, 'rgba(16,16,18,0)'); g.fillStyle = bg3; g.fillRect(0, 0, W, H); } }
+  // (keine weichen Verläufe über dem Bild – Hintergrund bleibt gestochen klar)
   // Bauteil-Marker: pulsierende Ringe in Akzentfarbe + Leitlinie zur Bauteil-Tafel
   if (showBike) for (const m of ev.marks) { if (t < m.t || t > m.until) continue; const k = t - m.t, out = clamp((m.until - t) / .25);
     const mx = r.x + m.u * r.w, my = r.y + m.v * r.h; const R0 = Math.max(16, r.w * .018);
@@ -390,7 +395,8 @@ function seek(t) {
     g.beginPath(); g.arc(mx, my, R0 * .14, 0, 7); g.fillStyle = '#FF6F00'; g.fill();
     if (ev.caps.some(c => t >= c.t + .2 && t < c.until)) { const cx2 = L.cap.x + 180, cy2 = L.cap.y; const lk = ease(clamp(k / .5));
       g.beginPath(); g.moveTo(mx, my); g.lineTo(lerp(mx, cx2, lk), lerp(my, cy2, lk)); g.strokeStyle = 'rgba(255,111,0,.85)'; g.lineWidth = 2; g.stroke(); }
-    g.restore(); }
+    g.restore();
+    if (m.q === 'DISPLAY' && m.name) displayKarte(m.name, mx, my, R0, k, out); }
   /* ----- DOM ----- */
   // Parallaxe: Ebenen folgen der Kamera unterschiedlich stark
   const px = (cam.cx - .5) * 60, py = (cam.cy - .52) * 40;
@@ -426,7 +432,7 @@ function seek(t) {
         } else { disc.style.transform = ''; disc.style.opacity = 1; txt.style.opacity = 1; }
         e.style.transform = tr;
         // Drehmoment-Skala
-        const nk = clamp(spring(lt - MT.nm - i * .25, .7, .95)); e.querySelector('.nv').textContent = Math.round(m(i) * nk);
+        const nk = clamp(spring(lt - MT.nm - i * .25, .7, .95)); const mv = D.motors[i].nmVon; if (mv) { const hk = ease(clamp((lt - MT.nm - 1.3) / .7)); e.querySelector('.nv').textContent = Math.round(mv * nk) + (hk > 0 ? '–' + Math.round(mv + (m(i) - mv) * hk) : ''); } else e.querySelector('.nv').textContent = Math.round(m(i) * nk);
         e.querySelector('.bar i').style.width = (nk * m(i) / 120 * 100) + '%';
         e.querySelectorAll('.ticks line').forEach((l, j) => { l.style.opacity = j / 48 < nk ? 1 : .25; });
         // Scan-Licht
@@ -539,5 +545,39 @@ function seek(t) {
     $('#Lui').style.transformOrigin = `${mx}px ${my}px`; $('#Lui').style.transform = `scale(${1 + zk})`; }
 }
 
+// Display-Karte rechts neben dem Lenker: VDV zeigt das gewählte Display nicht im Rendering – schematische Darstellung mit Namen
+function rr(x, y, w, h, rad) { g.beginPath(); g.moveTo(x + rad, y); g.arcTo(x + w, y, x + w, y + h, rad); g.arcTo(x + w, y + h, x, y + h, rad); g.arcTo(x, y + h, x, y, rad); g.arcTo(x, y, x + w, y, rad); g.closePath(); }
+function displayKarte(name, mx, my, R0, k, out) {
+  const n = name.replace(/^Bosch\s+/i, ''); const fon = /smartphone|grip/i.test(n), remote = /remote|led/i.test(n) && !/kiox|nyon|purion|intuvia/i.test(n);
+  const gross = /nyon/i.test(n), klein = /purion|kiox 300|intuvia/i.test(n);
+  const dw = fon ? 150 : remote ? 90 : gross ? 300 : klein ? 210 : 260, dh = fon ? 280 : remote ? 230 : gross ? 210 : klein ? 160 : 180;
+  const cw = Math.max(dw + 80, 340), ch = dh + 150; let x0 = mx + R0 * 4.2, y0 = clamp(my - ch * .45, 40, H - ch - 40);
+  if (x0 + cw > W - 40) x0 = mx - R0 * 4.2 - cw;
+  const a = ease(clamp(k / .45)) * out; if (a <= 0) return; const sl = (1 - a) * 24;
+  g.save(); g.globalAlpha = a; g.translate(sl, 0);
+  // Leitlinie Marker -> Karte
+  g.beginPath(); g.moveTo(mx + R0 * (x0 > mx ? 1 : -1), my); g.lineTo(x0 > mx ? x0 : x0 + cw, my); g.strokeStyle = 'rgba(255,111,0,.85)'; g.lineWidth = 2; g.stroke();
+  rr(x0, y0, cw, ch, 18); g.fillStyle = '#1A1A1D'; g.fill(); g.strokeStyle = '#2E2E33'; g.lineWidth = 1.5; g.stroke();
+  g.fillStyle = '#FF6F00'; g.fillRect(x0 + 24, y0 + 22, 28, 3);
+  g.font = '500 15px Outfit'; g.fillStyle = '#B4B0A8'; g.textBaseline = 'alphabetic'; g.fillText('DEIN DISPLAY', x0 + 62, y0 + 29);
+  // Gerät
+  const dx = x0 + (cw - dw) / 2, dy = y0 + 52;
+  rr(dx, dy, dw, dh, fon ? 22 : 16); g.fillStyle = '#0C0C0E'; g.fill(); g.strokeStyle = '#3A3A40'; g.lineWidth = 2; g.stroke();
+  if (remote) { for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(dx + dw / 2, dy + 30 + i * 16, 4, 0, 7); g.fillStyle = i < 4 ? '#3FBF72' : '#2A2A2E'; g.fill(); }
+    for (const [yy, s] of [[dh - 92, '+'], [dh - 48, '−']]) { rr(dx + 18, dy + yy, dw - 36, 34, 8); g.fillStyle = '#202024'; g.fill(); g.fillStyle = '#EEEBE5'; g.font = '600 22px Outfit'; g.textAlign = 'center'; g.fillText(s, dx + dw / 2, dy + yy + 25); g.textAlign = 'left'; } }
+  else { const pad = fon ? 10 : 12, sx = dx + pad, sy = dy + pad, sw = dw - pad * 2 - (klein && /purion/i.test(n) ? 40 : 0), sh = dh - pad * 2;
+    rr(sx, sy, sw, sh, 8); const sg = g.createLinearGradient(0, sy, 0, sy + sh); sg.addColorStop(0, '#1C2228'); sg.addColorStop(1, '#12161A'); g.fillStyle = sg; g.fill();
+    g.textAlign = 'center'; g.fillStyle = '#EEEBE5'; g.font = `700 ${Math.round(sh * .36)}px Sora`; g.fillText('25', sx + sw / 2, sy + sh * .58);
+    g.font = `500 ${Math.round(sh * .09)}px Outfit`; g.fillStyle = '#8F8B84'; g.fillText('km/h', sx + sw / 2, sy + sh * .72);
+    g.fillStyle = '#FF6F00'; g.font = `600 ${Math.round(sh * .085)}px Outfit`; g.fillText('TOUR', sx + sw / 2, sy + sh * .17); g.textAlign = 'left';
+    const bw2 = sw * .5; rr(sx + (sw - bw2) / 2, sy + sh * .82, bw2, sh * .07, 3); g.strokeStyle = '#3FBF72'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = '#3FBF72'; g.fillRect(sx + (sw - bw2) / 2 + 2, sy + sh * .82 + 2, (bw2 - 4) * .8, sh * .07 - 4);
+    if (klein && /purion/i.test(n)) for (let i = 0; i < 2; i++) { rr(dx + dw - 40, dy + 22 + i * (dh / 2 - 6), 26, dh / 2 - 30, 6); g.fillStyle = '#202024'; g.fill(); } }
+  // Name
+  g.fillStyle = '#EEEBE5'; g.font = '600 30px Sora'; g.fillText(n.length > 20 ? n.slice(0, 20) + '…' : n, x0 + 24, y0 + ch - 50);
+  g.fillStyle = '#8F8B84'; g.font = '400 14px Outfit'; g.fillText('Bosch · Abbildung schematisch', x0 + 24, y0 + ch - 24);
+  g.restore();
+}
+
 window.__film = { W, H, TOTAL, scenes, ev, seek, ready: load().then(() => { introFit(); seek(0); return true; }) };
 })();
+

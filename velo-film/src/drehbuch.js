@@ -144,6 +144,11 @@ function baue(konf) {
   // Motoren
   const motoren = fam.motoren.map(m => ({ model: m.modell, motor: String(m.motor || '').replace(/^Bosch\s+/, '').replace(/\s*\(.*\)/, ''), nm: m.nm || 0, price: m.preis, use: (MOTOR_ZWECK.find(([r]) => r.test(m.motor)) || [0, ''])[1] }));
   const meinMotor = motoren.find(m => m.model === konf.modell) || motoren[motoren.length - 1];
+  // Neuer Bosch Performance Line CX: 85–120 Nm einstellbar (Händler-Hinweis Tiry: 85 Nm reichen völlig, 120 Nm erhöhen den Verschleiß massiv)
+  if (meinMotor && /Performance Line CX/i.test(meinMotor.motor) && meinMotor.nm >= 100) {
+    meinMotor.nmVon = 85; meinMotor.use = '85 Nm reichen völlig aus · 120 Nm erhöhen den Verschleiß massiv · einstellbar in der Bosch Flow App';
+  }
+  const nmText = mm => mm.nmVon ? `${mm.nmVon}–${mm.nm}` : String(mm.nm);
   const anz = ['Ein', 'Zwei', 'Drei', 'Vier', 'Fünf', 'Sechs'][motoren.length - 1] || String(motoren.length);
 
   // Übersicht der Modellreihe
@@ -152,7 +157,7 @@ function baue(konf) {
 
   // Zusammenfassung
   const wahl = qn => { for (const g of kunde.gruppen) for (const q of g.q) if (q.n === qn && q.a >= 0) return q.o[q.a].t; return null; };
-  const sum = [['Motor', meinMotor ? `${meinMotor.nm} Nm` : null], ['Akku', (wahl('AKKU') || '').match(/\d+\s*Wh/)?.[0]], ['Schaltung', wahl('SCHALTUNG') && titelKurz(wahl('SCHALTUNG'))],
+  const sum = [['Motor', meinMotor ? `${nmText(meinMotor)} Nm` : null], ['Akku', (wahl('AKKU') || '').match(/\d+\s*Wh/)?.[0]], ['Schaltung', wahl('SCHALTUNG') && titelKurz(wahl('SCHALTUNG'))],
     ['Display', wahl('DISPLAY') && titelKurz(wahl('DISPLAY')).replace(/^Bosch\s+/, '')], ['Licht', (wahl('SCHEINWERFER') || '').match(/\d+(\/\d+)?\s*Lux[^)]*/)?.[0]], ['Farbe', wahl('RAHMENFARBE')]]
     .filter(([, v]) => v).slice(0, 6);
   const preis = konf.kundenPreis || konf.ende.preis;
@@ -161,7 +166,7 @@ function baue(konf) {
   sprecher.unshift(
     { anker: { typ: 'intro' }, text: `Hallo! Das ist dein ${famName}${modelljahr ? ', Modelljahr ' + modelljahr : ''}. Genau so, wie du es konfiguriert hast.` },
     { anker: { typ: 'model' }, text: `${fam.kat ? 'Aus der Reihe ' + fam.kat + ': ' : ''}das ${famName}.` },
-    { anker: { typ: 'motor' }, text: `Dein Antrieb: der Bosch ${meinMotor.motor} mit ${meinMotor.nm} Newtonmeter.${meinMotor.use ? ' ' + meinMotor.use + '.' : ''}` }
+    { anker: { typ: 'motor' }, text: meinMotor.nmVon ? `Dein Antrieb: der neue Bosch ${meinMotor.motor} mit ${meinMotor.nmVon} bis ${meinMotor.nm} Newtonmeter. Unser Tipp aus der Werkstatt: ${meinMotor.nmVon} Newtonmeter reichen völlig aus. ${meinMotor.nm} Newtonmeter erhöhen den Verschleiß massiv. Das stellst du selbst in deiner Bosch Flow App ein.` : `Dein Antrieb: der Bosch ${meinMotor.motor} mit ${meinMotor.nm} Newtonmeter.${meinMotor.use ? ' ' + meinMotor.use + '.' : ''}` }
   );
   sprecher.push(
     { anker: { typ: 'summary' }, text: `Das ist dein ${konf.modell}. ${sum.slice(0, 3).map(([k, v]) => k + ' ' + v).join(', ')}. Laut Konfiguration ${euro(preis)}.` },
@@ -173,7 +178,7 @@ function baue(konf) {
       modell: konf.modell, familie: famName, kat: fam.kat || '', modelljahr, veloId: konf.veloId,
       motors: [meinMotor], meinMotor: meinMotor.model, /* nur der Motor des Kunden */ overview, tabs, summary: sum.map(x => x[1]), summaryLabels: sum.map(x => x[0]),
       startPreis: konf.start.preis, finalPrice: preis, finalKg: konf.kundenKg || konf.ende.kg, bilder: konf.renders.length,
-      texte: { motorHead: `Dein Motor. ${meinMotor.nm} Nm.`, motorTag: `Antrieb · Bosch ${meinMotor.motor}`,
+      texte: { motorHead: `Dein Motor. ${nmText(meinMotor)} Nm.`, motorTag: `Antrieb · Bosch ${meinMotor.motor}`,
         modelHead: `${fam.kat || famName}. Für dich gebaut.`, modelTag: `Modell · ${famName}${modelljahr ? ' MY' + modelljahr : ''}` }
     },
     sprecher

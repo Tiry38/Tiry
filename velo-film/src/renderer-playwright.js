@@ -12,14 +12,14 @@ function server(filmDir, arbeit) {
 
 module.exports = function playwrightRenderer() {
   return {
-    async oeffne({ filmDir, arbeit, w, h }) {
+    async oeffne({ filmDir, arbeit, w, h, skala = 1 }) {
       const srv = await server(filmDir, arbeit); const { chromium } = require('playwright');
-      const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: w, height: h } });
+      const b = await chromium.launch(); const p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: skala });
       p.on('pageerror', e => console.error('Seitenfehler:', e.message));
-      await p.goto(`http://127.0.0.1:${srv.address().port}/index.html?w=${w}&h=${h}&cut=main`); await p.evaluate(() => window.__film.ready);
+      await p.goto(`http://127.0.0.1:${srv.address().port}/index.html?w=${w}&h=${h}&dpr=${skala}&cut=main`); await p.evaluate(() => window.__film.ready);
       return {
         info: () => p.evaluate(() => { const f = window.__film; return { TOTAL: f.TOTAL, scenes: f.scenes.map(s => ({ kind: s.kind, t0: s.t0, dur: s.dur, ti: s.ti })), ev: { caps: f.ev.caps, heads: f.ev.heads, sfx: f.ev.sfx, beam: f.ev.beam, color: f.ev.color } }; }),
-        bild: async t => { await p.evaluate(t => window.__film.seek(t), t); return p.screenshot({ type: 'jpeg', quality: 92 }); },
+        bild: async t => { await p.evaluate(t => window.__film.seek(t), t); return p.screenshot({ type: 'jpeg', quality: 95 }); },
         schliessen: async () => { await b.close(); srv.close(); }
       };
     }
