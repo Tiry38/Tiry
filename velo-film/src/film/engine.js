@@ -235,7 +235,7 @@ D.motors.forEach((m, i) => {
   const e = document.createElement('div'); e.className = 'mo';
   e.innerHTML = `<div class="disc" style="width:${mLay.disc}px;height:${mLay.disc}px">${discSVG(m.nm, mLay.disc)}</div><div class="txt"><div class="mn mono">${m.model}</div><div class="mm">${m.motor}</div><div class="nm" style="font-size:${m.nmVon ? Math.round(mLay.nm * .66) : mLay.nm}px"><span class="nv">0</span><small>Nm</small></div><div class="bar"><i></i></div><div class="use">${m.use}</div><div class="mp mono">${m.price}</div></div>`;
   if (L.motors !== 'row') { e.style.display = 'flex'; e.style.gap = '28px'; e.querySelector('.txt').style.width = (V ? 760 : 820) + 'px'; e.querySelector('.nm').style.display = 'none'; e.querySelector('.mm').innerHTML = `${m.motor} <span style="color:var(--acc);font-weight:600">${m.nm} Nm</span>`; }
-  else if (D.motors.length === 1) { e.style.width = mLay.disc + 'px'; const tx = e.querySelector('.txt'); Object.assign(tx.style, { width: '760px', marginLeft: (mLay.disc / 2 - 380) + 'px', textAlign: 'center' });
+  else if (D.motors.length === 1) { e.style.width = mLay.disc + 'px'; const tx = e.querySelector('.txt'); Object.assign(tx.style, { width: '1100px', marginLeft: (mLay.disc / 2 - 550) + 'px', textAlign: 'center' });
     e.querySelector('.mp').style.display = 'none'; e.querySelector('.mn').style.display = 'none'; e.querySelector('.mm').style.fontSize = '30px'; e.querySelector('.use').style.fontSize = '22px';
     Object.assign(e.querySelector('.bar').style, { width: '420px', margin: '18px auto 0' }); } // Kundenmotor als zentrierte Einheit
   else e.style.width = '380px';

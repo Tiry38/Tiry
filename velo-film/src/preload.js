@@ -8,6 +8,7 @@ contextBridge.exposeInMainWorld('velo', {
   oeffnen: p => ipcRenderer.invoke('oeffnen', p),
   zeigen: p => ipcRenderer.invoke('zeigen', p),
   sprecher: () => ipcRenderer.invoke('sprecher'),
+  version: () => ipcRenderer.invoke('version'), beiUpdate: f => ipcRenderer.on('update', (_, t) => f(t)),
   sprecherSpeichern: d => ipcRenderer.invoke('sprecher-speichern', d),
   stimmeProbe: n => ipcRenderer.invoke('stimme-probe', n),
   fortschritt: cb => ipcRenderer.on('fortschritt', (_e, m) => cb(m))

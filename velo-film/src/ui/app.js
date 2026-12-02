@@ -49,3 +49,8 @@ $('#sprProbe').addEventListener('click', async () => { const b = $('#sprProbe');
 $('#sprStimme').addEventListener('change', async () => { await window.velo.sprecherSpeichern({ stimme: $('#sprStimme').value }); sprecher(); });
 $('#sprWeg').addEventListener('click', async () => { await window.velo.sprecherSpeichern({ schluessel: '' }); sprecher(); });
 liste(); sprecher();
+
+// Versionsanzeige oben links (+ Update-Stand)
+(async () => { let v = { version: '', update: '' }; try { v = await window.velo.version(); } catch (_) {}
+  const zeig = u => { $('#ver').textContent = 'Version ' + v.version + (u && u !== 'aktuell' ? ' · ' + u : ''); };
+  zeig(v.update); window.velo.beiUpdate && window.velo.beiUpdate(zeig); })();
