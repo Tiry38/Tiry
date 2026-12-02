@@ -112,17 +112,24 @@ Remove-Item Env:VC_TOKENS, Env:WSLENV -ErrorAction SilentlyContinue
 if (-not $ok) { throw 'Einrichtung im Linux-Unterbau fehlgeschlagen (Ausgabe oben). Bitte Claude Bescheid geben.' }
 
 # 6b. Windows-Runner für Tiry (Velo-Film baut ein Windows-Setup – das geht nur unter Windows). Label „velocenter-win“.
+#     Läuft als Hintergrund-Aufgabe unter dem angemeldeten Benutzer (wie der Linux-Teil), nicht als Dienst: der Dienst mit
+#     „Netzwerkdienst“ startete auf deutschem Windows nicht (Fehler 1068, 02.12.2026). Windows-Setups baut man ohnehin besser als Benutzer.
 Schritt 'Windows-Runner (für Velo-Film / Windows-Programme)'
 $wd = Join-Path $PSScriptRoot 'win-Tiry'
-$wsvc = Get-Service -Name "actions.runner.$Owner-Tiry.$Name-Tiry-win" -ErrorAction SilentlyContinue
-if ($wsvc -and $wsvc.Status -eq 'Running') {
-  Write-Host 'schon eingerichtet und aktiv – übersprungen'
-} else {
+$wsvcName = "actions.runner.$Owner-Tiry.$Name-Tiry-win"
+$wsvc = Get-Service -Name $wsvcName -ErrorAction SilentlyContinue
+if ($wsvc) {
+  Write-Host 'alter Windows-Dienst wird entfernt (Runner-Anmeldung bleibt) …'
+  Stop-Service -Name $wsvcName -Force -ErrorAction SilentlyContinue
+  sc.exe delete $wsvcName | Out-Null
+  Remove-Item (Join-Path $wd '.service') -ErrorAction SilentlyContinue
+}
+if (-not (Test-Path (Join-Path $wd '.runner'))) {
   $rel = gh api repos/actions/runner/releases/latest | ConvertFrom-Json
   $ver = $rel.tag_name.TrimStart('v')
   $asset = $rel.assets | Where-Object { $_.name -eq "actions-runner-win-x64-$ver.zip" } | Select-Object -First 1
   if (-not $asset) { throw 'Runner-Paket für Windows nicht gefunden.' }
-  if (Test-Path $wd) { if (Test-Path "$wd\config.cmd") { Push-Location $wd; .\config.cmd remove --token $tok['Tiry'] 2>&1 | Out-Null; Pop-Location }; Remove-Item $wd -Recurse -Force -ErrorAction SilentlyContinue }
+  if (Test-Path $wd) { Remove-Item $wd -Recurse -Force -ErrorAction SilentlyContinue }
   New-Item -ItemType Directory -Force -Path $wd | Out-Null
   $zip = Join-Path $env:TEMP $asset.name
   Invoke-WebRequest -UseBasicParsing -Uri $asset.browser_download_url -OutFile $zip -ErrorAction Stop
@@ -133,14 +140,19 @@ if ($wsvc -and $wsvc.Status -eq 'Running') {
   Expand-Archive -Path $zip -DestinationPath $wd -Force -ErrorAction Stop
   Remove-Item $zip -ErrorAction SilentlyContinue
   Push-Location $wd
-  .\config.cmd --unattended --replace --url "https://github.com/$Owner/Tiry" --token $tok['Tiry'] --name "$Name-Tiry-win" --labels velocenter-win --work _work --runasservice
+  .\config.cmd --unattended --replace --url "https://github.com/$Owner/Tiry" --token $tok['Tiry'] --name "$Name-Tiry-win" --labels velocenter-win --work _work
   $code = $LASTEXITCODE
   Pop-Location
   if ($code -ne 0) { throw 'Windows-Runner ließ sich nicht einrichten (Ausgabe oben).' }
-  # niedrige Priorität für den Dienst und alles, was er startet
-  $wsvc = Get-Service -Name "actions.runner.$Owner-Tiry.$Name-Tiry-win" -ErrorAction SilentlyContinue
-  if ($wsvc) { Write-Host 'läuft ✓ (Windows-Dienst)' }
-}
+} else { Write-Host 'Runner-Anmeldung vorhanden.' }
+icacls $wd /grant "${user}:(OI)(CI)M" /T /Q | Out-Null
+$wa = New-ScheduledTaskAction -Execute 'conhost.exe' -Argument "--headless `"$wd\run.cmd`"" -WorkingDirectory $wd
+$wt = New-ScheduledTaskTrigger -AtLogOn -User $user
+$ws = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -Priority 7 -RestartCount 99 -RestartInterval (New-TimeSpan -Minutes 1)
+Register-ScheduledTask -TaskName 'Velocenter-Runner Windows' -Action $wa -Trigger $wt -Settings $ws -Principal $wer -Description 'GitHub-Runner (Windows) für Velo-Film – läuft beim Anmelden im Hintergrund.' -Force -ErrorAction Stop | Out-Null
+Stop-ScheduledTask -TaskName 'Velocenter-Runner Windows' -ErrorAction SilentlyContinue
+Start-ScheduledTask -TaskName 'Velocenter-Runner Windows' -ErrorAction Stop
+Write-Host 'Windows-Runner läuft im Hintergrund (Aufgabenplanung: „Velocenter-Runner Windows“).'
 
 # 7. Zeitpläne: der PC stößt die täglichen Homepage-Automatiken selbst an (PC aus = kein Lauf, kein Fehler;
 #    verpasste Termine holt die Aufgabenplanung nach dem Einschalten nach). Mehrere PCs: zeitplan.ps1 prüft, ob schon gelaufen.
