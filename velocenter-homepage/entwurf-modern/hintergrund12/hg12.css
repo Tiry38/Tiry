@@ -75,6 +75,9 @@ html body .hgTxL,html body .hgTxL *{-webkit-text-stroke:max(2.2px,.06em) rgba(25
 html body .hgTxD,html body .hgTxD *{-webkit-text-stroke:max(2px,.05em) rgba(14,16,22,.5);text-shadow:0 1px 4px rgba(8,10,14,.55)!important}
 html body .hgTxG,html body [class*=hgTx] .hgTxG{-webkit-text-stroke:0!important;text-shadow:none!important;filter:drop-shadow(0 0 1px rgba(255,255,255,.95)) drop-shadow(0 0 1px rgba(255,255,255,.9)) drop-shadow(0 1px 6px rgba(255,255,255,.55))}
 /* i:SY-Experte-Zitate (Tiry 24.11.2026): zart getönte Karte auf dem Foto – Schrift bekommt denselben weißen Lichtsaum wie freie Schrift */
+/* Kopieren-Knöpfe im Kontakt (Tiry 02.12.2026): gleicher weißer Lichtsaum wie die Nummern, dünner weißer Rand, kräftigere Schrift */
+html body .cl .copy{font:800 15px/1 var(--display);letter-spacing:.01em;padding:10px 20px;color:#15171C;background:rgba(255,255,255,.28);border:1.5px solid rgba(255,255,255,.9);box-shadow:0 6px 18px -10px rgba(27,30,37,.45);paint-order:stroke fill;-webkit-text-stroke:2.4px rgba(255,255,255,.95);text-shadow:0 0 3px rgba(255,255,255,.8),0 0 8px rgba(255,255,255,.35);transition:background .25s,transform .25s}
+html body .cl .copy:hover{background:rgba(255,255,255,.6);transform:translateY(-1px)}
 html body .isyq blockquote :is(p,cite,a){paint-order:stroke fill;-webkit-text-stroke:max(2.2px,.06em) rgba(255,255,255,.95);text-shadow:0 0 3px rgba(255,255,255,.8),0 0 8px rgba(255,255,255,.35)!important}
 
 /* Alle Glasplatten aus (Tiry 23.11.2026) – gpBuild markiert nur noch die Schrift */
