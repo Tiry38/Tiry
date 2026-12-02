@@ -12,7 +12,7 @@
 - Winter-Aktion: –20 € auf jede Inspektion (nie Prozent) + Sattelüberzug (nie „Satteldecke“), 01.11.2026–28.02.2027, keine festen Inspektionspreise.
 - Bilder immer freigestellt und geschärft.
 
-- Terminformular „Worum geht es?“: Probefahrt, Inspektion, Reparatur, Verfügbarkeit (kein Zubehör, kein Reifen/Schlauch, keine Bosch-Diagnose); „Um welchen Artikel?“ (statt „Rad“): Fahrrad, E-Bike, E-Dreirad, Zubehör (kein Lastenrad) (12.11.2026).
+- Terminformular „Worum geht es?“: Probefahrt, Inspektion, Reparatur, Verfügbarkeit (kein Zubehör, kein Reifen/Schlauch, keine Bosch-Diagnose); „Was betrifft es?“ (früher „Um welchen Artikel?“): Fahrrad, E-Bike, E-Dreirad, Zubehör (kein Lastenrad) (12.11.2026).
 - Kein Hinweis auf ein nächstes i:SY-Treffen (es gibt keins mehr, 12.11.2026).
 - Showroom: Van Raam (jeder 5. Wechsel, abwechselnd Easy Rider und Easy Rider Compact Plus), Velo de Ville AEB PRO (ca. jeder 7.), Victoria Veloa 7 (ca. jeder 9.), Stevens E-Juke (ca. jeder 10.) mit festem Bild; alle anderen Wechsel zufällig aus dem Bestand (nur Räder mit Foto, wechselnde Farben, Bilder in img/show/ freigestellt + geschärft) (12.11.2026).
 - E-Dreiräder: Easy Rider Compact Plus (zuerst, genauso wichtig) und Easy Rider 3 mit Umschalter; nur Herstellerangaben von vanraam.com, nur offizielle Van-Raam-Videos (keine Videos anderer Händler) (13.11.2026).
@@ -717,3 +717,4 @@
 - **Nummern 01/02/03/04 … entfernt** (Tiry: „KI-Elemente, möchte ich nicht auf der Seite“): Startkacheln (`<i>` nur noch Werkstatt/Ausstellung/…), Saison-Kachel, i:SY-Testflotte (`.tfn`-Kreise), „POS 01 · Z“-Schild im Seitenübergang. **Nie wieder Lauf-Nummern als Deko einbauen.**
 - **& in der Überschrift** (Tiry: „das nehmen, was die ganze Zeit drin war, fertig zeichnen, als wäre es original, kein zu großer Bauch“): **Outfit-& Stärke 800 (wie vorher) als Vektor**; der untere Strich endet in Outfit mit 45°-Schnitt im Schrägstrich – er läuft jetzt als **gerader Arm** (gleiche Breite, gleicher 45°-Schnitt, 195 Einheiten) oben rechts heraus. Zeichen bleibt so breit wie das Original (kein Bauch). Zwei Pfade mit einem Verlauf (`userSpaceOnUse`), „&“ als unsichtbarer Text (`.ampt`). Nicht auf Sora/gebogenen Arm zurückstellen.
 - Tempo-Regel gemessen und übernommen: **Service + E-Dreiräder** Hauptbild sofort + Vorab-Anforderung (Service −39 %, E-Dreiräder −28 %, Start unverändert). „Daten früh“ und „nur sofort laden“ waren langsamer bzw. ohne Gewinn → nicht übernommen.
+- Terminformular (Tiry 02.12.2026 abends): „Worum geht es?“ bleibt sichtbar ganz oben, **Inspektion vorgewählt** – nie wieder ausblenden. Tageszeit bleibt weg (nur Wunschtag).
