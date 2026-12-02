@@ -53,3 +53,4 @@ test('Aussprache Studio-Stimme: Markennamen bleiben, Kürzel/Einheiten ausgeschr
   assert.strictEqual(g('Ladegerät: Bosch 4A'), 'Ladegerät: Bosch 4 Ampere');
   assert.match(g('Scheinwerfer: Supernova M99 Pro 2 (130/450 Lux Fernlicht)'), /130 Lux, Fernlicht 450 Lux/);
 });
+test('Aussprache Studio-Stimme: ST nicht als Sankt', () => { assert.match(sprechtext('by Schulz G.2 ST Parallelogramm', 'google'), /S-T Parallelogramm/); });
