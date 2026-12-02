@@ -19,6 +19,7 @@ const DEMO = new URLSearchParams(location.search).has('demo');
 const app = $('#app');
 
 const I = {
+  zurueckholen: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
   post: '<path d="M3 6h18v12H3zM3 7l9 6 9-6"/>',
   ordner: '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
   suche: '<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',
@@ -718,7 +719,9 @@ async function lesen(id: string) {
   const e = ebene('lesen-ebene', `<div class="ebene-kopf">
       <button class="ikon" data-a="zurueck" aria-label="Zurück">${ik('zurueck')}</button><span class="platz"></span>
       <button class="ikon" data-a="archiv" aria-label="Archivieren">${ik('archiv')}</button>
-      <button class="ikon" data-a="papierkorb" aria-label="Papierkorb">${ik('muell')}</button>
+      ${ordner === 'TRASH' || ordner === 'SPAM'
+        ? `<button class="ikon zurueckholen" data-a="posteingang" aria-label="Zurück in den Posteingang">${ik('zurueckholen')}</button>`
+        : `<button class="ikon" data-a="papierkorb" aria-label="Papierkorb">${ik('muell')}</button>`}
       <button class="ikon" data-a="verschieben" aria-label="Verschieben">${ik('verschieben')}</button>
       <button class="ikon" data-a="stern" aria-label="Stern">${ik('stern')}</button>
       <button class="ikon" data-a="ungelesen" aria-label="Als ungelesen markieren">${ik('ungelesen')}</button>
@@ -805,14 +808,14 @@ async function lesenAktion(a: string) {
     const v = await sicher(() => post.vorlage(m.id, a as 'antworten' | 'allen' | 'weiter')); if (v) schreiben(v); return;
   }
   if (a === 'verschieben') { verschiebenBogen([m.id]); return; }
-  if (a === 'archiv' || a === 'papierkorb') {
+  if (a === 'archiv' || a === 'papierkorb' || a === 'posteingang') {
     // sofort zu und weg – Gmail bekommt es im Hintergrund
     void sicher(async () => { await post.aktion([m.id], a as any); return true; }).then((ok) => { if (!ok) void laden(true, true); });
     history.back();
     zeilen = zeilen.filter((z) => z.id !== m.id);
     const li = document.querySelector<HTMLElement>(`.zeile[data-id="${CSS.escape(m.id)}"]`);
     if (li) { li.style.height = `${li.offsetHeight}px`; void li.offsetHeight; li.classList.add('weg'); li.style.height = '0px'; setTimeout(() => li.remove(), 400); }
-    toast(a === 'archiv' ? 'Archiviert' : 'In den Papierkorb gelegt', async () => { await sicher(() => post.rueckgaengig()); await laden(true, true); });
+    toast(a === 'archiv' ? 'Archiviert' : a === 'posteingang' ? 'Zurück im Posteingang' : 'In den Papierkorb gelegt', async () => { await sicher(() => post.rueckgaengig()); await laden(true, true); });
   } else if (!(await sicher(async () => { await post.aktion([m.id], a as any); return true; }))) { return;
   } else if (a === 'ungelesen') { history.back(); toast('Als ungelesen markiert'); void laden(true, true); }
   else { toast(a === 'stern' ? 'Stern gesetzt' : 'Stern entfernt'); const b = document.querySelector<HTMLButtonElement>('.lesen-ebene [data-a^="stern"]'); if (b) { b.dataset.a = a === 'stern' ? 'sternWeg' : 'stern'; b.style.color = a === 'stern' ? 'var(--akzent)' : ''; } void laden(true, true); }

@@ -395,3 +395,6 @@ body::before {
 .spam-weg { justify-self: start; margin-top: 8px; min-height: 44px; padding: 0 16px; color: var(--c-muell); }
 .spam-weg[hidden] { display: none; }
 .spam-weg svg { width: 20px; height: 20px; }
+
+/* Zurückholen (Papierkorb/Spam) – grün, damit man ihn sofort findet */
+.ikon.zurueckholen { color: var(--c-wichtig); }
