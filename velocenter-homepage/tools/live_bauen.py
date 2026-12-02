@@ -204,7 +204,7 @@ def bilder(s):
                 n.add(v['bild'])
     for id_ in re.findall(r"\['[^']*','([A-Za-z0-9_-]{11})'", s):
         n.add('img/treffen/yt-' + id_ + '.webp')
-    for f in re.findall(r"\['[^']+','([a-z.]+\.(?:svg|webp))'\]", s):
+    for f in re.findall(r"\['[^']+','([a-z.]+\.(?:svg|webp))'(?:,'https?:[^']*')?\]", s):
         n.add('img/zub-' + f)
     # ganze Ordner, deren Namen das Skript zusammensetzt
     for ordner in ('img/treffen', 'img/dreirad'):
