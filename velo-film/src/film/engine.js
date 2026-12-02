@@ -4,6 +4,7 @@ const Q = new URLSearchParams(location.search);
 const W = +Q.get('w') || 1920, H = +Q.get('h') || 1080, CUT = Q.get('cut') || 'main';
 const DPR = +Q.get('dpr') || 1;
 const D = window.VDV;
+const MI = Math.max(0, D.motors.findIndex(m => m.model === D.meinMotor)); // Motor des Kunden
 const $ = s => document.querySelector(s);
 const film = $('#film'); film.style.width = W + 'px'; film.style.height = H + 'px';
 const cv = $('#cv'); cv.width = W * DPR; cv.height = H * DPR; cv.style.width = W + 'px'; cv.style.height = H + 'px';
@@ -408,7 +409,7 @@ function seek(t) {
       const tClick = MT.click, tm = MT.morph; const lead = Math.min(.9, tm - tClick - .05);
       mEls.forEach((e, i) => {
         const rf = sMotor.dur < 6 ? 2.6 : mFast ? 1.6 : .9; const rise = clamp(spring(lt - MT.rise - i * (sMotor.dur < 6 ? .1 : .22), rf, L.motors === 'row' ? .42 : .7), -.2, 1.3);
-        const fall = i < 3 ? clamp(spring(lt - tClick - .15 - i * .06, .8, .9)) : 0;
+        const fall = i !== MI ? clamp(spring(lt - tClick - .15 - i * .06, .8, .9)) : 0;
         const zd = L.motors === 'row' ? 1600 : 500; const z = lerp(-zd, 0, rise) - fall * zd * .9, rx = lerp(38, 0, clamp(rise));
         let x, y;
         if (L.motors === 'row') { x = mLay.x0 + i * mLay.dx; y = mLay.y; } else { x = mLay.x0; y = mLay.y + i * mLay.dy; }
@@ -416,7 +417,7 @@ function seek(t) {
         e.style.opacity = clamp(rise * 1.5) * (1 - fall);
         // CX morpht in den Rahmen
         const disc = e.querySelector('.disc'), txt = e.querySelector('.txt');
-        if (i === 3 && lt > tm - lead) { const k = ease(clamp((lt - tm + lead) / (lead + .1)));
+        if (i === MI && lt > tm - lead) { const k = ease(clamp((lt - tm + lead) / (lead + .1)));
           const bx = L.sc.x - (.5 - .455) * IW * S0, by = L.sc.y + (.765 - .52) * IH * S0; const d = mLay.disc;
           const tx = bx - d / 2 - x, ty = by - d / 2 - y; const sTarget = (IW * S0 * .062) / (d * .76);
           disc.style.transform = `translate(${tx * k}px,${ty * k}px) scale(${lerp(1, sTarget, k)})`; disc.style.transformOrigin = '50% 50%';
@@ -433,8 +434,8 @@ function seek(t) {
         const d = mLay.disc; const a0 = -2.3 + clamp((lt - MT.scan) / 1.6) * 2; e.querySelector('.glint').setAttribute('d', `M ${d / 2 + Math.cos(a0) * d * .38} ${d / 2 + Math.sin(a0) * d * .38} A ${d * .38} ${d * .38} 0 0 1 ${d / 2 + Math.cos(a0 + .9) * d * .38} ${d / 2 + Math.sin(a0 + .9) * d * .38}`);
         // nacheinander hervorheben
         const hl = MT.hl + i * 2.2; const isH = lt > hl && lt < hl + 2.2;
-        const dim = (lt > MT.hl && lt < MT.hl + 8.8 && !isH) ? .45 : 1;
-        txt.style.filter = ''; e.querySelector('.use').style.color = isH ? 'var(--ink)' : ''; e.querySelector('.txt').style.opacity = (i === 3 && lt > tm - lead) ? txt.style.opacity : dim;
+        const dim = (lt > MT.hl && lt < MT.hl + D.motors.length * 2.2 && !isH) ? .45 : 1;
+        txt.style.filter = ''; e.querySelector('.use').style.color = isH ? 'var(--ink)' : ''; e.querySelector('.txt').style.opacity = (i === MI && lt > tm - lead) ? txt.style.opacity : dim;
       });
       // Scan-Linie
       const sp2 = clamp((lt - MT.scan) / 1.6); if (sp2 > 0 && sp2 < 1) { const sx = lerp(-200, W + 200, sp2); g.fillStyle = 'rgba(255,200,150,.55)'; g.fillRect(sx, (L.motors === 'row' ? mLay.y - 60 : mLay.y - 40), 1.5, L.motors === 'row' ? 720 : mLay.dy * 4 + 40); }
@@ -526,7 +527,7 @@ function seek(t) {
   { const cx2 = track(ev.cur.map(e => ({ t: e.t, v: e.x })), t, 1.5, .8, W * .55), cy2 = track(ev.cur.map(e => ({ t: e.t, v: e.y })), t, 1.5, .8, H * .6);
     const curOn = (S.kind === 'model' && lt > 4.2) || (S.kind === 'motor' && lt > MT.hl - 1 && lt < MT.click + .8) || (S.kind === 'tab' && !(scenes.find(s => s === S).pace === 'turbo'));
     let mx = cx2, my = cy2;
-    if (S.kind === 'motor') { const hlI = clamp(Math.floor((lt - MT.hl) / 2.2), 0, 3); const tgt = lt > MT.click - 1.2 ? 3 : hlI; const ex = L.motors === 'row' ? mLay.x0 + tgt * mLay.dx + mLay.disc / 2 : mLay.x0 + mLay.disc / 2; const ey = L.motors === 'row' ? mLay.y + mLay.disc / 2 : mLay.y + tgt * mLay.dy + mLay.disc / 2; mx = ex + 20; my = ey + 10; }
+    if (S.kind === 'motor') { const hlI = clamp(Math.floor((lt - MT.hl) / 2.2), 0, D.motors.length - 1); const tgt = lt > MT.click - 1.2 ? MI : hlI; const ex = L.motors === 'row' ? mLay.x0 + tgt * mLay.dx + mLay.disc / 2 : mLay.x0 + mLay.disc / 2; const ey = L.motors === 'row' ? mLay.y + mLay.disc / 2 : mLay.y + tgt * mLay.dy + mLay.disc / 2; mx = ex + 20; my = ey + 10; }
     if (S.kind === 'model') { mx = (V ? 60 : 80) + 160; my = parseFloat(ov.style.top) + 70; if (SQ) { mx = 180; my = 360; } }
     const ce = $('#cur'); ce.style.opacity = curOn ? 1 : 0; ce.style.transform = `translate(${mx}px,${my}px)`;
     let last = -9; for (const c of ev.clicks) if (c <= t) last = c; const ck = t - last;
