@@ -54,3 +54,9 @@ test('Aussprache Studio-Stimme: Markennamen bleiben, Kürzel/Einheiten ausgeschr
   assert.match(g('Scheinwerfer: Supernova M99 Pro 2 (130/450 Lux Fernlicht)'), /130 Lux, Fernlicht 450 Lux/);
 });
 test('Aussprache Studio-Stimme: ST nicht als Sankt', () => { assert.match(sprechtext('by Schulz G.2 ST Parallelogramm', 'google'), /S-T Parallelogramm/); });
+test('Motor: nur der Motor des Kunden, keine Aufzählung', { skip: !fs.existsSync(fx) }, () => {
+  const { film, sprecher } = baue(JSON.parse(fs.readFileSync(fx, 'utf8')));
+  assert.strictEqual(film.motors.length, 1); assert.strictEqual(film.motors[0].model, film.meinMotor);
+  const t = sprecher.filter(s => ['model', 'motor'].includes(s.anker.typ)).map(s => s.text).join(' ');
+  assert.ok(!/Motoren|zur Wahl|vier|Vier/.test(t), t); assert.match(t, /Dein Antrieb: der Bosch .+ Newtonmeter/);
+});

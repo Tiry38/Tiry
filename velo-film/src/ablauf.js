@@ -87,9 +87,9 @@ async function erstelle({ veloId, treiber, renderer, ffmpeg, modellDir, ausgabeD
   film.zeiten = {
     intro: Math.max(8, (find(s => s.anker.typ === 'intro').dauer || 0) + 2.8),
     model: Math.max(10.5, (find(s => s.anker.typ === 'model').dauer || 0) + 1.5),
-    motor: 24, summary: Math.max(11, (find(s => s.anker.typ === 'summary').dauer || 0) + 2.5), outro: Math.max(9, (find(s => s.anker.typ === 'outro').dauer || 0) + 3)
+    motor: 12, summary: Math.max(11, (find(s => s.anker.typ === 'summary').dauer || 0) + 2.5), outro: Math.max(9, (find(s => s.anker.typ === 'outro').dauer || 0) + 3)
   };
-  const mot = find(s => s.anker.typ === 'motor'); if (mot && mot.dauer > 16.5) film.zeiten.motor = 24 + (mot.dauer - 16.5);
+  const mot = find(s => s.anker.typ === 'motor'); film.zeiten.motor = Math.min(14.5, Math.max(10, (mot ? mot.dauer : 0) + 5)); // ein Motor: kurz und klar
   for (const tb of film.tabs) {
     const h = find(s => s.anker.typ === 'head' && s.anker.id === tb.id); tb.headDauer = Math.max(5.2, (h ? h.dauer : 0) + 1.4);
     for (const c of tb.clicks) { const v = find(s => s.anker.typ === 'cap' && s.anker.q === c.q && !s.vergeben); if (v) { v.vergeben = true; c.dauer = Math.max(3.0, v.dauer + 0.7); } }
@@ -122,11 +122,9 @@ async function erstelle({ veloId, treiber, renderer, ffmpeg, modellDir, ausgabeD
   // 6) Bilder rendern -> ffmpeg
   const name = `${konf.modell.replace(/[^\w-]+/g, '-')}_${konf.veloId}.mp4`; const ziel = path.join(job, name);
   const N = Math.round((process.env.KURZ ? Math.min(info.TOTAL, +process.env.KURZ) : info.TOTAL) * fps);
-  // Bitrate so hoch wie möglich, Datei bleibt aber unter ~95 MB (WhatsApp)
-  const rate = +process.env.VF_RATE || Math.round(Math.max(1400, Math.min(6000, 88 * 8 * 1000 / (N / fps) - 170)));
   const ff = spawn(ffmpeg, ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-', '-i', wavPfad,
-    '-c:v', 'libx264', '-preset', 'slow', '-crf', '19', '-maxrate', rate + 'k', '-bufsize', (rate * 2) + 'k', '-x264-params', 'aq-mode=3:aq-strength=0.85:deblock=-1,-1', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-level:v', '4.1',
-    '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11,alimiter=limit=0.84:level=false', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', ziel], { stdio: ['pipe', 'ignore', 'pipe'] });
+    '-c:v', 'libx264', '-preset', 'slow', '-crf', '16', '-x264-params', 'aq-mode=3:aq-strength=0.9:deblock=-1,-1', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-level:v', '4.1',
+    '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11,alimiter=limit=0.84:level=false', '-c:a', 'aac', '-b:a', '192k', '-shortest', '-movflags', '+faststart', ziel], { stdio: ['pipe', 'ignore', 'pipe'] });
   let fehler = ''; ff.stderr.on('data', d => { fehler += d; });
   const fertig = new Promise((res, rej) => ff.on('close', c => c === 0 ? res() : rej(new Error('Video-Kodierung fehlgeschlagen: ' + fehler.slice(-400)))));
   for (let i = 0; i < N; i++) {

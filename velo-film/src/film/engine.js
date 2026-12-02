@@ -219,7 +219,7 @@ if (V) { tabEls.forEach(e => e.style.fontSize = '11px'); }
 
 // Motoren
 const motorsEl = $('#motors'); const mEls = [];
-const mLay = L.motors === 'row' ? { x0: 110, y: 330, dx: 440, disc: 170, nm: 150 } : V ? { x0: 70, y: 600, dy: 290, disc: 150, nm: 120 } : { x0: 60, y: 210, dy: 205, disc: 120, nm: 92 };
+const mLay = D.motors.length === 1 && L.motors === 'row' ? { x0: W / 2 - 150, y: 250, dx: 0, disc: 300, nm: 210 } : L.motors === 'row' ? { x0: 110, y: 330, dx: 440, disc: 170, nm: 150 } : V ? { x0: 70, y: 600, dy: 290, disc: 150, nm: 120 } : { x0: 60, y: 210, dy: 205, disc: 120, nm: 92 };
 function discSVG(nm, d) {
   const ticks = []; const n = 48; const on = Math.round(n * nm / 120);
   for (let i = 0; i < n; i++) { const a = -Math.PI * .75 + i / (n - 1) * Math.PI * 1.5; const r1 = d * .47, r2 = d * (i % 4 ? .43 : .41);
@@ -235,6 +235,9 @@ D.motors.forEach((m, i) => {
   const e = document.createElement('div'); e.className = 'mo';
   e.innerHTML = `<div class="disc" style="width:${mLay.disc}px;height:${mLay.disc}px">${discSVG(m.nm, mLay.disc)}</div><div class="txt"><div class="mn mono">${m.model}</div><div class="mm">${m.motor}</div><div class="nm" style="font-size:${mLay.nm}px"><span class="nv">0</span><small>Nm</small></div><div class="bar"><i></i></div><div class="use">${m.use}</div><div class="mp mono">${m.price}</div></div>`;
   if (L.motors !== 'row') { e.style.display = 'flex'; e.style.gap = '28px'; e.querySelector('.txt').style.width = (V ? 760 : 820) + 'px'; e.querySelector('.nm').style.display = 'none'; e.querySelector('.mm').innerHTML = `${m.motor} <span style="color:var(--acc);font-weight:600">${m.nm} Nm</span>`; }
+  else if (D.motors.length === 1) { e.style.width = mLay.disc + 'px'; const tx = e.querySelector('.txt'); Object.assign(tx.style, { width: '760px', marginLeft: (mLay.disc / 2 - 380) + 'px', textAlign: 'center' });
+    e.querySelector('.mp').style.display = 'none'; e.querySelector('.mn').style.display = 'none'; e.querySelector('.mm').style.fontSize = '30px'; e.querySelector('.use').style.fontSize = '22px';
+    Object.assign(e.querySelector('.bar').style, { width: '420px', margin: '18px auto 0' }); } // Kundenmotor als zentrierte Einheit
   else e.style.width = '380px';
   motorsEl.appendChild(e); mEls.push(e);
 });
@@ -321,28 +324,22 @@ function seek(t) {
   const r = bikeRect(cam); r.x += shiftX; r.y += shiftY;
   if (SQ && inSum) { r.x -= sumK * 200; }
   const floorY = r.y + r.h * .955;
-  // Studio-Hohlkehle: Wand, weicher Übergang, matter Boden, Softbox-Licht folgt dem Rad (große ruhige Flächen = sauber komprimierbar)
+  // Studio: klare Wand, klarer Boden, scharfe Horizontkante – keine Körnung, keine Nebelverläufe (bleibt im Video gestochen scharf)
   const showBike = t >= sMotor.t0 + MT.morph - .1;
   const spotA = S.kind === 'intro' ? clamp((lt - 1) / 3) : 1;
+  const bodenA = clamp((t - (sMotor.t0 + MT.morph)) / 1.2); // Bodenlicht nur, wenn das Rad steht
   const cx = r.x + r.w * .5;
   let warm = ev.color ? clamp(spring(t - ev.color, .45, .9)) : 0;
-  const hor = clamp(floorY, H * .35, H * 1.6), kehle = Math.max(90, r.h * .32);
-  { const wg = g.createLinearGradient(0, 0, 0, hor); wg.addColorStop(0, '#101012'); wg.addColorStop(.7, '#18181B'); wg.addColorStop(1, `rgb(${34 + warm * 6},${33 + warm * 3},${36})`);
-    g.fillStyle = wg; g.fillRect(0, 0, W, hor);
-    const fg = g.createLinearGradient(0, hor - kehle * .5, 0, hor + kehle * 2.2); fg.addColorStop(0, 'rgba(34,33,36,0)'); fg.addColorStop(.25, `rgb(${36 + warm * 6},${35 + warm * 3},${38})`); fg.addColorStop(1, '#141416');
-    g.fillStyle = fg; g.fillRect(0, hor - kehle * .5, W, H - hor + kehle * .5 + 2); }
-  // Softbox-Lichtsäule von oben
-  { const bw = r.w * .62; const sg = g.createLinearGradient(cx - bw, 0, cx + bw, 0); const a = .075 * spotA;
-    sg.addColorStop(0, 'rgba(255,240,225,0)'); sg.addColorStop(.5, `rgba(255,${238 - warm * 10},${220 - warm * 20},${a})`); sg.addColorStop(1, 'rgba(255,240,225,0)');
-    g.fillStyle = sg; g.fillRect(cx - bw, 0, bw * 2, hor); }
-  // Lichtinsel auf dem Boden (Ellipse)
-  { g.save(); g.translate(cx, hor + kehle * .25); g.scale(1, .16); const R2 = r.w * .78; const pg = g.createRadialGradient(0, 0, 0, 0, 0, R2);
-    pg.addColorStop(0, `rgba(${92 + warm * 20},${88 + warm * 10},${90},${.55 * spotA})`); pg.addColorStop(.55, `rgba(60,58,62,${.25 * spotA})`); pg.addColorStop(1, 'rgba(20,20,22,0)');
+  const hor = Math.round(clamp(floorY, H * .3, H + 4));
+  g.fillStyle = '#151517'; g.fillRect(0, 0, W, hor);                       // Wand
+  g.fillStyle = '#1D1D20'; g.fillRect(0, hor, W, H - hor);                // Boden
+  // Bodenlicht unter dem Rad: große, flache Ellipse
+  { g.save(); g.translate(cx, hor + Math.max(18, r.h * .05)); g.scale(1, .12); const R2 = r.w * .72; const pg = g.createRadialGradient(0, 0, 0, 0, 0, R2);
+    pg.addColorStop(0, `rgba(${70 + warm * 16},${68 + warm * 8},${70},${.9 * bodenA})`); pg.addColorStop(.6, `rgba(48,47,51,${.55 * bodenA})`); pg.addColorStop(1, 'rgba(29,29,32,0)');
     g.fillStyle = pg; g.fillRect(-R2, -R2, R2 * 2, R2 * 2); g.restore(); }
-  // Signatur: feine orange Horizontkante, nur rechts, verläuft weich aus
-  { const lg = g.createLinearGradient(W * .35, 0, W, 0); lg.addColorStop(0, 'rgba(255,111,0,0)'); lg.addColorStop(.7, `rgba(255,111,0,${.55 * spotA})`); lg.addColorStop(1, `rgba(255,140,40,${.2 * spotA})`);
-    g.fillStyle = lg; g.fillRect(W * .35, hor - 1, W * .65, 2);
-    const hg = g.createLinearGradient(0, hor - 60, 0, hor); hg.addColorStop(0, 'rgba(255,111,0,0)'); hg.addColorStop(1, `rgba(255,111,0,${.05 * spotA})`); g.fillStyle = hg; g.fillRect(W * .5, hor - 60, W * .5, 60); }
+  // scharfe Horizontkante: helle Linie über die ganze Breite, rechts orange Akzent
+  if (hor < H) { g.fillStyle = `rgba(62,62,68,${spotA})`; g.fillRect(0, hor, W, 1);
+    const lg = g.createLinearGradient(W * .55, 0, W, 0); lg.addColorStop(0, 'rgba(255,111,0,0)'); lg.addColorStop(1, `rgba(255,111,0,${.85 * spotA})`); g.fillStyle = lg; g.fillRect(W * .55, hor, W * .45, 2); }
 
   // Bild-Wechsel
   const imL = ev.img; let cur = 0, prevI = 0, tch = -9; for (const e of imL) { if (e.t <= t) { prevI = cur; cur = e.v; tch = e.t; } }
@@ -355,7 +352,6 @@ function seek(t) {
     g.save(); g.beginPath(); g.rect(0, 0, sx, H); g.clip(); g.globalAlpha = .55 * fade; g.drawImage(lines[0], r.x, r.y, r.w, r.h); g.restore(); g.globalAlpha = 1;
     if (p > 0 && p < 1) { const lg = g.createLinearGradient(sx - 3, 0, sx + 3, 0); lg.addColorStop(0, 'rgba(255,111,0,0)'); lg.addColorStop(.5, 'rgba(255,190,130,.95)'); lg.addColorStop(1, 'rgba(255,111,0,0)'); g.fillStyle = lg; g.fillRect(sx - 3, r.y - 40, 6, r.h + 80); }
   }
-  if (S.kind === 'model') { g.globalAlpha = .18 * clamp(lt / .6) * clamp((S.dur - lt) / .8); g.drawImage(lines[0], r.x + (V ? 0 : r.w * .25), r.y, r.w, r.h); g.globalAlpha = 1; }
 
   if (showBike) {
     const mt = t - (sMotor.t0 + MT.morph); // Aufbau aus Licht, vom Motor aus
@@ -380,7 +376,6 @@ function seek(t) {
     // Summary-Lichtlauf
     if (S.kind === 'summary' && lt > .8 && lt < 3.6) { const k = (lt - .8) / 2.8; lightBand(imgs[cur], r, r.x + r.w * (-.1 + k * 1.2), r.w * .08, .5); }
     g.restore();
-    if (outK > 0) { g.globalAlpha = outK * .8; g.drawImage(lines[1], r.x, r.y, r.w, r.h); g.globalAlpha = 1; }
   }
   { const tg = g.createLinearGradient(0, 0, 0, 150); tg.addColorStop(0, 'rgba(18,18,20,.92)'); tg.addColorStop(1, 'rgba(18,18,20,0)'); g.fillStyle = tg; g.fillRect(0, 0, W, 150);
     if (!V) { const bg3 = g.createRadialGradient(W * .12, H * 1.05, 0, W * .12, H * 1.05, W * .62); bg3.addColorStop(0, 'rgba(16,16,18,.9)'); bg3.addColorStop(.5, 'rgba(16,16,18,.55)'); bg3.addColorStop(1, 'rgba(16,16,18,0)'); g.fillStyle = bg3; g.fillRect(0, 0, W, H); } }
@@ -396,11 +391,6 @@ function seek(t) {
     if (ev.caps.some(c => t >= c.t + .2 && t < c.until)) { const cx2 = L.cap.x + 180, cy2 = L.cap.y; const lk = ease(clamp(k / .5));
       g.beginPath(); g.moveTo(mx, my); g.lineTo(lerp(mx, cx2, lk), lerp(my, cy2, lk)); g.strokeStyle = 'rgba(255,111,0,.85)'; g.lineWidth = 2; g.stroke(); }
     g.restore(); }
-  // Vignette + Grain (Material)
-  const vg = g.createRadialGradient(W / 2, H / 2, Math.min(W, H) * .35, W / 2, H / 2, Math.max(W, H) * .75); vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,.32)');
-  g.fillStyle = vg; g.fillRect(0, 0, W, H);
-  g.globalAlpha = .03; g.globalCompositeOperation = 'overlay'; g.fillStyle = g.createPattern(grains[0], 'repeat'); g.fillRect(0, 0, W, H); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-
   /* ----- DOM ----- */
   // Parallaxe: Ebenen folgen der Kamera unterschiedlich stark
   const px = (cam.cx - .5) * 60, py = (cam.cy - .52) * 40;
@@ -449,7 +439,7 @@ function seek(t) {
         txt.style.filter = ''; e.querySelector('.use').style.color = isH ? 'var(--ink)' : ''; e.querySelector('.txt').style.opacity = (i === MI && lt > tm - lead) ? txt.style.opacity : dim;
       });
       // Scan-Linie
-      const sp2 = clamp((lt - MT.scan) / 1.6); if (sp2 > 0 && sp2 < 1) { const sx = lerp(-200, W + 200, sp2); g.fillStyle = 'rgba(255,200,150,.55)'; g.fillRect(sx, (L.motors === 'row' ? mLay.y - 60 : mLay.y - 40), 1.5, L.motors === 'row' ? 720 : mLay.dy * 4 + 40); }
+      const sp2 = -1; if (sp2 > 0 && sp2 < 1) { const sx = lerp(-200, W + 200, sp2); g.fillStyle = 'rgba(255,200,150,.55)'; g.fillRect(sx, (L.motors === 'row' ? mLay.y - 60 : mLay.y - 40), 1.5, L.motors === 'row' ? 720 : mLay.dy * 4 + 40); }
     } }
   function m(i) { return D.motors[i].nm; }
 
@@ -489,7 +479,7 @@ function seek(t) {
       hd.querySelector('.warum i').style.transform = `scaleX(${ease(clamp((tIn - 1.6 - wb.children.length * .2) / .8))})`;
       hd.style.transform = `translate(${-px * .15}px,${-py * .15}px)`;
     }
-    giant.textContent = gi; giant.style.opacity = a * .9 * (1 - (S.kind === 'motor' ? clamp((lt - 1) / 1) : 0)) * clamp((1.12 - cam.z) / .12); }
+    giant.textContent = ''; giant.style.opacity = 0; }
 
   // Konfigurator-UI ein
   const uiOn = t >= sMotor.t0 + MT.ui - .2 && !(t > sSum.t0 + .1);

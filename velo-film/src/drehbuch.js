@@ -160,8 +160,8 @@ function baue(konf) {
 
   sprecher.unshift(
     { anker: { typ: 'intro' }, text: `Hallo! Das ist dein ${famName}${modelljahr ? ', Modelljahr ' + modelljahr : ''}. Genau so, wie du es konfiguriert hast.` },
-    { anker: { typ: 'model' }, text: `${fam.kat ? 'Aus der Reihe ' + fam.kat + ': ' : ''}das ${famName}.${motoren.length > 1 ? ' Ein Rahmen, ' + anz.toLowerCase() + ' Motoren.' : ''}` },
-    { anker: { typ: 'motor' }, text: motoren.length > 1 ? `${anz} Bosch-Motoren stehen zur Wahl. Du fährst mit dem ${meinMotor.motor}: ${meinMotor.nm} Newtonmeter. ${meinMotor.use}.` : `Dein Antrieb: ${meinMotor.motor} mit ${meinMotor.nm} Newtonmeter.` }
+    { anker: { typ: 'model' }, text: `${fam.kat ? 'Aus der Reihe ' + fam.kat + ': ' : ''}das ${famName}.` },
+    { anker: { typ: 'motor' }, text: `Dein Antrieb: der Bosch ${meinMotor.motor} mit ${meinMotor.nm} Newtonmeter.${meinMotor.use ? ' ' + meinMotor.use + '.' : ''}` }
   );
   sprecher.push(
     { anker: { typ: 'summary' }, text: `Das ist dein ${konf.modell}. ${sum.slice(0, 3).map(([k, v]) => k + ' ' + v).join(', ')}. Laut Konfiguration ${euro(preis)}.` },
@@ -171,9 +171,9 @@ function baue(konf) {
   return {
     film: {
       modell: konf.modell, familie: famName, kat: fam.kat || '', modelljahr, veloId: konf.veloId,
-      motors: motoren, meinMotor: meinMotor.model, overview, tabs, summary: sum.map(x => x[1]), summaryLabels: sum.map(x => x[0]),
+      motors: [meinMotor], meinMotor: meinMotor.model, /* nur der Motor des Kunden */ overview, tabs, summary: sum.map(x => x[1]), summaryLabels: sum.map(x => x[0]),
       startPreis: konf.start.preis, finalPrice: preis, finalKg: konf.kundenKg || konf.ende.kg, bilder: konf.renders.length,
-      texte: { motorHead: `${anz} Motor${motoren.length > 1 ? 'en' : ''}. Deine Kraft.`, motorTag: `Motorstufe · ${motoren.length} Option${motoren.length > 1 ? 'en' : ''}`,
+      texte: { motorHead: `Dein Motor. ${meinMotor.nm} Nm.`, motorTag: `Antrieb · Bosch ${meinMotor.motor}`,
         modelHead: `${fam.kat || famName}. Für dich gebaut.`, modelTag: `Modell · ${famName}${modelljahr ? ' MY' + modelljahr : ''}` }
     },
     sprecher
