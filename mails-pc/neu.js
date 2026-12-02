@@ -3,6 +3,7 @@
 export const NEU = [
     { nr: 21, datum: '02.12.2026', texte: [
             'Papierkorb und Spam: Jede Mail hat direkt in der Zeile einen Zurückholen-Knopf (Pfeil) – ein Klick, und sie liegt wieder im Posteingang. Mit Rückgängig.',
+            'Handy: In einer geöffneten Mail aus Papierkorb oder Spam holt der grüne Pfeil oben sie mit einem Tipp zurück in den Posteingang.',
         ] },
     { nr: 20, datum: '02.12.2026', texte: [
             'Suche gilt im Ordner, der links ausgewählt ist (z. B. nur im Papierkorb). Im ganzen Postfach suchst du über „Alle Mails“. Der Titel zeigt, wo gesucht wird.',
