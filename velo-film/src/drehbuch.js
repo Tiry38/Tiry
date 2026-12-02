@@ -20,12 +20,13 @@ const MOTOR_ZWECK = [
   [/./, 'Unterstützung für deine Wege']
 ];
 // Wo am Rad sitzt ein Bauteil? Schlüsselwörter der Konfigurator-Bildebenen je Optionsgruppe
+// Marker-Position je Bauteil, relativ zum SICHTBAREN Bereich der VDV-Ebene (tx/ty/tw/th aus der Auslese)
 const EBENEN = {
-  AKKU: { ebene: /^R_/, rel: [0.62, 0.42] }, DISPLAY: { ebene: /lenker_|vorbau_/, rel: [0.5, 0.25] }, SCHALTUNG: { ebene: /kettenschaltung|nabe|enviolo|rohloff|schaltung/, alt: /scheibenbremse/, rel: [0.5, 0.5] },
-  ANTRIEB: { ebene: /kette_unten|riemen|belt/, rel: [0.5, 0.5] }, RAHMEN: { ebene: /^R_/, rel: [0.55, 0.62] }, RAHMENFARBE: { ebene: /^R_/, rel: [0.55, 0.45] },
-  VORBAU: { ebene: /vorbau_(?!art)/, rel: [0.5, 0.5] }, LENKER: { ebene: /lenker_/, rel: [0.5, 0.35] }, SATTEL: { ebene: /sattel_/, rel: [0.5, 0.45] },
-  'SATTELSTÜTZE': { ebene: /sattelstuetze/, rel: [0.5, 0.35] }, GABEL: { ebene: /gabel_/, rel: [0.5, 0.45] }, BEREIFUNG: { ebene: /bereifung_/, nr: 1, rel: [0.93, 0.5] },
-  BREMSEN: { ebene: /scheibenbremse/, nr: 1, rel: [0.5, 0.5] }, SCHEINWERFER: { ebene: /scheinwerfer_/, rel: [0.5, 0.5] }, 'GEPÄCKTRÄGER': { ebene: /gepaecktraeger/, rel: [0.5, 0.3] },
+  AKKU: { ebene: /^R_.*_F_/, alt: /^R_/, rel: [0.7, 0.55] }, DISPLAY: { ebene: /^lenker_/, rel: [0.42, 0.45] }, SCHALTUNG: { ebene: /kettenschaltung|nabe|enviolo|rohloff|schaltung/, alt: /scheibenbremse/, rel: [0.5, 0.5] },
+  ANTRIEB: { ebene: /kette_unten|riemen|belt_unten/, rel: [0.5, 0.5] }, RAHMEN: { ebene: /^R_.*_F_/, alt: /^R_/, rel: [0.5, 0.75] }, RAHMENFARBE: { ebene: /^R_.*_F_/, alt: /^R_/, rel: [0.8, 0.33] },
+  VORBAU: { ebene: /^vorbau_(?!art)/, rel: [0.5, 0.5] }, LENKER: { ebene: /^lenker_/, rel: [0.75, 0.4] }, SATTEL: { ebene: /^sattel_/, rel: [0.5, 0.5] },
+  'SATTELSTÜTZE': { ebene: /sattelstuetze/, rel: [0.5, 0.45] }, GABEL: { ebene: /^gabel_/, rel: [0.55, 0.45] }, BEREIFUNG: { ebene: /bereifung_/, nr: 1, rel: [0.9, 0.5] },
+  BREMSEN: { ebene: /scheibenbremse/, nr: 1, rel: [0.5, 0.5] }, SCHEINWERFER: { ebene: /scheinwerfer_/, rel: [0.65, 0.2] }, 'GEPÄCKTRÄGER': { ebene: /gepaecktraeger/, rel: [0.55, 0.12] },
   RAHMENSCHLOSS: { ebene: /schloss|abus/, rel: [0.5, 0.5] }, 'FRONTZUBEHÖR': { ebene: /front|korb|deck/, rel: [0.5, 0.5] }, SCHUTZBLECHE: { ebene: /schutzblech/, rel: [0.5, 0.4] }
 };
 
@@ -79,14 +80,15 @@ function saetze(text, max) {
   return out.trim();
 }
 
-function markerAus(boxen, vorher, q) {
+function markerAus(boxen0, vorher, q) {
+  const boxen = (boxen0 || []).map(b => b.tw !== undefined ? { ...b, rx: b.x, x: b.tx, y: b.ty, w: b.tw, h: b.th } : b);
   // 1) Bildebene, die sich durch diesen Klick geändert hat
   const alt = new Set((vorher || []).map(b => b.src + Math.round(b.x * 100)));
-  const neu = (boxen || []).filter(b => !alt.has(b.src + Math.round(b.x * 100)) && !/schatten|placeholder|trans\.png/.test(b.src));
+  const neu = (boxen || []).filter(b => !alt.has(b.src + Math.round((b.rx !== undefined ? b.rx : b.x) * 100)) && !/schatten|placeholder|trans\.png/.test(b.src));
   const e = EBENEN[q];
   let kand = neu.filter(b => !/^R_/.test(b.src) || q === 'RAHMEN' || q === 'RAHMENFARBE');
-  if (e) { const passend = kand.filter(b => e.ebene.test(b.src)); if (passend.length) kand = passend; }
-  if (!kand.length && e) { const alle = (boxen || []).filter(b => e.ebene.test(b.src) || (e.alt && e.alt.test(b.src))); if (alle.length) kand = [alle[Math.min(e.nr || 0, alle.length - 1)]]; }
+  if (e) kand = neu.filter(b => e.ebene.test(b.src)); // nur passende Ebenen, sonst unten gezielt suchen
+  if (!kand.length && e) { let alle = (boxen || []).filter(b => e.ebene.test(b.src)); if (!alle.length && e.alt) alle = (boxen || []).filter(b => e.alt.test(b.src)); if (alle.length) kand = [alle[Math.min(e.nr || 0, alle.length - 1)]]; }
   if (!kand.length) return null;
   const b = kand.length > 1 && e && e.nr ? kand[Math.min(e.nr, kand.length - 1)] : kand.reduce((a, c) => (c.w * c.h < a.w * a.h ? c : a));
   const rel = e ? e.rel : [0.5, 0.5];
@@ -120,7 +122,9 @@ function baue(konf) {
         const s = st.find(x => x.titel === o.t);
         if (s) { lauf.img = s.img; lauf.preis = s.preis; }
         const img = lauf.img; const oi = q.pk ? 0 : q.o.findIndex(x => x.t === o.t); if (oi < 0) continue;
-        const vor = s && konf.renders[img - 1] ? konf.renders[img - 1].boxen : null; const m = markerAus(konf.renders[img].boxen, vor, q.n);
+        const vor = s && konf.renders[img - 1] ? konf.renders[img - 1].boxen : null;
+        const df = s && s.img === img ? konf.renders[img].diff : null; // sichtbare Änderung durch genau diesen Schritt
+        const m = df && !/^(RAHMENFARBE|DEKOR|RAHMEN)$/.test(q.n) ? { mk: [df.u, df.v], gr: df.gr } : markerAus(konf.renders[img].boxen, vor, q.n);
         const text = textGlatt((s && s.text) || o.text || '') || (wissen(q.n, o.t) ? o.t + '\n' + wissen(q.n, o.t) : '');
         const vdv = textGlatt(saetze(text, 260));
         const serie = !s;

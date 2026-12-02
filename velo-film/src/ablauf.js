@@ -22,6 +22,23 @@ function kontur(pngBuf) { // Lichtlinien-Bild (Kanten) für den Aufbau-Effekt
   return PNG.sync.write(o);
 }
 
+// Wo hat sich das Rad durch diesen Schritt sichtbar verändert? Dichteste Stelle der Änderung -> Marker + Zoom genau aufs Bauteil.
+function aenderung(pngA, pngB) {
+  const a = PNG.sync.read(pngA), b = PNG.sync.read(pngB); if (a.width !== b.width || a.height !== b.height) return null;
+  const w = a.width, h = a.height, G = 32, gw = Math.ceil(w / G), gh = Math.ceil(h / G), zelle = new Float32Array(gw * gh); let n = 0;
+  for (let y = 0; y < h; y += 2) for (let x = 0; x < w; x += 2) { const i = (y * w + x) * 4;
+    const d = Math.abs(a.data[i] - b.data[i]) + Math.abs(a.data[i + 1] - b.data[i + 1]) + Math.abs(a.data[i + 2] - b.data[i + 2]) + 2 * Math.abs(a.data[i + 3] - b.data[i + 3]);
+    if (d > 90) { zelle[Math.floor(y / G) * gw + Math.floor(x / G)]++; n++; } }
+  if (n < 40) return null; // nichts Sichtbares geändert
+  // dichteste Stelle (3x3 Zellen), dann Schwerpunkt der Änderung im Umkreis
+  let best = -1, bi = 0; for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) { let s = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const yy = gy + dy, xx = gx + dx; if (yy >= 0 && xx >= 0 && yy < gh && xx < gw) s += zelle[yy * gw + xx]; } if (s > best) { best = s; bi = gy * gw + gx; } }
+  const cx0 = (bi % gw + .5) * G, cy0 = (Math.floor(bi / gw) + .5) * G, R = w * .09;
+  let sx = 0, sy = 0, c = 0, x0 = w, x1 = 0, y0 = h, y1 = 0;
+  for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) { const z = zelle[gy * gw + gx]; if (!z) continue; const mx = (gx + .5) * G, my = (gy + .5) * G; if (Math.hypot(mx - cx0, my - cy0) > R) continue;
+    sx += mx * z; sy += my * z; c += z; x0 = Math.min(x0, mx - G / 2); x1 = Math.max(x1, mx + G / 2); y0 = Math.min(y0, my - G / 2); y1 = Math.max(y1, my + G / 2); }
+  return { u: sx / c / w, v: sy / c / h, gr: Math.max((x1 - x0) / w, (y1 - y0) / h * .62), n };
+}
+
 function srtZeit(s) { const ms = Math.round(s * 1000), h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, se = Math.floor(ms / 1000) % 60;
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(se).padStart(2, '0')},${String(ms % 1000).padStart(3, '0')}`; }
 
@@ -32,7 +49,7 @@ async function erstelle({ veloId, treiber, renderer, ffmpeg, modellDir, ausgabeD
   const konf = await auslesen(treiber, veloId, txt => schritt(0.05, txt));
   const job = path.join(ausgabeDir, konf.veloId); const arbeit = path.join(job, 'arbeit'); const bd = path.join(arbeit, 'bilder');
   fs.mkdirSync(bd, { recursive: true });
-  fs.writeFileSync(path.join(arbeit, 'konfiguration.json'), JSON.stringify({ ...konf, renders: konf.renders.map(r => ({ w: r.w, h: r.h, boxen: r.boxen })), endRender: undefined }, null, 1));
+  fs.writeFileSync(path.join(arbeit, 'konfiguration.json'), JSON.stringify({ ...konf, renders: konf.renders.map(r => ({ w: r.w, h: r.h, boxen: r.boxen, diff: r.diff })), endRender: undefined }, null, 1));
 
   // 2) KI-Schärfung (gleiche Bilder nur einmal)
   const gesehen = new Map(); const n = konf.renders.length;
@@ -53,6 +70,7 @@ async function erstelle({ veloId, treiber, renderer, ffmpeg, modellDir, ausgabeD
 
   // 3) Drehbuch + Sprecher (Zeiten richten sich nach der Sprechlänge)
   schritt(0.52, 'Schreibe Drehbuch und spreche Texte ein …');
+  for (let i = 1; i < konf.renders.length; i++) { try { konf.renders[i].diff = aenderung(Buffer.from(konf.renders[i - 1].png.split(',')[1], 'base64'), Buffer.from(konf.renders[i].png.split(',')[1], 'base64')); } catch (_) {} }
   const { film, sprecher } = baue(konf);
   // Google Chirp 3 HD (natürliche Stimme), sonst komplett Offline-Stimme – nie gemischt in einem Film.
   let quelle = 'offline'; const warnSprecher = [];
@@ -105,7 +123,7 @@ async function erstelle({ veloId, treiber, renderer, ffmpeg, modellDir, ausgabeD
   const name = `${konf.modell.replace(/[^\w-]+/g, '-')}_${konf.veloId}.mp4`; const ziel = path.join(job, name);
   const N = Math.round((process.env.KURZ ? Math.min(info.TOTAL, +process.env.KURZ) : info.TOTAL) * fps);
   // Bitrate so hoch wie möglich, Datei bleibt aber unter ~95 MB (WhatsApp)
-  const rate = Math.round(Math.max(2000, Math.min(6000, 95 * 8 * 1000 / (N / fps) - 170)));
+  const rate = Math.round(Math.max(2000, Math.min(6000, 90 * 8 * 1000 / (N / fps) - 170)));
   const ff = spawn(ffmpeg, ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-', '-i', wavPfad,
     '-c:v', 'libx264', '-preset', 'slow', '-crf', '19', '-maxrate', rate + 'k', '-bufsize', (rate * 2) + 'k', '-x264-params', 'aq-mode=3:aq-strength=0.85:deblock=-1,-1', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-level:v', '4.1',
     '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11,alimiter=limit=0.84:level=false', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', ziel], { stdio: ['pipe', 'ignore', 'pipe'] });

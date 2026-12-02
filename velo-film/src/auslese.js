@@ -29,8 +29,18 @@ const PAGE_LESEN = `(() => {
 })()`;
 
 const RENDER = `(() => { const st = window.Konva && Konva.stages[0]; if (!st) return null;
+  // sichtbarer (nicht durchsichtiger) Bereich jeder Ebene – VDV-Ebenen haben viel leeren Rand
+  const dicht = window.__vfDicht || (window.__vfDicht = {});
+  const eng = im => { const k = im.src; if (dicht[k] !== undefined) return dicht[k]; let r = null;
+    try { const c = document.createElement('canvas'); c.width = im.naturalWidth; c.height = im.naturalHeight; const x = c.getContext('2d'); x.drawImage(im, 0, 0); const d = x.getImageData(0, 0, c.width, c.height).data;
+      let l = c.width, t = c.height, rr = -1, b = -1; for (let y = 0; y < c.height; y++) for (let xx = 0; xx < c.width; xx++) if (d[(y * c.width + xx) * 4 + 3] > 24) { if (xx < l) l = xx; if (xx > rr) rr = xx; if (y < t) t = y; if (y > b) b = y; }
+      if (rr >= 0) r = { l: l / c.width, t: t / c.height, r: (rr + 1) / c.width, b: (b + 1) / c.height }; } catch (_) {}
+    return (dicht[k] = r); };
   const boxen = []; st.find('Image').forEach(n => { const im = n.image(); if (!n.isVisible() || !im) return; const bb = n.getClientRect();
-    if (bb.width < 3 || bb.x < -500) return; boxen.push({ src: (im.src || '').split('/').pop(), x: bb.x / st.width(), y: bb.y / st.height(), w: bb.width / st.width(), h: bb.height / st.height() }); });
+    if (bb.width < 3 || bb.x < -500) return; const e = im.naturalWidth ? eng(im) : null;
+    const box = { src: (im.src || '').split('/').pop(), x: bb.x / st.width(), y: bb.y / st.height(), w: bb.width / st.width(), h: bb.height / st.height() };
+    if (e) { box.tx = (bb.x + e.l * bb.width) / st.width(); box.ty = (bb.y + e.t * bb.height) / st.height(); box.tw = (e.r - e.l) * bb.width / st.width(); box.th = (e.b - e.t) * bb.height / st.height(); }
+    boxen.push(box); });
   // volle Original-Auflösung der VDV-Einzelbilder nutzen (meist ~2-fach der Anzeige)
   let pr = 1.5; st.find('Image').forEach(n => { const im = n.image(); if (!n.isVisible() || !im || !im.naturalWidth) return; const bb = n.getClientRect(); if (bb.width > 40) pr = Math.max(pr, im.naturalWidth / bb.width); });
   pr = Math.min(2.5, pr);
