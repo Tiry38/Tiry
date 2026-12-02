@@ -40,10 +40,10 @@ jobs:
           done
           H=$(sha256sum tools/esrgan-onnx.py | cut -c1-12); E="$CACHE/esrgan-$H"
           if [ ! -d "$E" ]; then
-            [ -x "$CACHE/venv/bin/pip" ] || python3 -m venv "$CACHE/venv" || { sudo apt-get update -qq && sudo apt-get install -y -qq python3-venv && python3 -m venv "$CACHE/venv"; }
-            "$CACHE/venv/bin/pip" install --quiet torch --index-url https://download.pytorch.org/whl/cpu
-            "$CACHE/venv/bin/pip" install --quiet spandrel onnx
-            "$CACHE/venv/bin/python" tools/esrgan-onnx.py
+            [ -x "$CACHE/venv2/bin/pip" ] || python3 -m venv "$CACHE/venv2" || { sudo apt-get update -qq && sudo apt-get install -y -qq python3-venv && python3 -m venv "$CACHE/venv2"; }
+            "$CACHE/venv2/bin/pip" install --quiet torch torchvision --index-url https://download.pytorch.org/whl/cpu
+            "$CACHE/venv2/bin/pip" install --quiet spandrel onnx
+            "$CACHE/venv2/bin/python" tools/esrgan-onnx.py
             mkdir -p "$E.tmp" && cp modelle/realesrgan* "$E.tmp/" && mv "$E.tmp" "$E"
           fi
           cp "$E"/* modelle/
