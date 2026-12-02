@@ -47,7 +47,8 @@ ipcMain.handle('ordner-waehlen', async () => { const r = await dialog.showOpenDi
   if (!r.canceled && r.filePaths[0]) { const e = einst(); e.ausgabe = r.filePaths[0]; speichere(e); } return ausgabeOrdner(); });
 ipcMain.handle('oeffnen', (_e, p) => { if (typeof p === 'string' && path.resolve(p).startsWith(path.resolve(ausgabeOrdner()))) shell.openPath(p); });
 ipcMain.handle('zeigen', (_e, p) => { if (typeof p === 'string' && path.resolve(p).startsWith(path.resolve(ausgabeOrdner()))) shell.showItemInFolder(p); });
-let updStatus = '';
+let updStatus = '', updater = null;
+ipcMain.handle('neustart', () => { if (laeuft) return { ok: false, fehler: 'Erst nach dem laufenden Film.' }; if (updater) { setImmediate(() => updater.quitAndInstall(false, true)); return { ok: true }; } return { ok: false, fehler: 'Kein Update bereit.' }; });
 ipcMain.handle('version', () => ({ version: app.getVersion(), update: updStatus }));
 ipcMain.handle('sprecher', () => { const { zaehlerLesen, GRENZE } = require('./tts-google'); return { aktiv: !!schluessel(), stimme: einst().stimme || 'Charon', stimmen: STIMMEN_MW, zeichen: zaehlerLesen(zaehlerDatei()).zeichen, grenze: GRENZE }; });
 ipcMain.handle('sprecher-speichern', (_e, d) => { const e = einst();
@@ -77,12 +78,12 @@ ipcMain.handle('start', async (_e, veloId) => {
 app.whenReady().then(() => {
   fenster();
   if (process.env.VELO_FILM_AUTOSTART) win.webContents.once('did-finish-load', () => win.webContents.executeJavaScript(`document.querySelector('#id').value=${JSON.stringify(process.env.VELO_FILM_AUTOSTART)};document.querySelector('#go').click()`));
-  if (app.isPackaged) { try { const { autoUpdater } = require('electron-updater');
+  if (app.isPackaged) { try { const { autoUpdater } = require('electron-updater'); updater = autoUpdater;
     const melde = t => { updStatus = t; if (win && !win.isDestroyed()) win.webContents.send('update', t); };
     autoUpdater.on('checking-for-update', () => melde('Suche Update …'));
     autoUpdater.on('update-not-available', () => melde('aktuell'));
     autoUpdater.on('download-progress', p => melde(`Lade Update … ${Math.round(p.percent || 0)} %`));
-    autoUpdater.on('update-downloaded', i => melde(`Update ${i.version} bereit – wird beim Schließen installiert`));
+    autoUpdater.on('update-downloaded', i => melde(`Update ${i.version} bereit`));
     autoUpdater.on('error', () => melde(''));
     autoUpdater.checkForUpdatesAndNotify().catch(() => {}); } catch (_) {} }
 });

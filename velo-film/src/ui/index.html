@@ -13,6 +13,7 @@ html,body{height:100%;background:var(--bg);color:var(--ink);font-family:Outfit,s
 body:before{content:'';position:fixed;inset:0;pointer-events:none;opacity:.05;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E")}
 .giant{position:fixed;left:-1.5vw;bottom:-6vh;font-family:Sora;font-weight:700;font-size:23vw;letter-spacing:-.06em;line-height:.8;color:transparent;-webkit-text-stroke:1px #26262B;white-space:nowrap;pointer-events:none;user-select:none}
 main{position:relative;display:grid;grid-template-columns:minmax(380px,1.15fr) minmax(320px,.85fr);gap:6vw;height:100%;padding:7vh 5vw 5vh}
+.k #neustart{min-height:44px;margin-left:14px;padding:0 16px;background:var(--acc,#FF6F00);color:#111;border:0;font:600 12px/44px inherit;letter-spacing:.14em;text-transform:uppercase;cursor:pointer}
 .k{font-size:12px;letter-spacing:.18em;text-transform:uppercase;color:var(--ink3)}
 h1{font-family:Sora;font-weight:600;font-size:clamp(40px,5.4vw,78px);letter-spacing:-.045em;line-height:.95;margin:14px 0 18px}
 h1 em{font-style:normal;color:var(--acc)}
@@ -64,7 +65,7 @@ li button:hover{border-color:var(--acc)}
 <div class="giant">VELO FILM</div>
 <main>
   <section>
-    <div class="k">Velocenter Hessert · Konfigurations-Film · <span id="ver">Version …</span></div>
+    <div class="k">Velocenter Hessert · Konfigurations-Film · <span id="ver">Version …</span> <button id="neustart" type="button" hidden>Jetzt neu starten</button></div>
     <h1>Velo-ID rein.<br><em>Film</em> raus.</h1>
     <p class="lead">Das Programm öffnet die Konfiguration bei VELO DE VILLE, liest jedes verbaute Teil aus, schärft das Rad, spricht die Erklärung ein und rendert den Film für den Kunden. Alles automatisch.</p>
     <form id="f" autocomplete="off">

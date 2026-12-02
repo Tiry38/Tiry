@@ -52,5 +52,6 @@ liste(); sprecher();
 
 // Versionsanzeige oben links (+ Update-Stand)
 (async () => { let v = { version: '', update: '' }; try { v = await window.velo.version(); } catch (_) {}
-  const zeig = u => { $('#ver').textContent = 'Version ' + v.version + (u && u !== 'aktuell' ? ' · ' + u : ''); };
+  const zeig = u => { $('#ver').textContent = 'Version ' + v.version + (u && u !== 'aktuell' ? ' · ' + u : ''); $('#neustart').hidden = !/bereit/.test(u || ''); };
+  $('#neustart').addEventListener('click', async () => { const r = await window.velo.neustart(); if (!r.ok) $('#ver').textContent += ' · ' + r.fehler; });
   zeig(v.update); window.velo.beiUpdate && window.velo.beiUpdate(zeig); })();
