@@ -164,11 +164,13 @@
   "zuletzt": "2026-12-01"
  },
  "isy|e5zrrtclassic|2024|pepperblack": {
-  "geprueft": "2026-12-01",
+  "bestaetigt": "2026-12-02",
+  "geprueft": "2026-12-02",
   "gesucht": "2026-12-01",
   "grund": "Art.-Nr. 3000931 ist laut Farbauswahl auf bikes.de das E5 ZR RT 2024 in pepper black (offizielles Foto); das bisherige Foto hatte keine Quelle. Ob „Classic“ eine Federsattelstütze hat, ist nicht belegt.",
   "notiz": "Beleg für die Ausstattung „Classic“ (Sattelstütze) fehlt noch.",
   "ok_n": 0,
+  "pinned": true,
   "qcheck": "2026-11-28",
   "quelle": "https://bikes-opt.b-cdn.net/isy/2024/3000931_1.webp",
   "seite": "https://www.bikes.de/shop/e-bikes/marke.i-sy/isy-e5-zr-rt-2024/?sku=3000931",
