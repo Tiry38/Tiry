@@ -150,11 +150,13 @@
   "zuletzt": "2026-12-01"
  },
  "isy|e5zrf|2025|berryred": {
-  "geprueft": "2026-12-01",
+  "bestaetigt": "2026-12-02",
+  "geprueft": "2026-12-02",
   "gesucht": "2026-12-01",
   "grund": "Das bisherige Foto zeigt eine Federsattelstütze, die das E5 ZR F 2025 laut Werksfoto (Art.-Nr. 3046741) nicht hat; ersetzt durch das offizielle E5-ZR-F-Foto in berry red von 2024 (gleicher Rahmen und Farbe, Modelljahr nicht belegt).",
   "notiz": "Eine 2025er Art.-Nr. in berry red fehlt noch; bikes.de führt 2025 nur cloud grey (3046741).",
   "ok_n": 0,
+  "pinned": true,
   "qcheck": "2026-11-28",
   "quelle": "https://bikes-opt.b-cdn.net/isy/2024/3000908_1.webp",
   "seite": "https://www.bikes.de/shop/e-bikes/marke.i-sy/isy-e5-zr-f-2024/?sku=3000908",
