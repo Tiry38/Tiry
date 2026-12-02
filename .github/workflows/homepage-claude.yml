@@ -15,7 +15,7 @@ on:
 permissions:
   contents: write
   id-token: write
-  actions: read
+  actions: write
 
 concurrency:
   group: homepage-claude
@@ -125,6 +125,15 @@ jobs:
         run: |
           if [ -n "$LEER" ]; then node velocenter-homepage/tools/claude_fs.js ende "$AUFTRAG" nichts "$RUNNER_TEMP/antwort.md"
           else node velocenter-homepage/tools/claude_fs.js ende "$AUFTRAG" fertig "$RUNNER_TEMP/antwort.md" "$SHA"; fi
+
+      - name: Velo-TV anstoßen (Homepage geändert → Showroom-Video prüfen)
+        if: success() && steps.a.outputs.typ != 'schon' && steps.b.outputs.leer == ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Tiry 02.12.2026: statt Dauer-Wächter startet Velo-TV nur noch bei Änderungen. Der Video-Bau prüft selbst,
+          # ob sich am Showroom etwas geändert hat. Ist Velo-TV im Admin ausgeschaltet, lehnt GitHub den Start ab – kein Fehler.
+          gh workflow run velo-tv-showroom.yml -R "$GITHUB_REPOSITORY" --ref main || echo "Velo-TV-Videos sind ausgeschaltet – nichts angestoßen"
 
       - name: Fehler melden
         if: failure()

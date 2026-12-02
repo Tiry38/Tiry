@@ -36,7 +36,7 @@ on:
 permissions:
   contents: write
   id-token: write
-  actions: read
+  actions: write
 
 concurrency:
   group: homepage-claude
@@ -186,3 +186,12 @@ jobs:
           node -e "require('playwright')" 2>/dev/null || { npm i -q --no-save --prefix "$RUNNER_TEMP/pw" playwright@1.63.0 && "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium >/dev/null && export NODE_PATH="$RUNNER_TEMP/pw/node_modules"; }
           git -C "$RUNNER_TEMP/web" config user.name "Homepage-Waechter"
           python3 "$GITHUB_WORKSPACE/velocenter-homepage/tools/live_wache.py" nachher "$RUNNER_TEMP/web" || { echo "::error::Wächter: Live-Prüfung nicht bestanden – automatisch auf den vorherigen Stand zurückgesetzt"; exit 1; }
+
+      - name: Velo-TV anstoßen (neue Fotos → Showroom-Video prüfen)
+        if: env.PRUEF == '1'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          # Tiry 02.12.2026: statt Dauer-Wächter startet Velo-TV nur noch bei Änderungen. Der Video-Bau prüft selbst,
+          # ob sich am Showroom etwas geändert hat. Ist Velo-TV im Admin ausgeschaltet, lehnt GitHub den Start ab – kein Fehler.
+          gh workflow run velo-tv-showroom.yml -R "$GITHUB_REPOSITORY" --ref main || echo "Velo-TV-Videos sind ausgeschaltet – nichts angestoßen"
