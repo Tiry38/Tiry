@@ -2,6 +2,9 @@
 // Pflege: Bei jeder Änderung, die Tiry merkt, oben einen Eintrag mit der nächsthöheren Nummer ergänzen (einfaches Deutsch).
 
 export const NEU: Array<{ nr: number; datum: string; texte: string[] }> = [
+  { nr: 21, datum: '02.12.2026', texte: [
+    'Papierkorb und Spam: Jede Mail hat direkt in der Zeile einen Zurückholen-Knopf (Pfeil) – ein Klick, und sie liegt wieder im Posteingang. Mit Rückgängig.',
+  ] },
   { nr: 20, datum: '02.12.2026', texte: [
     'Suche gilt im Ordner, der links ausgewählt ist (z. B. nur im Papierkorb). Im ganzen Postfach suchst du über „Alle Mails“. Der Titel zeigt, wo gesucht wird.',
     'Ordner anklicken beendet eine laufende Suche.',
