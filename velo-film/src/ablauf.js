@@ -9,6 +9,7 @@ const { auslesen } = require('./auslese');
 const { schaerfe } = require('./schaerfen');
 const { baue } = require('./drehbuch');
 const { sprich } = require('./tts');
+const { sprichGoogle } = require('./tts-google');
 const { mische } = require('./ton');
 
 function kontur(pngBuf) { // Lichtlinien-Bild (Kanten) für den Aufbau-Effekt
@@ -24,7 +25,7 @@ function kontur(pngBuf) { // Lichtlinien-Bild (Kanten) für den Aufbau-Effekt
 function srtZeit(s) { const ms = Math.round(s * 1000), h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, se = Math.floor(ms / 1000) % 60;
   return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(se).padStart(2, '0')},${String(ms % 1000).padStart(3, '0')}`; }
 
-async function erstelle({ veloId, treiber, renderer, ffmpeg, modellDir, ausgabeDir, melde = () => {}, fps = 30 }) {
+async function erstelle({ veloId, treiber, renderer, ffmpeg, modellDir, ausgabeDir, melde = () => {}, fps = 30, sprecherCfg = null }) {
   const t0 = Date.now(); const schritt = (p, txt) => melde({ p, txt });
   // 1) Auslese
   schritt(0.02, 'Lese Konfiguration bei VELO DE VILLE …');
@@ -53,7 +54,17 @@ async function erstelle({ veloId, treiber, renderer, ffmpeg, modellDir, ausgabeD
   // 3) Drehbuch + Sprecher (Zeiten richten sich nach der Sprechlänge)
   schritt(0.52, 'Schreibe Drehbuch und spreche Texte ein …');
   const { film, sprecher } = baue(konf);
-  for (let i = 0; i < sprecher.length; i++) { const s = sprecher[i]; const a = await sprich(s.text, modellDir); s.audio = a; s.dauer = a.dauer; schritt(0.52 + 0.08 * i / sprecher.length, `Sprecher: Satz ${i + 1} von ${sprecher.length}`); }
+  // Google Chirp 3 HD (natürliche Stimme), sonst komplett Offline-Stimme – nie gemischt in einem Film.
+  let quelle = 'offline'; const warnSprecher = [];
+  if (sprecherCfg && sprecherCfg.schluessel) {
+    try {
+      const gesamt = sprecher.reduce((n, s) => n + s.text.length, 0);
+      if (sprecherCfg.zaehlerDatei) { const { zaehlerLesen, GRENZE } = require('./tts-google'); if (zaehlerLesen(sprecherCfg.zaehlerDatei).zeichen + gesamt * 1.2 > GRENZE) { const e = new Error('Gratiskontingent dieses Monats fast aufgebraucht – Offline-Stimme'); e.kontingent = true; throw e; } }
+      for (let i = 0; i < sprecher.length; i++) { const s = sprecher[i]; const a = await sprichGoogle(s.text, sprecherCfg); s.audio = a; s.dauer = a.dauer; schritt(0.52 + 0.08 * i / sprecher.length, `Sprecher (Studio-Stimme): Abschnitt ${i + 1} von ${sprecher.length}`); }
+      quelle = 'google';
+    } catch (e) { warnSprecher.push('Studio-Stimme nicht verfügbar (' + e.message.slice(0, 120) + '), Offline-Stimme verwendet.'); for (const s of sprecher) delete s.audio; }
+  }
+  if (quelle === 'offline') for (let i = 0; i < sprecher.length; i++) { const s = sprecher[i]; const a = await sprich(s.text, modellDir); s.audio = a; s.dauer = a.dauer; schritt(0.52 + 0.08 * i / sprecher.length, `Sprecher: Satz ${i + 1} von ${sprecher.length}`); }
   const find = f => sprecher.find(f);
   film.zeiten = {
     intro: Math.max(8, (find(s => s.anker.typ === 'intro').dauer || 0) + 2.8),
@@ -104,7 +115,7 @@ async function erstelle({ veloId, treiber, renderer, ffmpeg, modellDir, ausgabeD
   }
   ff.stdin.end(); await fertig; await seite.schliessen();
   schritt(1, `Fertig in ${Math.round((Date.now() - t0) / 60000)} Min.`);
-  return { video: ziel, ordner: job, dauer: info.TOTAL, warn: konf.warn, preis: film.finalPrice, modell: konf.modell };
+  return { video: ziel, ordner: job, dauer: info.TOTAL, warn: [...(konf.warn || []), ...warnSprecher], preis: film.finalPrice, modell: konf.modell, sprecher: quelle };
 }
 
 module.exports = { erstelle };

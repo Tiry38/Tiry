@@ -58,13 +58,27 @@ const LEX = [
   [/\s*\(\s*/g, ', '], [/\)/g, ''], [/,\s*,/g, ','], [/\s{2,}/g, ' ']
 ];
 
+// Google Chirp 3 HD spricht englische Markennamen selbst korrekt – hier nur Kürzel, Einheiten und Zahlen aufbereiten.
+const LEX_GOOGLE = [
+  [/\((\d),(\d{2})\s*-\s*(\d),(\d{2})\s*m\)/g, 'für $1 Meter $2 bis $3 Meter $4'], [/\b(Low|High|Mid)\s*·\s*/g, '$1, Größe '],
+  [/(\d+)\s*\/\s*(\d+)\s*Lux Fernlicht/gi, '$1 Lux, Fernlicht $2 Lux'], [/\bmax\.\s*/gi, 'maximal '], [/AUTOMATiQ/g, 'Automatiq'],
+  [/Velo de Ville|VELO DE VILLE/g, 'Velo de Ville'], [/\bVELOMATE\b/g, 'Velomate'], [/\bVELOWALLET\b/g, 'Velowallet'], [/\bABUS\b/g, 'Abus'],
+  [/\bPRO\b/g, 'Pro'], [/\bPURE\b/g, 'Pure'], [/\bCLASSIC\b/g, 'Classic'], [/\bLIGHT\b/g, 'Light'], [/\bCARBON\b/g, 'Carbon'], [/\bCARGO\b/g, 'Cargo'], [/\bLOADY\b/g, 'Loady'], [/\bE-FOLDY\b/g, 'E-Foldy'],
+  [/\bMY(\d{2})\b/g, 'Modelljahr 20$1'], [/\b(\d{3})(CX|PX|SX)\b/g, '$1 $2'], [/\b(CX|PX|SX|CDX|TR|SR|NCX|NRX|MT|DSP|SDS|MIK|GPS|ABS|USB|VDV|ECO|XS|XL|XXL|S|M|L)(\d*)\b/g, (m, a, d) => a.split('').join('-') + (d ? ' ' + d : '')],
+  [/\b(AEB|SEB|KEB|CEB|LEB|TEB|FEB)\b/g, m => m.split('').join('-')],
+  [/\bDi2\b/g, 'D-i-2'], [/\bE14\b/g, 'E 14'], [/\bM99\b/g, 'M 99'], [/\bQR\b/g, 'Schnellspanner'], [/Busch\s*&\s*Müller/gi, 'Busch und Müller'], [/\bby\.Schulz\b/gi, 'by Schulz'],
+  [/(\d)\.(\d{3})\b/g, '$1$2'], [/(\d+)\s*€/g, '$1 Euro'], [/(\d+)\s*Nm\b/g, '$1 Newtonmeter'], [/(\d+)\s*Wh\b/g, '$1 Wattstunden'], [/(\d+)\s*mm\b/g, '$1 Millimeter'], [/(\d+)\s*cm\b/g, '$1 Zentimeter'],
+  [/(\d+)\s*kg\b/g, '$1 Kilogramm'], [/(\d+)\s*A\b/g, '$1 Ampere'], [/(\d+)\s*km\/h/g, '$1 Kilometer pro Stunde'], [/\b\d{2}-\d{3}\b/g, ''], [/\(?(\d+(?:,\d)?)"\)?/g, '$1 Zoll'],
+  [/\s*·\s*/g, ', '], [/\s*\(\s*/g, ', '], [/\)/g, ''], [/&/g, ' und '], [/,\s*,/g, ','], [/\s{2,}/g, ' ']
+];
+
 let eigen = [];
 function eigenesLexikon(liste) { eigen = (liste || []).map(([a, b]) => [new RegExp(a, 'g'), b]); }
 
-function sprechtext(t) {
+function sprechtext(t, modus) {
   let s = String(t || '');
   for (const [re, ers] of eigen) s = s.replace(re, ers);
-  for (const [re, ers] of LEX) s = s.replace(re, ers);
+  for (const [re, ers] of (modus === 'google' ? LEX_GOOGLE : LEX)) s = s.replace(re, ers);
   return s.replace(/\s+([,.!?])/g, '$1').trim();
 }
 

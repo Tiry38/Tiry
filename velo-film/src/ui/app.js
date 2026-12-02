@@ -30,4 +30,15 @@ $('#f').addEventListener('submit', async e => {
 $('#abspielen').addEventListener('click', () => letztes && window.velo.oeffnen(letztes.video));
 $('#zeigen').addEventListener('click', () => letztes && window.velo.zeigen(letztes.video));
 $('#ordner').addEventListener('click', async () => { await window.velo.ordnerWaehlen(); liste(); });
-liste();
+async function sprecher() {
+  const s = await window.velo.sprecher(); const st = $('#sprSt');
+  st.className = 'st' + (s.aktiv ? ' an' : '');
+  st.innerHTML = '';
+  const b = document.createElement('b'); b.textContent = s.aktiv ? 'Studio-Stimme (Google) · ' + s.stimme : 'Offline-Stimme';
+  st.append(b, document.createTextNode(s.aktiv ? ` · diesen Monat ${s.zeichen.toLocaleString('de-DE')} von ${s.grenze.toLocaleString('de-DE')} Gratis-Zeichen` : ' · für die natürliche Stimme Google-Schlüssel eintragen'));
+  const sel = $('#sprStimme'); sel.innerHTML = ''; for (const n of s.stimmen) { const o = document.createElement('option'); o.value = n; o.textContent = n; o.selected = n === s.stimme; sel.appendChild(o); }
+}
+$('#sprSave').addEventListener('click', async () => { const k = $('#sprKey').value.trim(); const r = await window.velo.sprecherSpeichern(k ? { schluessel: k, stimme: $('#sprStimme').value } : { stimme: $('#sprStimme').value });
+  if (!r.ok) { $('#sprSt').textContent = r.fehler; return; } $('#sprKey').value = ''; sprecher(); });
+$('#sprWeg').addEventListener('click', async () => { await window.velo.sprecherSpeichern({ schluessel: '' }); sprecher(); });
+liste(); sprecher();

@@ -47,6 +47,15 @@ li b{font-family:Sora;font-weight:500;font-size:18px;letter-spacing:-.01em}
 li span{font-size:12px;color:var(--ink3);letter-spacing:.12em;text-transform:uppercase}
 li button{grid-row:1/3;grid-column:2;background:none;border:1.5px solid #3A3A40;color:var(--ink);min-width:44px;min-height:44px;padding:0 14px;font-size:13px;border-radius:2px}
 li button:hover{border-color:var(--acc)}
+.spr{border-top:1px solid var(--line);padding-top:16px;margin-top:12px}
+.spr .zeile{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.spr .st{font-size:14px;color:var(--ink2);margin:8px 0 10px}
+.spr .st b{color:var(--ink);font-weight:500}
+.spr .st.an b{color:#8FE3A8}
+.spr details summary{cursor:pointer;color:var(--ink3);font-size:12px;letter-spacing:.14em;text-transform:uppercase;min-height:44px;display:flex;align-items:center}
+.spr .ein{display:grid;grid-template-columns:1fr auto;gap:10px;margin-top:6px}
+.spr input,.spr select{font-family:Outfit;font-size:15px;text-transform:none;letter-spacing:0;background:#19191C;border:1.5px solid #3A3A40;color:var(--ink);padding:10px 12px;min-height:46px;border-radius:2px}
+.spr input:focus,.spr select:focus{border-color:var(--acc);outline:0}
 .leer{color:var(--ink3);font-size:14px;padding:16px 0;border-top:1px solid var(--line)}
 @media (prefers-reduced-motion:reduce){.bahn i{transition:none}}
 </style>
@@ -73,6 +82,18 @@ li button:hover{border-color:var(--acc)}
   <aside>
     <div class="kopf"><div class="k">Erstellte Filme</div><button id="ordner" title="Speicherort ändern">Speicherort</button></div>
     <ol id="liste"></ol>
+    <div class="spr">
+      <div class="zeile"><div class="k">Sprecher</div></div>
+      <div class="st" id="sprSt">…</div>
+      <details><summary>Stimme &amp; Google-Schlüssel</summary>
+        <div class="ein">
+          <input id="sprKey" type="password" placeholder="Google-API-Schlüssel (AIza…)" aria-label="Google-API-Schlüssel" spellcheck="false">
+          <select id="sprStimme" aria-label="Stimme"></select>
+          <button class="sek" id="sprSave" type="button">Speichern</button>
+          <button class="sek" id="sprWeg" type="button" title="Schlüssel entfernen – dann nur Offline-Stimme">Entfernen</button>
+        </div>
+      </details>
+    </div>
   </aside>
 </main>
 <script src="app.js"></script>
