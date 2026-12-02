@@ -63,3 +63,9 @@ test('Motor: nur der Motor des Kunden, keine Aufzählung', { skip: !fs.existsSyn
   if (/Performance Line CX/.test(mm.motor) && mm.nm >= 100) { assert.strictEqual(mm.nmVon, 85); assert.match(t, /85 bis 120 Newtonmeter\. .*85 Newtonmeter reichen völlig aus\. 120 Newtonmeter erhöhen den Verschleiß massiv\. .*Flow App/); assert.match(film.texte.motorHead, /85–120 Nm/); }
 });
 test('Aussprache: VDV als Velo de Ville', () => { assert.strictEqual(sprechtext('Dein VDV', 'google'), 'Dein Velo de Ville'); assert.match(sprechtext('Dein VDV', 'offline'), /Welo de Will/); });
+test('Displays: jedes Bosch-Display hat ein echtes Foto', () => {
+  const { finde } = require('../src/displays');
+  for (const n of ['Bosch Intuvia 200', 'Bosch Intuvia 100', 'Bosch Purion 200', 'Zusatzoption Bosch Purion 200', 'Bosch Purion 400', 'Bosch Kiox 300', 'Bosch Kiox 400C', 'Bosch Kiox 500', 'Bosch Smartphone Grip', 'Bosch SmartphoneGrip', 'Bosch Nyon', 'Bosch LED Remote', 'Bosch Mini Remote', 'Bosch System Controller'])
+    assert.ok(finde(n), 'kein Foto für ' + n);
+  assert.strictEqual(finde('Bosch Kiox 500').id, 'kiox500'); assert.strictEqual(finde('Bosch Purion 200').id, 'purion200');
+});

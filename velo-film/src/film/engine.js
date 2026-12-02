@@ -276,12 +276,12 @@ Object.assign($('#note').style, { left: L.note.x + 'px', top: L.note.y + 'px', w
 if (V) { $('#cap .v').style.fontSize = '46px'; $('#cap .s').style.fontSize = '25px'; $('#cap .k').style.fontSize = '19px'; $('#note .v').style.fontSize = '30px'; $('#note .k').style.fontSize = '19px'; }
 
 /* ---------- Bilder ---------- */
-const imgs = []; const lines = {};
+const imgs = []; const lines = {}; let dispImg = null;
 const loadImg = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = src; });
 const grains = [];
 async function load() {
   const BD = Q.get('bilder') || 'bilder/'; for (let i = 0; i < D.bilder; i++) imgs[i] = await loadImg(`${BD}b${String(i).padStart(2, '0')}x.png`);
-  lines[0] = await loadImg(`${BD}line0.png`); lines[1] = await loadImg(`${BD}line1.png`);
+  if (D.displayFoto) dispImg = await loadImg(`${BD}${D.displayFoto}`).catch(() => null); lines[0] = await loadImg(`${BD}line0.png`); lines[1] = await loadImg(`${BD}line1.png`);
   for (let k = 0; k < 6; k++) { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); const d = x.createImageData(256, 256); const r = rng(77 + k * 991);
     for (let p = 0; p < d.data.length; p += 4) { const v = r() * 255; d.data[p] = d.data[p + 1] = d.data[p + 2] = v; d.data[p + 3] = 255; } x.putImageData(d, 0, 0); grains.push(c); }
   await document.fonts.ready;
@@ -550,7 +550,9 @@ function rr(x, y, w, h, rad) { g.beginPath(); g.moveTo(x + rad, y); g.arcTo(x + 
 function displayKarte(name, mx, my, R0, k, out) {
   const n = name.replace(/^Bosch\s+/i, ''); const fon = /smartphone|grip/i.test(n), remote = /remote|led/i.test(n) && !/kiox|nyon|purion|intuvia/i.test(n);
   const gross = /nyon/i.test(n), klein = /purion|kiox 300|intuvia/i.test(n);
-  const dw = fon ? 150 : remote ? 90 : gross ? 300 : klein ? 210 : 260, dh = fon ? 280 : remote ? 230 : gross ? 210 : klein ? 160 : 180;
+  let dw = fon ? 150 : remote ? 90 : gross ? 300 : klein ? 210 : 260, dh = fon ? 280 : remote ? 230 : gross ? 210 : klein ? 160 : 180;
+  const foto = dispImg && dispImg.naturalWidth ? dispImg : null;
+  if (foto) { const asp = foto.naturalWidth / foto.naturalHeight; dh = Math.min(200, foto.naturalHeight * 1.1); dw = dh * asp; if (dw > 300) { dw = 300; dh = dw / asp; } }
   const cw = Math.max(dw + 80, 340), ch = dh + 150; let x0 = mx + R0 * 4.2, y0 = clamp(my - ch * .45, 40, H - ch - 40);
   if (x0 + cw > W - 40) x0 = mx - R0 * 4.2 - cw;
   const a = ease(clamp(k / .45)) * out; if (a <= 0) return; const sl = (1 - a) * 24;
@@ -560,8 +562,10 @@ function displayKarte(name, mx, my, R0, k, out) {
   rr(x0, y0, cw, ch, 18); g.fillStyle = '#1A1A1D'; g.fill(); g.strokeStyle = '#2E2E33'; g.lineWidth = 1.5; g.stroke();
   g.fillStyle = '#FF6F00'; g.fillRect(x0 + 24, y0 + 22, 28, 3);
   g.font = '500 15px Outfit'; g.fillStyle = '#B4B0A8'; g.textBaseline = 'alphabetic'; g.fillText('DEIN DISPLAY', x0 + 62, y0 + 29);
-  // Gerät
+  // Gerät: echtes Bosch-Foto, sonst schematisch
   const dx = x0 + (cw - dw) / 2, dy = y0 + 52;
+  if (foto) { g.drawImage(foto, dx, dy, dw, dh); }
+  else {
   rr(dx, dy, dw, dh, fon ? 22 : 16); g.fillStyle = '#0C0C0E'; g.fill(); g.strokeStyle = '#3A3A40'; g.lineWidth = 2; g.stroke();
   if (remote) { for (let i = 0; i < 5; i++) { g.beginPath(); g.arc(dx + dw / 2, dy + 30 + i * 16, 4, 0, 7); g.fillStyle = i < 4 ? '#3FBF72' : '#2A2A2E'; g.fill(); }
     for (const [yy, s] of [[dh - 92, '+'], [dh - 48, '−']]) { rr(dx + 18, dy + yy, dw - 36, 34, 8); g.fillStyle = '#202024'; g.fill(); g.fillStyle = '#EEEBE5'; g.font = '600 22px Outfit'; g.textAlign = 'center'; g.fillText(s, dx + dw / 2, dy + yy + 25); g.textAlign = 'left'; } }
@@ -572,9 +576,10 @@ function displayKarte(name, mx, my, R0, k, out) {
     g.fillStyle = '#FF6F00'; g.font = `600 ${Math.round(sh * .085)}px Outfit`; g.fillText('TOUR', sx + sw / 2, sy + sh * .17); g.textAlign = 'left';
     const bw2 = sw * .5; rr(sx + (sw - bw2) / 2, sy + sh * .82, bw2, sh * .07, 3); g.strokeStyle = '#3FBF72'; g.lineWidth = 1.5; g.stroke(); g.fillStyle = '#3FBF72'; g.fillRect(sx + (sw - bw2) / 2 + 2, sy + sh * .82 + 2, (bw2 - 4) * .8, sh * .07 - 4);
     if (klein && /purion/i.test(n)) for (let i = 0; i < 2; i++) { rr(dx + dw - 40, dy + 22 + i * (dh / 2 - 6), 26, dh / 2 - 30, 6); g.fillStyle = '#202024'; g.fill(); } }
+  }
   // Name
   g.fillStyle = '#EEEBE5'; g.font = '600 30px Sora'; g.fillText(n.length > 20 ? n.slice(0, 20) + '…' : n, x0 + 24, y0 + ch - 50);
-  g.fillStyle = '#8F8B84'; g.font = '400 14px Outfit'; g.fillText('Bosch · Abbildung schematisch', x0 + 24, y0 + ch - 24);
+  g.fillStyle = '#8F8B84'; g.font = '400 14px Outfit'; g.fillText(foto ? 'Bosch eBike Systems' : 'Bosch · Abbildung schematisch', x0 + 24, y0 + ch - 24);
   g.restore();
 }
 

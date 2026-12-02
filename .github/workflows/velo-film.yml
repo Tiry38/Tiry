@@ -48,10 +48,24 @@ jobs:
           fi
           cp "$E"/* modelle/
           ls -la modelle
+      - name: Echte Bosch-Display-Fotos (alle Displays, kommen in den Installer – nicht ins Git)
+        run: |
+          set -euo pipefail
+          CACHE="$HOME/velo-film-modelle"; V="$CACHE/venv2"
+          [ -x "$V/bin/pip" ] || python3 -m venv "$V"
+          "$V/bin/python" -c "import PIL" 2>/dev/null || "$V/bin/pip" install --quiet pillow
+          mkdir -p modelle/displays "$CACHE/displays"
+          node src/displays.js | while read -r id url; do
+            roh="$CACHE/displays/$id.roh"
+            [ -s "$roh" ] || curl -sSfL -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" -o "$roh" "$url"
+            "$V/bin/python" -c "import sys; from PIL import Image; im=Image.open(sys.argv[1]).convert('RGBA'); a=im.getchannel('A').getextrema(); assert a[0]<10, 'kein freigestelltes Bild'; im.save(sys.argv[2])" "$roh" "modelle/displays/$id.png"
+            echo "$id ok"
+          done
+          test "$(ls modelle/displays/*.png | wc -l)" -eq "$(node src/displays.js | wc -l)"
       - uses: actions/upload-artifact@v4
         with:
           name: velo-film-modelle
-          path: velo-film/modelle/*.onnx*
+          path: velo-film/modelle/
           retention-days: 1
           compression-level: 0
 
@@ -89,7 +103,7 @@ jobs:
         run: |
           npm test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          Get-ChildItem modelle | Format-Table Name, Length
+          Get-ChildItem modelle -Recurse | Format-Table Name, Length
       - name: Versionsnummer setzen (1.0.<Lauf>)
         run: |
           npm version "1.0.${{ github.run_number }}" --no-git-tag-version --allow-same-version

@@ -7,6 +7,7 @@ const { spawn } = require('child_process');
 const { PNG } = require('pngjs');
 const { auslesen } = require('./auslese');
 const { schaerfe } = require('./schaerfen');
+const { displayFoto } = require('./displays');
 const { baue } = require('./drehbuch');
 const { sprich } = require('./tts');
 const { sprichGoogle } = require('./tts-google');
@@ -95,6 +96,10 @@ async function erstelle({ veloId, treiber, renderer, ffmpeg, modellDir, ausgabeD
     for (const c of tb.clicks) { const v = find(s => s.anker.typ === 'cap' && s.anker.q === c.q && !s.vergeben); if (v) { v.vergeben = true; c.dauer = Math.max(3.0, v.dauer + 0.7); } }
   }
   const filmDir = path.join(__dirname, 'film');
+  // Echtes Bosch-Display für die Display-Karte (Foto von bosch-ebike.com, zwischengespeichert; sonst schematisch)
+  { const dc = film.tabs.flatMap(tb => tb.clicks).find(c => c.q === 'DISPLAY' && c.cap);
+    if (dc) try { const f = await displayFoto(dc.cap, { cacheDir: path.join(ausgabeDir, '.displays'), schaerfe, modellDir });
+      if (f) { fs.writeFileSync(path.join(bd, 'display.png'), f.png); film.displayFoto = 'display.png'; } } catch (e) { warnSprecher.push('Display-Foto nicht geladen (' + String(e.message).slice(0, 80) + '), schematische Darstellung verwendet.'); } }
   fs.writeFileSync(path.join(arbeit, 'daten.js'), 'window.VDV = ' + JSON.stringify(film) + ';');
 
   // 4) Engine öffnen, echte Zeitpunkte holen

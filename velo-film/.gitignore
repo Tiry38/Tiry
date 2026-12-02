@@ -3,3 +3,4 @@ modelle/*.onnx
 modelle/*.onnx.json
 dist/
 ausgabe/
+modelle/displays/
