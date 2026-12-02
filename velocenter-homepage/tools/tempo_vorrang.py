@@ -106,7 +106,9 @@ def main():
             continue
         s = open(f, encoding='utf-8').read()
         vorher = s
-        if 'data-tempo' in s:
+        # Nur überspringen, wenn die Seiten-Regeln (Bild-Vorrang/Daten) schon drin sind. Die ausgelagerten Skripte tragen auch
+        # data-tempo – vorher blieb deshalb jede Fassung OHNE Bild-Regeln, und Wächter/Gegenprobe maßen die Regeln nie (02.12.2026).
+        if 'as="image" data-tempo' in s or '<script data-tempo>' in s:
             continue
         s = fremde_bilder_spaeter(s, view)
         if REG.get('js', True):

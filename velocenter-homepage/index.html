@@ -18,7 +18,7 @@
   --grad:linear-gradient(100deg,#E2232D 0%,#DB2777 34%,#7C3AED 68%,#2563EB 100%);
   --btn:linear-gradient(115deg,#F2333D 0%,#D0142A 30%,#8E1420 58%,#3A2B30 80%,#2A2D34 100%);
   --ice:linear-gradient(120deg,#22D3EE,#60A5FA 45%,#C084FC);
-  --display:"Outfit",ui-sans-serif,system-ui,"Segoe UI",sans-serif;
+  --display:"Outfit","Outfit Ersatz",ui-sans-serif,system-ui,"Segoe UI",sans-serif;
   --body:"Sora",ui-sans-serif,system-ui,"Segoe UI",sans-serif;
   --ease:cubic-bezier(.2,.8,.2,1); --spring:cubic-bezier(.34,1.5,.64,1); --io:cubic-bezier(.77,0,.18,1);
   --gut:max(20px,env(safe-area-inset-left,0px));
@@ -1923,6 +1923,10 @@ body.txon img[data-ik]{cursor:copy;outline:2px dashed rgba(37,99,235,.6);outline
 
 /* ===================== Neu 12.11.: Schriften lokal, A+, Winter-Countdown, Rad-Finder, Merkliste/Vergleich, Dienstrad-Rechner, Datenschutz ===================== */
 @font-face{font-family:"Outfit";font-style:normal;font-weight:300 900;font-display:swap;src:url(fonts/outfit-latin.woff2) format("woff2")}
+/* Tempo (Tiry 02.12.2026): Ersatzschrift mit Outfit-Maßen, bis Outfit geladen ist – sonst bricht die Überschrift breiter um und der Kopf springt (CLS 0,19).
+   Laufweite gemessen (Seitentext): Outfit/Arial 98,4 % (400) bzw. 98,3 % (900); Höhen = Outfit (1,00/0,26) ÷ size-adjust. Nur Outfit-Zeichen (unicode-range) → Endbild unverändert. */
+@font-face{font-family:"Outfit Ersatz";font-weight:100 550;src:local("Arial"),local("ArialMT"),local("Helvetica"),local("Liberation Sans"),local("LiberationSans"),local("Arimo");size-adjust:98.4%;ascent-override:101.6%;descent-override:26.4%;line-gap-override:0%;unicode-range:U+D,U+20-7E,U+A0-AC,U+AE-FF,U+102,U+131,U+152-153,U+2BC,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+2044,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215}
+@font-face{font-family:"Outfit Ersatz";font-weight:551 1000;src:local("Arial Bold"),local("Arial-BoldMT"),local("Helvetica Bold"),local("Helvetica-Bold"),local("Liberation Sans Bold"),local("LiberationSans-Bold"),local("Arimo Bold");size-adjust:98.3%;ascent-override:101.7%;descent-override:26.4%;line-gap-override:0%;unicode-range:U+D,U+20-7E,U+A0-AC,U+AE-FF,U+102,U+131,U+152-153,U+2BC,U+2C6,U+2DA,U+2DC,U+300-301,U+303-304,U+308,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+2044,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215}
 @font-face{font-family:"Sora";font-style:normal;font-weight:300 700;font-display:swap;src:url(fonts/sora-latin.woff2) format("woff2")}
 /* Schriftgröße A+ */
 .fzb{flex:none;display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;min-width:46px;height:42px;padding:0 10px;border-radius:9px;border:1px solid rgba(27,30,37,.16);background:#fff;color:#1B1E25;font:800 16px/1 var(--display);cursor:pointer;transition:background .25s,color .25s,border-color .25s}
@@ -4104,7 +4108,7 @@ m696 -454 c28 -13 46 -31 55 -51 22 -53 -50 -177 -173 -300 -187 -186 -647
     <p class="lead hello" style="--d:.16s">E-Dreiräder vom niederländischen Spezialrad-Hersteller Van Raam. Bei uns: der Easy Rider Compact Plus und der Easy Rider 3. Du sitzt bequem wie im Sessel und hast drei Räder unter dir.</p>
     <div class="row hello" style="--d:.24s;margin-top:32px"><a class="cta" href="#termin" data-pre="Probefahrt E-Dreirad"><svg><use href="#i-tri"/></svg>Jetzt Probe fahren</a><a class="ghost" href="https://www.vanraam.com/" target="_blank" rel="noopener">Van Raam entdecken<svg><use href="#i-arrow"/></svg></a></div>
    </div>
-   <div class="ped hello" style="--d:.2s;--a1:#22D3EE;--a2:#60A5FA;--a3:#C084FC"><img src="img/p-vanraam.webp" srcset="img/p-vanraam-600.webp 600w, img/p-vanraam-900.webp 900w, img/p-vanraam-1200.webp 1200w, img/p-vanraam.webp 1600w" sizes="(max-width: 980px) 88vw, 580px" alt="Van Raam Easy Rider E-Dreirad" width="1600" height="1193"></div>
+   <div class="ped hello" style="--d:.2s;--a1:#22D3EE;--a2:#60A5FA;--a3:#C084FC"><img src="img/p-vanraam.webp" srcset="img/p-vanraam-600.webp 600w, img/p-vanraam-900.webp 900w, img/p-vanraam-952.webp 952w, img/p-vanraam-1200.webp 1200w, img/p-vanraam.webp 1600w" sizes="(max-width: 980px) 88vw, 580px" alt="Van Raam Easy Rider E-Dreirad" width="1600" height="1193"></div>
   </div>
  </div>
  <div class="sec zone z-mint">
@@ -4211,7 +4215,7 @@ m696 -454 c28 -13 46 -31 55 -51 22 -53 -50 -177 -173 -300 -187 -186 -647
   <div class="wrap">
    <div class="drhero pre"><div><p class="eyebrow">Van Raam <b>Easy Rider 3</b></p><h2 class="big" style="margin-top:14px">Der Klassiker.<br><span class="gt">Bequem wie ein Sessel.</span></h2>
    <p class="lead" style="margin-top:18px">Du sitzt wie in einem bequemen Sessel, steigst tief ein und hast die Füße sicher vorne auf den Pedalen. Zwei Rahmengrößen, bis 140 kg belastbar, mit elektrischer Tretunterstützung.</p></div>
-   <div class="drimg"><img src="img/p-vanraam.webp" srcset="img/p-vanraam-600.webp 600w, img/p-vanraam-900.webp 900w, img/p-vanraam-1200.webp 1200w, img/p-vanraam.webp 1600w" sizes="(max-width: 980px) 94vw, 640px" alt="Van Raam Easy Rider 3" loading="lazy" width="1600" height="1193"></div></div>
+   <div class="drimg"><img src="img/p-vanraam.webp" srcset="img/p-vanraam-600.webp 600w, img/p-vanraam-900.webp 900w, img/p-vanraam-952.webp 952w, img/p-vanraam-1200.webp 1200w, img/p-vanraam.webp 1600w" sizes="(max-width: 980px) 94vw, 640px" alt="Van Raam Easy Rider 3" loading="lazy" width="1600" height="1193"></div></div>
    <ul class="drk2 pre" style="--k:4">
     <li style="--c:#22D3EE"><span class="dki"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="g gh" cx="39" cy="31" r="6.3"/><g class="g"><circle cx="10" cy="31" r="6.3"/><circle cx="34.5" cy="31" r="6.3"/><path d="M10 31 13.4 18.5 15.6 12.5h5"/><path d="M12.3 24.5 18 31H34.5"/><path class="st" d="M24.5 24h7.6l2.6-11.4"/><path d="M28 24V31"/><path d="M18 31l-2.6 3.4h-2.4"/></g><g class="g f"><circle cx="10" cy="31" r="1.3"/><circle cx="34.5" cy="31" r="1.3"/><circle cx="18" cy="31" r="1.9"/></g><path class="g" d="M2.5 39.8h43"/><path class="r" d="M18.6 31H34.4" style="stroke-width:3"/><path class="r" d="M24.5 37.8v-4.4"/><path class="r f" d="M24.5 32.4l-2.6 3.4h5.2zM24.5 39l-2.6-3.4h5.2z"/></svg></span><span class="dkt"><b>35<i>cm</i></b><small>Einstiegshöhe</small></span></li>
     <li style="--c:#A855F7"><span class="dki"><svg viewBox="0 0 48 48" aria-hidden="true"><circle class="g gh" cx="39" cy="27" r="6.3"/><g class="g"><circle cx="10" cy="27" r="6.3"/><circle cx="34.5" cy="27" r="6.3"/><path d="M10 27 13.4 14.5 15.6 8.5h5"/><path d="M12.3 20.5 18 27H34.5"/><path class="st" d="M24.5 20h7.6l2.6-11.4"/><path d="M28 20V27"/><path d="M18 27l-2.6 3.4h-2.4"/></g><g class="g f"><circle cx="10" cy="27" r="1.3"/><circle cx="34.5" cy="27" r="1.3"/><circle cx="18" cy="27" r="1.9"/></g><path class="r" d="M3.9 41.5H45.1M3.9 38.3v6.4M45.1 38.3v6.4"/><path class="r f" d="M4.5 41.5l3.6-2.2v4.4zM44.5 41.5l-3.6-2.2v4.4z"/></svg></span><span class="dkt"><b>225<i>cm</i></b><small>Länge · Compact Plus 173 cm</small></span></li>
