@@ -388,7 +388,9 @@ export class PostfachUI {
         <span class="pf-betreff">${z.stern ? '<span class="pf-stern" aria-label="Stern">★</span> ' : ''}${h(z.betreff || '(ohne Betreff)')}</span>
         <span class="pf-vorschau">${h(z.vorschau)}</span>
         ${z.kategorie ? `<span class="pf-kat">${KAT[z.kategorie]}</span>` : ''}
-      </div>${this.aktiv === 'TRASH' ? '' : `<button class="pf-weg" data-weg="${h(z.id)}" aria-label="In den Papierkorb" title="In den Papierkorb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>`}</li>` });
+      </div>${this.aktiv === 'TRASH' || this.aktiv === 'SPAM'
+                    ? `<button class="pf-weg pf-zurueck-knopf" data-zurueck="${h(z.id)}" aria-label="Zurück in den Posteingang" title="Zurück in den Posteingang"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>`
+                    : `<button class="pf-weg" data-weg="${h(z.id)}" aria-label="In den Papierkorb" title="In den Papierkorb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></button>`}</li>` });
         }
         ruhigAbgleichen(ol, teile, (li) => this.zeileBinden(li));
         $('#pf-mehr', this.wurzel).hidden = !this.weiter;
@@ -408,6 +410,8 @@ export class PostfachUI {
         }
         for (const b of li.querySelectorAll('[data-weg]'))
             b.addEventListener('click', (e) => { e.stopPropagation(); void this.wegwerfen(b.dataset.weg); });
+        for (const b of li.querySelectorAll('[data-zurueck]'))
+            b.addEventListener('click', (e) => { e.stopPropagation(); void this.zurueckInPosteingang(b.dataset.zurueck); });
     }
     async oeffnen(id) {
         // Entwurf: direkt im Schreibfenster weiterschreiben
@@ -1037,6 +1041,20 @@ export class PostfachUI {
         }
     }
     /** Papierkorb-Knopf direkt in der Liste. */
+    /** Aus Papierkorb/Spam mit einem Klick zurück in den Posteingang (mit Rückgängig). */
+    async zurueckInPosteingang(id) {
+        this.weg(id, this.ordnerKnopf('INBOX'));
+        this.melde('Zurück im Posteingang.');
+        try {
+            await this.api.rufe('pfAktion', [id], 'posteingang');
+            this.melde('Zurück im Posteingang.', this.zurueckHolen);
+            void this.ordnerLaden();
+        }
+        catch (e) {
+            this.melde(`Hat nicht geklappt: ${e.message}`);
+            void this.laden();
+        }
+    }
     async wegwerfen(id) {
         this.weg(id, 'zerfall');
         this.melde('In den Papierkorb gelegt.');

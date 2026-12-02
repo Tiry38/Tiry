@@ -1042,3 +1042,7 @@ body[data-nav='klein'] .pf[data-spalte='zu'] .pf-ordner-knopf svg { transform: s
   body.handy .handy-dock .schreiben { background: #f6c945; color: #14110d; }
   body.handy .nav li:has([data-ziel="postfach"]), body.handy .nav .nav-trenner { display: none; }
 }
+
+/* Zurückholen-Knopf in Papierkorb/Spam: immer gut sichtbar, grün beim Darüberfahren */
+.pf-weg.pf-zurueck-knopf { opacity: .85; color: var(--c-wichtig, #5fd38a); }
+.pf-weg.pf-zurueck-knopf:hover { background: var(--c-wichtig, #5fd38a); color: var(--dunkel, #07090c); }
