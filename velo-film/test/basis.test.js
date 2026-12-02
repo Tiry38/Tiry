@@ -25,7 +25,10 @@ test('Drehbuch aus Konfiguration', { skip: !fs.existsSync(fx) }, () => {
   const konf = JSON.parse(fs.readFileSync(fx, 'utf8'));
   const { film, sprecher } = baue(konf);
   assert.strictEqual(film.finalPrice, konf.kundenPreis);
-  const klicks = film.tabs.reduce((a, t) => a + t.clicks.length, 0); assert.strictEqual(klicks, konf.schritte.length);
+  const klicks = film.tabs.reduce((a, t) => a + t.clicks.length, 0); assert.ok(klicks >= konf.schritte.length);
+  // jedes verbaute Teil der Kundenkonfiguration kommt vor (außer "ohne")
+  let teile = 0; for (const g of konf.kunde.gruppen) for (const q of g.q) { const o = q.o[q.a]; if (o && !/^ohne$/i.test(o.t)) teile++; }
+  assert.strictEqual(klicks, teile, 'jedes Bauteil muss gezeigt werden');
   assert.ok(film.tabs.every(t => t.q.length > 0), 'keine leeren Reiter');
   assert.ok(sprecher.every(s => s.text && s.text.length < 400));
   for (const t of film.tabs) for (const c of t.clicks) { assert.ok(c.img >= 1 && c.img < konf.renders.length); if (c.mk) assert.ok(c.mk[0] > 0 && c.mk[0] < 1 && c.mk[1] > -0.2 && c.mk[1] < 1.1); }

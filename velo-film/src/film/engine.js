@@ -254,6 +254,8 @@ Object.assign(outEl.style, { left: OS.x + 'px', top: OS.y + 'px' });
 document.title = D.modell + ' – Velo-Film'; $('#intro .t').textContent = D.familie; $('#intro .u').innerHTML = [D.modelljahr ? 'Modelljahr ' + D.modelljahr : '', D.kat, 'Velo-ID ' + D.veloId].filter(Boolean).map(x => `<span>${x}</span>`).join(''); $('#concept').textContent = 'Deine Konfiguration · Velo-ID ' + D.veloId + ' · Bilder: VELO DE VILLE Konfigurator';
 const introEl = $('#intro'); const IS = V ? { x: 60, y: 260, fs: 250 } : SQ ? { x: 50, y: 90, fs: 170 } : { x: 80, y: 150, fs: 300 };
 Object.assign(introEl.style, { left: IS.x + 'px', top: IS.y + 'px' }); introEl.querySelector('.t').style.fontSize = IS.fs + 'px';
+function introFit() { const te = introEl.querySelector('.t'); te.style.whiteSpace = 'nowrap'; te.style.display = 'inline-block'; te.style.fontSize = IS.fs + 'px'; const maxW = W - IS.x * 2; if (te.scrollWidth > maxW) te.style.fontSize = (IS.fs * maxW / te.scrollWidth) + 'px'; }
+introFit();
 if (V) introEl.querySelector('.u').style.flexDirection = 'column';
 // Headline
 const hd = $('#hd'); Object.assign(hd.style, { left: L.hd.x + 'px', top: L.hd.y + 'px', transformOrigin: '0 0' });
@@ -535,5 +537,5 @@ function seek(t) {
     $('#Lui').style.transformOrigin = `${mx}px ${my}px`; $('#Lui').style.transform = `scale(${1 + zk})`; }
 }
 
-window.__film = { W, H, TOTAL, scenes, ev, seek, ready: load().then(() => { seek(0); return true; }) };
+window.__film = { W, H, TOTAL, scenes, ev, seek, ready: load().then(() => { introFit(); seek(0); return true; }) };
 })();

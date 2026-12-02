@@ -62,6 +62,7 @@ function baue(konf) {
   const sprecher = []; // { anker, text }
   const schrittVon = q => konf.schritte.find(s => s.q === q);
 
+  const lauf = { img: 0, preis: konf.start.preis }; // aktueller Stand beim Durchgehen der Konfiguration
   // Reiter aus der Kundenseite (Reihenfolge wie im Konfigurator)
   const tabs = kunde.gruppen.filter(g => g.q.length).map(g => {
     const kb = REITER[g.id] || { head: gross1(g.id) + '.', warum: '' };
@@ -75,20 +76,25 @@ function baue(konf) {
     const clicks = [];
     for (const q of g.q) {
       const st = konf.schritte.filter(s => s.q === q.n);
-      for (const s of st) {
-        const oi = q.pk ? 0 : q.o.findIndex(o => o.t === s.titel); if (oi < 0) continue;
-        const vor = konf.renders[s.img - 1] ? konf.renders[s.img - 1].boxen : null; const m = markerAus(konf.renders[s.img].boxen, vor, q.n);
-        const vdv = saetze(s.text, 170);
-        const cap = kurz(titelKurz(s.titel), 34);
-        clicks.push({ q: q.n, o: oi, img: s.img, price: s.preis, mk: m ? m.mk : undefined, zoom: m ? Math.max(1.35, Math.min(2.1, 0.30 / Math.max(0.05, m.gr))) : 1,
-          cap, capS: kurz(saetze(s.text, 120) || s.titel, 78), event: /SCHEINWERFER|LICHT/.test(q.n) && m ? 'beam' : undefined, pk: q.pk });
-        sprecher.push({ anker: { typ: 'cap', q: q.n }, text: `${gross1(q.name || q.n)}: ${s.titel}. ${vdv}`.trim() });
+      const gewaehlt = q.pk ? (q.o[0] && q.o[0].aktiv ? [q.o[0]] : []) : [q.o[q.a], ...(q.extra || []).map(i => q.o[i])].filter(Boolean);
+      for (const o of gewaehlt) {
+        if (/^ohne$/i.test(o.t)) continue; // nichts verbaut
+        const s = st.find(x => x.titel === o.t);
+        if (s) { lauf.img = s.img; lauf.preis = s.preis; }
+        const img = lauf.img; const oi = q.pk ? 0 : q.o.findIndex(x => x.t === o.t); if (oi < 0) continue;
+        const vor = s && konf.renders[img - 1] ? konf.renders[img - 1].boxen : null; const m = markerAus(konf.renders[img].boxen, vor, q.n);
+        const text = (s && s.text) || o.text || '';
+        const vdv = saetze(text, 260);
+        const serie = !s;
+        clicks.push({ q: q.n, o: oi, img, price: lauf.preis, mk: m ? m.mk : undefined, zoom: m ? Math.max(1.35, Math.min(2.1, 0.30 / Math.max(0.05, m.gr))) : 1,
+          cap: kurz(titelKurz(o.t), 34), capS: kurz(saetze(text, 120) || (serie ? 'Serienausstattung' : o.t), 78), event: /SCHEINWERFER|LICHT/.test(q.n) && m && s ? 'beam' : undefined, pk: q.pk, serie });
+        sprecher.push({ anker: { typ: 'cap', q: q.n }, text: `${gross1(q.name || q.n)}: ${o.t}${serie && !q.pk ? ', serienmäßig' : ''}. ${vdv}`.trim() });
       }
     }
     // Abhängige Fragen: erscheinen nach dem Klick, der sie freischaltet
     qs.forEach((qq, i) => { if (qq.appear === '?') { const vorher = g.q.slice(0, i).map(x => x.n).reverse().find(n => clicks.some(c => c.q === n)); qq.appear = vorher || null; } });
     const was = g.q.map(q => gross1(q.name || q.n)).filter((x, i, a) => a.indexOf(x) === i).slice(0, 6).join(' · ');
-    const text = clicks.length ? kb.warum : (kb.warum ? kb.warum + ' Hier bleibt es bei der Serienausstattung.' : 'Hier bleibt es bei der Serienausstattung.');
+    const text = kb.warum || '';
     sprecher.push({ anker: { typ: 'head', id: g.id }, text: `${kb.head.replace(/\.$/, '')}. ${text}` });
     return { id: g.id, short: kb.short, head: kb.head, was, warum: text, q: qs, clicks };
   });
