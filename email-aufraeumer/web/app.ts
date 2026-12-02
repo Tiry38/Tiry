@@ -76,6 +76,10 @@ let suche = '';
 let zeilen: Zeile[] = [];
 let weiter: string | undefined;
 let laedt = false;
+let ladeNr = 0;
+let geladenFuer = '';
+/** Letzter Stand je Ordner/Suche – Ordnerwechsel zeigt ihn sofort */
+const ordnerVorrat = new Map<string, { zeilen: Zeile[]; weiter?: string }>();
 let historyId = '';
 let offen: Lesen | null = null;
 
@@ -321,17 +325,32 @@ function listeZeichnen() {
 }
 
 async function laden(neu: boolean, still = false) {
-  if (laedt) return; laedt = true; if (!still) arbeitet(true);
+  // Neuer Ordner / neue Suche hat Vorrang: ein laufender Abgleich wird nicht abgewartet, sein Ergebnis verworfen
+  // (vorher wurde der Ordnerwechsel übersprungen und kurz „Alles leer“ gezeigt)
+  const schluessel = `${ordner}|${suche}`;
+  const wechsel = neu && schluessel !== geladenFuer;
+  if (laedt && !wechsel) return;
+  const nr = ++ladeNr; laedt = true; if (!still || wechsel) arbeitet(true);
   const ul0 = document.getElementById('zeilen');
-  if (ul0 && neu && !zeilen.length && !ul0.children.length) ul0.innerHTML = '<li class="leer"><b>Lade Mails …</b>Gleich da.</li>';
+  if (wechsel) {
+    // Ordner schon mal offen gehabt → sofort den letzten Stand zeigen, frische Liste kommt gleich nach
+    const v = ordnerVorrat.get(schluessel);
+    zeilen = v ? v.zeilen : []; weiter = v?.weiter;
+    if (v) listeZeichnen();
+  }
+  if (ul0 && neu && !zeilen.length) ul0.innerHTML = '<li class="leer"><b>Lade Mails …</b>Gleich da.</li>';
   try {
-    const r = await sicher(() => post.liste(ordner, suche, neu ? undefined : weiter));
+    // erste Seite klein (schnell sichtbar), beim Weiterscrollen kommen größere Stücke
+    const r = await sicher(() => post.liste(ordner, suche, neu ? undefined : weiter, neu ? 20 : 40));
+    if (nr !== ladeNr) return; // inzwischen wurde ein anderer Ordner gewählt
     if (!r) return;
+    geladenFuer = schluessel;
     zeilen = neu ? r.zeilen : [...zeilen, ...r.zeilen.filter((z) => !zeilen.some((x) => x.id === z.id))];
     weiter = r.weiter;
+    ordnerVorrat.set(schluessel, { zeilen, weiter });
     listeZeichnen();
     void post.vorladen(zeilen.slice(0, 6).map((z) => z.id)); // die obersten Mails gleich mitladen → Öffnen ohne Warten
-  } finally { laedt = false; arbeitet(false); }
+  } finally { if (nr === ladeNr) { laedt = false; arbeitet(false); } }
 }
 
 async function ordnerLaden() {

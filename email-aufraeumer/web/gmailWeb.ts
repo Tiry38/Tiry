@@ -85,7 +85,7 @@ export function erzeugeWebGmail(token: () => string | null): GmailPort {
       return { ids: (r.messages ?? []).map((m: any) => m.id), nextPageToken: r.nextPageToken };
     },
     async holeMetadaten(ids) {
-      const roh = await parallel(ids, 8, async (id) => { try { return await rufe(`/messages/${id}?format=metadata&${kopfParam}`); } catch (e: any) { if (e?.code === 404) return null; throw e; } });
+      const roh = await parallel(ids, 16, async (id) => { try { return await rufe(`/messages/${id}?format=metadata&${kopfParam}`); } catch (e: any) { if (e?.code === 404) return null; throw e; } });
       return roh.filter(Boolean).map(zuMail) as Mail[];
     },
     async history(start, pageToken) {

@@ -99,12 +99,12 @@ export class Postfach {
 
 
   /** Eine Seite eines Ordners (neueste zuerst). Metadaten werden 2 Minuten zwischengespeichert. */
-  async liste(ordnerId: string, suche = '', pageToken?: string): Promise<{ zeilen: Zeile[]; weiter?: string; gesamt?: number }> {
+  async liste(ordnerId: string, suche = '', pageToken?: string, max = 50): Promise<{ zeilen: Zeile[]; weiter?: string; gesamt?: number }> {
     // Suchen gilt für den gewählten Ordner (Tirys Wunsch). Nur in „Alle Mails“ wird das ganze Postfach durchsucht
     // (auch Spam und Papierkorb).
     const label = ordnerId === 'ALLE' ? null : ordnerId;
     const q = suche && ordnerId === 'ALLE' ? `${suche} in:anywhere` : suche;
-    const r = await this.gmail.listeOrdner(label, q, pageToken, 50);
+    const r = await this.gmail.listeOrdner(label, q, pageToken, max);
     const jetzt = Date.now();
     const fehlt = r.ids.filter((id) => { const c = this.cache.get(id); return !c || jetzt - c.zeit > 120_000; });
     if (fehlt.length) for (const m of await this.gmail.holeMetadaten(fehlt)) this.cache.set(m.id, { mail: m, zeit: jetzt });
