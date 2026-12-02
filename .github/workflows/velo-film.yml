@@ -1,6 +1,7 @@
 name: Velo-Film bauen & ausliefern
 
 # Baut den Windows-Installer für Velo-Film (Velo-ID -> Konfigurations-Film).
+# Läuft auf Tirys eigenem Windows-Runner (self-hosted, velocenter-win), Windows PowerShell 5.1.
 # Feste Download-Adresse: https://github.com/Tiry38/Tiry/releases/download/velo-film-latest/Velo-Film-Setup.exe
 on:
   push:
@@ -17,13 +18,17 @@ concurrency:
 
 jobs:
   build:
-    runs-on: windows-latest
-    timeout-minutes: 45
+    runs-on: [self-hosted, velocenter-win]
+    timeout-minutes: 60
     defaults:
       run:
         working-directory: velo-film
+        shell: powershell
     steps:
+      # Arbeitsordner bleibt auf dem Runner erhalten: checkout räumt (git clean -ffdx) alte Ausgaben weg.
       - uses: actions/checkout@v4
+        with:
+          clean: true
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -32,39 +37,72 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - run: npm ci
-      - run: npm test
-      - name: Stimme laden (Piper Thorsten, frei nutzbar)
-        shell: bash
+      - name: Alte Ausgaben löschen
         run: |
-          mkdir -p modelle
-          curl -sSfL -o modelle/de_DE-thorsten-high.onnx "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/de/de_DE/thorsten/high/de_DE-thorsten-high.onnx"
-          curl -sSfL -o modelle/de_DE-thorsten-high.onnx.json "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/de/de_DE/thorsten/high/de_DE-thorsten-high.onnx.json"
-      - name: KI-Schärfung als ONNX bauen (Real-ESRGAN)
-        shell: bash
+          $ErrorActionPreference = 'Stop'
+          foreach ($d in 'dist','ausgabe') { if (Test-Path $d) { Remove-Item -Recurse -Force $d } }
+      - name: Abhängigkeiten
         run: |
-          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
-          pip install --quiet spandrel onnx
-          python tools/esrgan-onnx.py
-          ls -la modelle
+          npm ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Tests
+        run: |
+          npm test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Modelle (Piper-Stimme + Real-ESRGAN-ONNX, im Runner-Speicher zwischengelagert)
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $ProgressPreference = 'SilentlyContinue'
+          $cache = Join-Path $env:USERPROFILE 'velo-film-modelle'
+          New-Item -ItemType Directory -Force $cache | Out-Null
+          New-Item -ItemType Directory -Force modelle | Out-Null
+          $base = 'https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/de/de_DE/thorsten/high'
+          foreach ($f in 'de_DE-thorsten-high.onnx','de_DE-thorsten-high.onnx.json') {
+            $ziel = Join-Path $cache $f
+            if (-not (Test-Path $ziel)) { Invoke-WebRequest -UseBasicParsing -Uri "$base/$f" -OutFile $ziel }
+          }
+          $hash = (Get-FileHash tools/esrgan-onnx.py -Algorithm SHA256).Hash.Substring(0,12)
+          $esr = Get-ChildItem $cache -Filter "esrgan-$hash-*" -ErrorAction SilentlyContinue
+          if (-not $esr) {
+            python -m pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            python -m pip install --quiet spandrel onnx
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            python tools/esrgan-onnx.py
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            Get-ChildItem modelle -File | Where-Object { $_.Name -like 'realesrgan*' } |
+              ForEach-Object { Copy-Item $_.FullName (Join-Path $cache ("esrgan-$hash-" + $_.Name)) }
+          } else {
+            foreach ($e in $esr) { Copy-Item $e.FullName (Join-Path 'modelle' ($e.Name -replace "^esrgan-$hash-", '')) }
+          }
+          foreach ($f in 'de_DE-thorsten-high.onnx','de_DE-thorsten-high.onnx.json') { Copy-Item (Join-Path $cache $f) modelle -Force }
+          Get-ChildItem modelle | Format-Table Name, Length
       - name: Versionsnummer setzen (1.0.<Lauf>)
-        shell: bash
-        run: npm version "1.0.${{ github.run_number }}" --no-git-tag-version --allow-same-version
-      - name: Installer bauen
-        run: npx electron-builder --win --x64 --publish never
-      - name: Release velo-film-latest aktualisieren
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          TAG="velo-film-latest"
-          test -f dist/latest.yml || { echo "dist/latest.yml fehlt"; exit 1; }
-          git tag -f "$TAG" "$GITHUB_SHA"
-          git push -f origin "refs/tags/$TAG"
-          FILES=(dist/Velo-Film-Setup.exe dist/Velo-Film-Setup.exe.blockmap dist/latest.yml)
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "${FILES[@]}" --clobber
-            gh release edit "$TAG" --title "Velo-Film 1.0.${{ github.run_number }}" --latest=false
-          else
-            gh release create "$TAG" "${FILES[@]}" --title "Velo-Film 1.0.${{ github.run_number }}" --notes "Velo-ID eingeben, Film wird automatisch erstellt." --latest=false
-          fi
+          npm version "1.0.${{ github.run_number }}" --no-git-tag-version --allow-same-version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Installer bauen
+        run: |
+          npx electron-builder --win --x64 --publish never
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($f in 'dist/Velo-Film-Setup.exe','dist/Velo-Film-Setup.exe.blockmap','dist/latest.yml') {
+            if (-not (Test-Path $f)) { Write-Error "$f fehlt"; exit 1 }
+          }
+      - name: Tag velo-film-latest verschieben
+        run: |
+          git tag -f velo-film-latest $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git push -f origin refs/tags/velo-film-latest
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Release velo-film-latest aktualisieren
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: velo-film-latest
+          name: Velo-Film 1.0.${{ github.run_number }}
+          body: Velo-ID eingeben, Film wird automatisch erstellt.
+          make_latest: false
+          overwrite_files: true
+          files: |
+            velo-film/dist/Velo-Film-Setup.exe
+            velo-film/dist/Velo-Film-Setup.exe.blockmap
+            velo-film/dist/latest.yml
