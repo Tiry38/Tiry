@@ -51,6 +51,10 @@ function ruhigAbgleichen(ul, teile, binden) {
     if (scroller && scroller.scrollTop !== oben)
         scroller.scrollTop = oben;
 }
+/** Anhänge, die direkt angezeigt werden (Rest wird gespeichert). */
+function vorschauBar(a) {
+    return /^(application\/pdf|image\/(png|jpe?g|gif|webp|bmp)|text\/plain)$/i.test(a.mime) || /\.(pdf|png|jpe?g|gif|webp|bmp|txt)$/i.test(a.name);
+}
 export class PostfachUI {
     wurzel;
     api;
@@ -484,13 +488,59 @@ export class PostfachUI {
       <iframe class="pf-inhalt" id="pf-inhalt" title="Inhalt der Mail" sandbox="allow-popups allow-popups-to-escape-sandbox" src="${m.anzeigeUrl}?bilder=${bilderAn ? 1 : 0}&sperre=${sperre ? 1 : 0}"></iframe>`;
         ziel.querySelectorAll('[data-tat]').forEach((b) => b.addEventListener('click', () => void this.tat(b.dataset.tat, m)));
         ziel.querySelectorAll('[data-anhang]').forEach((b) => b.addEventListener('click', async () => {
+            const a = anh[Number(b.dataset.anhang)];
+            if (await this.kannVorschau() && vorschauBar(a)) {
+                this.anhangZeigen(id, a);
+                return;
+            }
             try {
-                await this.api.rufe('pfAnhangSpeichern', id, anh[Number(b.dataset.anhang)]);
+                await this.api.rufe('pfAnhangSpeichern', id, a);
             }
             catch (e) {
                 this.melde(e.message);
             }
         }));
+    }
+    /** Kann das installierte Programm Anhänge anzeigen? (Ältere Programme liefern nur Bilder – dann wie bisher speichern.) */
+    vorschauOk;
+    kannVorschau() {
+        return this.vorschauOk ??= this.api.rufe('updateStand').then((s) => !!s?.vorschau).catch(() => false);
+    }
+    /** Anhang als Vorschau über der Mail – Speichern bleibt einen Klick entfernt, Esc oder × schließt. */
+    anhangZeigen(mailId, a) {
+        document.querySelector('.pf-ansicht')?.remove();
+        const url = `tmail://anhang/${encodeURIComponent(mailId)}/${encodeURIComponent(a.anhangId)}/${encodeURIComponent(a.name)}?mime=${encodeURIComponent(a.mime)}&name=${encodeURIComponent(a.name)}`;
+        const el = document.createElement('div');
+        el.className = 'pf-ansicht';
+        el.setAttribute('role', 'dialog');
+        el.setAttribute('aria-label', `Vorschau: ${a.name}`);
+        el.innerHTML = `<div class="pf-ansicht-kopf"><b title="${h(a.name)}">${h(a.name)}</b>
+        <button class="knopf klein" data-ansicht="speichern"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Speichern</button>
+        <button class="knopf klein symbol" data-ansicht="zu" title="Schließen (Esc)" aria-label="Vorschau schließen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <iframe class="pf-ansicht-blatt" title="${h(a.name)}" src="${url}"></iframe>`;
+        const zu = () => { el.remove(); document.removeEventListener('keydown', esc, true); };
+        const esc = (e) => { if (!el.isConnected) {
+            document.removeEventListener('keydown', esc, true);
+            return;
+        } if (e.key === 'Escape') {
+            e.preventDefault();
+            e.stopPropagation();
+            zu();
+        } };
+        document.addEventListener('keydown', esc, true);
+        el.querySelector('[data-ansicht="zu"]').addEventListener('click', zu);
+        el.querySelector('[data-ansicht="speichern"]').addEventListener('click', async () => {
+            try {
+                await this.api.rufe('pfAnhangSpeichern', mailId, a);
+            }
+            catch (e) {
+                this.melde(e.message);
+            }
+        });
+        const lesen = $('.pf-lesen', this.wurzel);
+        lesen.scrollTop = 0;
+        lesen.append(el);
+        el.querySelector('[data-ansicht="zu"]').focus();
     }
     async tat(t, m) {
         const ids = [m.id];
