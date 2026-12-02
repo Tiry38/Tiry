@@ -20,6 +20,19 @@ MORPH_BASIS = '955d9b7f6c01b62a'
 
 rd = lambda n: open(os.path.join(D, n), encoding='utf-8').read()
 
+# Kopfstand-Schutz (Tiry 02.12.2026: „bei Marken ist alles auf den Kopf gedreht … überall“): hg12.js lädt die Bilder mit
+# UNPACK_FLIP_Y_WEBGL – das Umdrehen übernimmt dabei der Grafiktreiber, und manche Browser/Treiber ignorieren es → ganze
+# Herbstallee steht kopf. Schutz: Bilder werden selbst in einem 2D-Canvas umgedreht und OHNE Treiber-Umdrehen hochgeladen.
+# Gleiche Pixel, gleiches Bild – nur nicht mehr vom Treiber abhängig. Steht VOR hg12.js (hg12.js selbst bleibt unverändert,
+# sonst müssten die 50 Standbilder neu gerechnet werden).
+KOPFSTAND_SCHUTZ = ("(function(){function P(C){if(!C||C.prototype.__vcFy)return;var p=C.prototype,o=p.texImage2D,s=p.pixelStorei;p.__vcFy=1;"
+    "p.pixelStorei=function(a,v){if(a===37440){this.__fy=!!v;return}return s.call(this,a,v)};"
+    "p.texImage2D=function(){var a=arguments,q=a[a.length-1];"
+    "if(this.__fy&&a.length===6&&q&&(q instanceof HTMLImageElement||q instanceof HTMLCanvasElement||(window.ImageBitmap&&q instanceof ImageBitmap))){"
+    "var w=q.naturalWidth||q.width,h=q.naturalHeight||q.height,c=document.createElement('canvas');c.width=w;c.height=h;"
+    "var x=c.getContext('2d');x.translate(0,h);x.scale(1,-1);x.drawImage(q,0,0,w,h);return o.call(this,a[0],a[1],a[2],a[3],a[4],c)}"
+    "return o.apply(this,a)}}P(window.WebGLRenderingContext);P(window.WebGL2RenderingContext)})();\n")
+
 # Standbild je Seite (Tiry 27.11.2026): erstes echtes Shader-Bild, steht schon im allerersten Paint; hg12.js übergibt deckungsgleich.
 # Formate nach Seitenverhältnis des Fensters (gleiche Grenze 0,9 wie der Shader für Handy-Ausschnitt).
 FORMATE = [('p', '(max-aspect-ratio:599/1000)'), ('t34', '(min-aspect-ratio:3/5) and (max-aspect-ratio:899/1000)'),
@@ -77,7 +90,7 @@ def main(ZIEL):
             j = s.index('</style>', s.index('<style id="plusCss">')) + len('</style>')
             s = s[:j] + '\n<style id="hgMobKopf1">' + MOB + '</style>' + s[j:]
         k = s.rindex('</html>')
-        s = (s[:k] + '<script id="vHg11Js">window.HG12_FEST=\'herbst\';\n' + JS + '</script>\n'
+        s = (s[:k] + '<script id="vHg11Js">window.HG12_FEST=\'herbst\';\n' + KOPFSTAND_SCHUTZ + JS + '</script>\n'
              + '<style id="hgMobKopf">' + MOB + '</style>\n' + s[k:])
         if mit:
             s = standbild(sp, s)
