@@ -146,11 +146,16 @@ if (-not (Test-Path (Join-Path $wd '.runner'))) {
   if ($code -ne 0) { throw 'Windows-Runner ließ sich nicht einrichten (Ausgabe oben).' }
 } else { Write-Host 'Runner-Anmeldung vorhanden.' }
 icacls $wd /grant "${user}:(OI)(CI)M" /T /Q | Out-Null
+# PowerShell-Schritte der Automatiken dürfen laufen – NUR für Prozesse dieses Runners (nicht für den ganzen PC).
+$envf = Join-Path $wd '.env'
+if (-not ((Test-Path $envf) -and (Select-String -Path $envf -Pattern '^PSExecutionPolicyPreference=' -Quiet))) { Add-Content -Path $envf -Value 'PSExecutionPolicyPreference=Bypass' -Encoding ascii }
 $wa = New-ScheduledTaskAction -Execute 'conhost.exe' -Argument "--headless `"$wd\run.cmd`"" -WorkingDirectory $wd
 $wt = New-ScheduledTaskTrigger -AtLogOn -User $user
 $ws = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable -Priority 7 -RestartCount 99 -RestartInterval (New-TimeSpan -Minutes 1)
 Register-ScheduledTask -TaskName 'Velocenter-Runner Windows' -Action $wa -Trigger $wt -Settings $ws -Principal $wer -Description 'GitHub-Runner (Windows) für Velo-Film – läuft beim Anmelden im Hintergrund.' -Force -ErrorAction Stop | Out-Null
 Stop-ScheduledTask -TaskName 'Velocenter-Runner Windows' -ErrorAction SilentlyContinue
+Get-Process -Name 'Runner.Listener', 'Runner.Worker' -ErrorAction SilentlyContinue | Stop-Process -Force   # alter Prozess kennt neue Einstellungen nicht
+Start-Sleep 2
 Start-ScheduledTask -TaskName 'Velocenter-Runner Windows' -ErrorAction Stop
 Write-Host 'Windows-Runner läuft im Hintergrund (Aufgabenplanung: „Velocenter-Runner Windows“).'
 
