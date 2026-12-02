@@ -1,1 +1,0 @@
-export{t as handyKern}from"./aufrKern-BWO66Nw5.js";
