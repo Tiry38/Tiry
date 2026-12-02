@@ -270,7 +270,7 @@ function listeGeruest() {
 function titelSetzen() {
   const o = ordnerListe.find((x) => x.id === ordner);
   const t = document.getElementById('titel'); if (!t) return;
-  t.textContent = suche ? `„${suche}“ – überall` : o?.name ?? 'Posteingang';
+  t.textContent = suche ? (ordner === 'ALLE' ? `„${suche}“ überall` : `„${suche}“ in ${o?.name ?? 'Posteingang'}`) : o?.name ?? 'Posteingang';
   const u = o?.id === 'INBOX' && o.ungelesen ? `${o.ungelesen.toLocaleString('de-DE')} ungelesen · live` : 'live mit Gmail';
   $('#unter').textContent = DEMO ? `${u} · Vorschau` : u;
   const sw = document.getElementById('spam-weg');

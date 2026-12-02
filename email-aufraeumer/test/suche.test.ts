@@ -9,9 +9,13 @@ describe('Suche', () => {
     g.hinzufuegen({ id: 'echt', threadId: 'echt', labelIds: ['DRAFT'], snippet: 'Velocenter Angebot', internalDate: 2, headers: { from: 'ich@x.de', subject: 'Angebot Velocenter' } }, false);
     g.hinzufuegen({ id: 'post', threadId: 'post', labelIds: ['TRASH'], snippet: 'Velocenter &amp; Co', internalDate: 1, headers: { from: 'a@velocenter.de', subject: 'Rechnung Velocenter' } }, false);
     const p = new Postfach(g, () => null, () => 'ich@x.de');
+    // im Papierkorb gesucht → nur Treffer aus dem Papierkorb
     const r = await p.liste('TRASH', 'velocenter');
-    expect(r.zeilen.map((z) => z.id).sort()).toEqual(['echt', 'post']); // überall gesucht, ohne Abgleich-Entwurf
-    expect(r.zeilen.find((z) => z.id === 'post')!.vorschau).toBe('Velocenter & Co');
+    expect(r.zeilen.map((z) => z.id)).toEqual(['post']);
+    expect(r.zeilen[0].vorschau).toBe('Velocenter & Co');
+    // in „Alle Mails“ gesucht → überall (auch Papierkorb), aber ohne Abgleich-Entwurf
+    const alle = await p.liste('ALLE', 'velocenter');
+    expect(alle.zeilen.map((z) => z.id).sort()).toEqual(['echt', 'post']);
   });
   it('Vorschau: HTML-Maskierung wird lesbar', () => { expect(entmaskiere('Tiry&#39;s &quot;Mails&quot; &lt;3 &#x263A;')).toBe('Tiry\'s "Mails" <3 ☺'); });
 });
