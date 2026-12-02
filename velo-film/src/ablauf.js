@@ -91,7 +91,7 @@ async function erstelle({ veloId, treiber, renderer, ffmpeg, modellDir, ausgabeD
   if (process.env.STANDBILDER) { for (const t of process.env.STANDBILDER.split(',')) fs.writeFileSync(path.join(arbeit, `stand_${t}.jpg`), await seite.bild(+t)); await seite.schliessen(); return { arbeit, info: { T: info.TOTAL, scenes: info.scenes } }; }
   // 6) Bilder rendern -> ffmpeg
   const name = `${konf.modell.replace(/[^\w-]+/g, '-')}_${konf.veloId}.mp4`; const ziel = path.join(job, name);
-  const N = Math.round(info.TOTAL * fps);
+  const N = Math.round((process.env.KURZ ? Math.min(info.TOTAL, +process.env.KURZ) : info.TOTAL) * fps);
   const ff = spawn(ffmpeg, ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-', '-i', wavPfad,
     '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-maxrate', '3200k', '-bufsize', '6400k', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-level:v', '4.1',
     '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11,alimiter=limit=0.84:level=false', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', ziel], { stdio: ['pipe', 'ignore', 'pipe'] });
