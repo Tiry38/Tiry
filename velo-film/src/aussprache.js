@@ -3,6 +3,10 @@
 // Reihenfolge zählt: längere/spezifischere Einträge zuerst. Erweiterbar über lexikon-eigen.json im Datenordner.
 
 const LEX = [
+  // Rahmen & Größen
+  [/\((\d),(\d{2})\s*-\s*(\d),(\d{2})\s*m\)/g, 'für $1 Meter $2 bis $3 Meter $4'], [/\bLow\b/g, 'Lou'], [/\bHigh\b/g, 'Hai'], [/\bMid\b/g, 'Mitt'], [/\b(Lou|Hai|Mitt)\s*·\s*/g, '$1, Größe '],
+  [/(\d+)\s*\/\s*(\d+)\s*Lux Fernlicht/gi, '$1 Lux, Fernlicht $2 Lux'], [/\bmax\.\s*/gi, 'maximal '], [/\bVDV\b/g, 'Fau De Fau'], [/\bTR\b/g, 'T R'],
+  [/\bNCX(\d*)/g, 'N C X $1'], [/\bNRX(\d*)/g, 'N R X $1'], [/\bMT(\d+)/g, 'M T $1'], [/\bDSP\b/g, 'D S P'], [/\bXL\b/g, 'X L'],
   // Marken & Systeme
   [/Velo de Ville|VELO DE VILLE/gi, 'Welo de Will'],
   [/\bVELOMATE\b/gi, 'Welomäit'], [/\bVELOWALLET\b/gi, 'Welo Wollet'], [/\bVELO ID\b/gi, 'Welo Ei Di'],
@@ -51,7 +55,7 @@ const LEX = [
   [/\((\d+(?: Komma \d+)?)"\)/g, '($1 Zoll)'], [/(\d+)"/g, '$1 Zoll'],
   [/(\d+)\s*\/\s*(\d+)/g, '$1 zu $2'],
   [/\s*·\s*/g, ', '], [/\s*–\s*/g, ', '], [/&/g, ' und '], [/\+/g, ' plus '],
-  [/[()]/g, ''], [/\s{2,}/g, ' ']
+  [/\s*\(\s*/g, ', '], [/\)/g, ''], [/,\s*,/g, ','], [/\s{2,}/g, ' ']
 ];
 
 let eigen = [];

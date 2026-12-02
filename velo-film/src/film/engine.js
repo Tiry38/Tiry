@@ -445,7 +445,7 @@ function seek(t) {
     if (S.kind === 'motor' && !mFast) { txt = D.texte.motorHead; tag = D.texte.motorTag; was = 'Motor · Drehmoment · Einsatzzweck'; warum = 'Das Drehmoment bestimmt, wie souverän du anfährst, kletterst und Gepäck ziehst.';
       tIn = lt; ex = clamp((lt - MT.rise + .5) / .5); a = 1; gi = 'Nm'; }
     else if (S.kind === 'model') { txt = D.texte.modelHead; tag = D.texte.modelTag; was = 'Modellreihe · Motorstufe'; warum = D.motors.length > 1 ? 'Ein Rahmen, mehrere Motoren: Du wählst die Kraft, die zu deinen Wegen passt.' : 'Dein Modell aus der Reihe.'; tIn = lt; ex = clamp((lt - 3.4) / .5); a = 1; gi = 'AEB'; }
-    else if (S.kind === 'tab' && hs && hs.ti >= 0) { const tb = D.tabs[hs.ti]; txt = tb.head; tag = `${String(hs.ti + 1).padStart(2, '0')} / 07 · ${tb.id}`; was = tb.was; warum = tb.warum;
+    else if (S.kind === 'tab' && hs && hs.ti >= 0) { const tb = D.tabs[hs.ti]; txt = tb.head; tag = `${String(hs.ti + 1).padStart(2, '0')} / ${String(D.tabs.length).padStart(2, '0')} · ${tb.id}`; was = tb.was; warum = tb.warum;
       tIn = t - hs.t; ex = clamp((t - hs.dock + .1) / .6); a = 1; gi = tb.short || tb.id;
       if (hs.pace !== 'full' && hs.pace !== 'mid' && hs.pace !== 'calm') { was = ''; warum = ''; } }
     if (S.kind === 'summary' || S.kind === 'outro' || S.kind === 'intro') a = 0;
@@ -498,10 +498,10 @@ function seek(t) {
       const dt = selNow[rr.id] ? t - selNow[rr.id].t : 9; const fl = dt < 1.6 && selNow[rr.id].t > 0.5 ? (.5 + .5 * Math.cos(dt * Math.PI * 2 / .53)) * clamp((1.6 - dt) / .3) : 0; opts[sel].style.background = fl > 0 ? `rgba(255,111,0,${.15 + fl * .4})` : ''; opts[sel].style.boxShadow = fl > 0 ? `inset 3px 0 0 #FF6F00` : '';
     } }
   // Reiter-Linie (Feder)
-  { const ti = track(ev.tab, t, 1.1, .7, 0); const i0 = Math.floor(clamp(ti, 0, 6)), i1 = Math.min(6, i0 + 1), k = ti - i0;
+  { const ti = track(ev.tab, t, 1.1, .7, 0); const i0 = Math.floor(clamp(ti, 0, D.tabs.length - 1)), i1 = Math.min(D.tabs.length - 1, i0 + 1), k = ti - i0;
     const r0 = tabEls[i0], r1 = tabEls[i1]; const x0 = r0.offsetLeft, x1 = r1.offsetLeft, w0 = r0.offsetWidth, w1 = r1.offsetWidth;
     const ul = $('#uline'); Object.assign(ul.style, { left: (L.tabs.x + lerp(x0, x1, k)) + 'px', top: (L.tabs.y + r0.offsetHeight + 8) + 'px', width: lerp(w0, w1, k) + 'px' });
-    const act = Math.round(clamp(ti, 0, 6)); tabEls.forEach((e, i) => e.style.color = i === act ? 'var(--acc)' : ''); }
+    const act = Math.round(clamp(ti, 0, D.tabs.length - 1)); tabEls.forEach((e, i) => e.style.color = i === act ? 'var(--acc)' : ''); }
   // Preis
   { const pv = track(ev.price, t, 1.2, 1, 4049); $('#price .p').textContent = euro(pv); $('#price .kg').textContent = D.modell; }
   // Bauteil-Text

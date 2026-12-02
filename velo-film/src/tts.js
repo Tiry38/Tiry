@@ -17,7 +17,7 @@ async function laden(modellDir) {
 }
 
 function ids(phonemString) {
-  const m = cfg.phoneme_id_map; const out = [...m['^'], ...m['_']];
+  const m = cfg.phoneme_id_map; const out = [...m['^'], ...m['_'], ...m[' '], ...m['_']];
   for (const ch of Array.from(phonemString.normalize('NFD'))) { const id = m[ch]; if (!id) continue; out.push(...id, ...m['_']); }
   out.push(...m['$']); return out;
 }

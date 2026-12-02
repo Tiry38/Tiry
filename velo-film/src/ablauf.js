@@ -39,10 +39,12 @@ async function erstelle({ veloId, treiber, renderer, ffmpeg, modellDir, ausgabeD
     const buf = Buffer.from(konf.renders[i].png.split(',')[1], 'base64'); const h = crypto.createHash('md5').update(buf).digest('hex');
     const ziel = path.join(bd, `b${String(i).padStart(2, '0')}x.png`);
     if (gesehen.has(h)) { fs.copyFileSync(gesehen.get(h), ziel); continue; }
+    const cache = path.join(bd, 'cache-' + h + '.png'); // schon geschärft (z. B. nach Abbruch)
+    if (fs.existsSync(cache)) { fs.copyFileSync(cache, ziel); gesehen.set(h, ziel); if (i === 0) fs.writeFileSync(path.join(bd, 'line0.png'), kontur(buf)); if (i === n - 1) fs.writeFileSync(path.join(bd, 'line1.png'), kontur(buf)); continue; }
     schritt(0.08 + 0.42 * i / n, `Schärfe Rad-Bild ${i + 1} von ${n} (KI) …`);
     if (process.env.SCHNELL) { fs.writeFileSync(ziel, buf); gesehen.set(h, ziel); if (i === 0) fs.writeFileSync(path.join(bd, 'line0.png'), kontur(buf)); if (i === n - 1) fs.writeFileSync(path.join(bd, 'line1.png'), kontur(buf)); continue; }
     const r = await schaerfe(buf, modellDir, p => schritt(0.08 + 0.42 * (i + p) / n, `Schärfe Rad-Bild ${i + 1} von ${n} (KI) … ${Math.round(p * 100)} %`));
-    fs.writeFileSync(ziel, r.png); gesehen.set(h, ziel);
+    fs.writeFileSync(ziel, r.png); fs.copyFileSync(ziel, cache); gesehen.set(h, ziel);
     if (i === 0) fs.writeFileSync(path.join(bd, 'line0.png'), kontur(buf));
     if (i === n - 1) fs.writeFileSync(path.join(bd, 'line1.png'), kontur(buf));
   }
