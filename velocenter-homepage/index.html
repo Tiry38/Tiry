@@ -3795,7 +3795,7 @@ m696 -454 c28 -13 46 -31 55 -51 22 -53 -50 -177 -173 -300 -187 -186 -647
     <div class="err" id="tErr" role="alert"></div>
     <div class="tsend"><button class="cta wa" type="submit" data-via="wa"><svg><use href="#i-chat"/></svg>Per WhatsApp senden</button><span class="tor" aria-hidden="true">oder</span><button class="cta" type="submit" data-via="mail"><svg><use href="#i-mail"/></svg>Per E-Mail senden</button><small class="tsh">Deine Anfrage ist schon fertig eingetragen – du musst nur noch auf Senden tippen.</small></div>
     <div class="out" id="tOut" hidden><b style="font-family:var(--display)">Danke! Falls sich nichts geöffnet hat, hier ist deine Anfrage:</b><pre id="tTxt"></pre><div class="row"><a class="cta wa" id="tWa" target="_blank" rel="noopener"><svg><use href="#i-chat"/></svg>Per WhatsApp senden</a><a class="ghost" id="tMail"><svg><use href="#i-mail"/></svg>Per E-Mail</a><button type="button" class="copy" id="tCopy">Text kopieren</button></div><p class="note">Oder ruf an: <a href="tel:+49727178033">07271 78033</a>.</p></div>
-   </form>
+   </form><span id="tfHome" hidden></span>
   </div>
  </div>
 
@@ -4303,13 +4303,8 @@ m696 -454 c28 -13 46 -31 55 -51 22 -53 -50 -177 -173 -300 -187 -186 -647
  </div>
  <div class="sec">
   <div class="wrap formwrap">
-   <div class="pre"><p class="eyebrow">Nachricht <b>schreiben</b></p><h2 class="big" style="margin-top:16px">Schreib uns <span class="gt">direkt.</span></h2><p class="lead" style="margin-top:20px">Wir antworten so schnell wie möglich, in der Regel am nächsten Öffnungstag.</p></div>
-   <form class="panel form pre" id="kf" novalidate>
-    <div class="r2"><div class="fl"><label for="kName">Name</label><input class="inp" id="kName" autocomplete="name"></div><div class="fl"><label for="kTel">Telefon oder E-Mail</label><input class="inp" id="kTel" autocomplete="email"></div></div>
-    <div class="fl"><label for="kMsg">Deine Nachricht</label><textarea class="inp" id="kMsg"></textarea></div>
-    <div class="err" id="kErr" role="alert"></div>
-    <div class="row"><button class="cta wa" type="submit" data-via="wa"><svg><use href="#i-chat"/></svg>Per WhatsApp</button><button class="ghost" type="submit" data-via="mail"><svg><use href="#i-mail"/></svg>Per E-Mail</button></div>
-   </form>
+   <div class="pre"><p class="eyebrow">Nachricht <b>schreiben</b></p><h2 class="big" style="margin-top:16px">Schreib uns <span class="gt">direkt.</span></h2><p class="lead" style="margin-top:20px">Wir antworten meistens noch am <b>selben</b> oder am nächsten Öffnungstag.</p></div>
+   <span id="kfHome" hidden></span>
   </div>
  </div>
 </section>
@@ -4767,6 +4762,8 @@ function show(v,anchor,first){
  /* Tiry 28.11.2026: beim Seitenaufruf steht alles sofort fertig da (kein Einflug, der Text war vorher kurz sichtbar, verschwand und flog neu ein); Einflug nur beim Reiterwechsel */
  if(!first){void sec.offsetWidth;sec.classList.add('enter')}
  $$('[data-r]').forEach(a=>a.classList.toggle('on',a.dataset.r===v));{const t=$('#mnt'),a=t&&t.querySelector('a.on');if(a&&t.offsetParent)t.scrollTo({left:a.offsetLeft-(t.clientWidth-a.offsetWidth)/2,behavior:'smooth'})}
+ /* Tiry 02.12.2026: Kontakt nutzt dasselbe Formular wie Service */
+ {const f=$('#tf'),h=$(v==='kontakt'?'#kfHome':'#tfHome');if(f&&h&&f.nextElementSibling!==h)h.before(f)}
  seoSet(v);
  cur=v;merkUI();
  if(anchor){const t=document.getElementById(anchor);if(t){t.scrollIntoView({behavior:'auto',block:'start'});anchFix(t)}}else window.scrollTo(0,0);
@@ -4883,7 +4880,7 @@ $('#tf').addEventListener('submit',e=>{e.preventDefault();const err=$('#tErr');e
  const o=$('#tOut');o.hidden=false;o.scrollIntoView({behavior:RM?'auto':'smooth',block:'nearest'})});
 $('#tCopy').addEventListener('click',()=>copy($('#tTxt').textContent,$('#tCopy')));
 let via='wa';$$('#kf button[type=submit]').forEach(b=>b.addEventListener('click',()=>via=b.dataset.via));
-$('#kf').addEventListener('submit',e=>{e.preventDefault();const err=$('#kErr');err.textContent='';err.style.color='';const n=$('#kName').value.trim(),c=$('#kTel').value.trim(),m=$('#kMsg').value.trim();
+$('#kf')?.addEventListener('submit',e=>{e.preventDefault();const err=$('#kErr');err.textContent='';err.style.color='';const n=$('#kName').value.trim(),c=$('#kTel').value.trim(),m=$('#kMsg').value.trim();
  if(!n||!m){err.textContent='Bitte Name und Nachricht ausfüllen.';return}
  const txt='Hallo Velocenter,\n'+m+'\n\n'+n+(c?'\n'+c:'');
  const a=document.createElement('a');a.href=via==='wa'?'https://wa.me/'+WA+'?text='+encodeURIComponent(txt):'mailto:info@velo-center.de?subject='+encodeURIComponent('Anfrage von '+n)+'&body='+mB(txt);a.dataset.noan='1';if(via==='wa'){a.target='_blank';a.rel='noopener'}document.body.append(a);a.click();a.remove();
