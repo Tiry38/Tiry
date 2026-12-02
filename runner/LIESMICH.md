@@ -17,11 +17,18 @@ die großen Automatiken.
 - Autostart: Aufgabenplanung „Velocenter-Runner“ (bei Anmeldung) hält den Linux-Unterbau wach. Niedrige Priorität (Nice 10).
 - Mehrere PCs gleichzeitig: GitHub gibt jeden Auftrag dem ersten freien Runner mit Label `velocenter`.
 
-## Noch offen (nächste Schritte)
-- Workflows schrittweise auf `runs-on: [self-hosted, velocenter]` umstellen, erst nach erfolgreichem Runner-Test.
-- PC aus → keine Fehlermeldungen: Zeitpläne der großen Automatiken vom PC aus anstoßen (verpasste Läufe werden beim
-  Einschalten nachgeholt), Kleinigkeiten (Website veröffentlichen) bleiben auf GitHub-Rechnern.
-- Danach: GitHub Pro (Tiry) → Repos privat.
+## Was auf den eigenen PCs läuft (Stand 02.12.2026)
+- Tiry: `homepage-tempo.yml`, `homepage-bilder.yml`, `velo-tv-showroom.yml` → `runs-on: [self-hosted, velocenter]` (Linux/WSL, 3 Runner).
+  Velo-Film (Windows-Setup) → Windows-Runner, Label `velocenter-win`.
+- sparradar: Abruf-, Prospekt-, Bilder-, Cashback-, Artikelstamm-, Dauerpreis-Wächter → `[self-hosted, velocenter]` (2 Runner).
+  Takt kommt weiter vom Cloudflare-Taktgeber; jede Gruppe hat `concurrency` → PC aus = höchstens ein wartender Auftrag,
+  jeder neue ersetzt den alten (abgebrochen, kein Fehler); beim Einschalten läuft der neueste.
+- Bleiben auf GitHub: Admin-Chat (`homepage-claude.yml`, schnelle Antwort), PR-Review (`claude.yml`, nie auf eigenem PC!),
+  Windows-App-Bauten, GitHub Pages.
+- Tägliche Homepage-Automatiken stößt der PC selbst an: Aufgabenplanung „Velocenter Bilder-Agent / Tempo-Wächter /
+  Showroom-Video“ → `zeitplan.ps1` (verpasst = nach dem Einschalten; schon in den letzten 12 h gelaufen = übersprungen).
+  Protokoll: `C:\Velocenter-Runner\zeitplan.log`.
+- Sicherheit: Runner an öffentlichen Repos nur mit „Freigabe für alle Außenstehenden“ (gesetzt 02.12.2026); Ziel bleibt: Repos privat.
 
 ## Entfernen
 `wsl -d Ubuntu-24.04 -u root -- bash -c 'for d in /home/runner/r-*; do (cd $d && ./svc.sh stop; ./svc.sh uninstall); done'`,

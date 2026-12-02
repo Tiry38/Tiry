@@ -12,7 +12,9 @@
 #>
 param(
   [string]$Name = $env:COMPUTERNAME,
-  [string[]]$Repos = @('Tiry', 'sparradar', 'velocenter-ki-zentrale', 'velo-center-web')
+  # Repo:Anzahl = so viele Runner laufen für dieses Repo parallel (Tiry: Tempo-Wächter, Bilder-Agent, Showroom-Video, Velo-Film)
+  [string[]]$Repos = @('Tiry:3', 'sparradar:2', 'velocenter-ki-zentrale', 'velo-center-web'),
+  [string]$Speicher = '20GB'   # Arbeitsspeicher für den Linux-Unterbau (von 32 GB)
 )
 # 'Continue': Windows PowerShell 5.1 macht sonst aus jeder Hinweis-Zeile eines Programms (gh, wsl) einen Absturz.
 # Fehler werden unten ausdrücklich über $LASTEXITCODE geprüft; Cmdlets bekommen -ErrorAction Stop.
@@ -68,10 +70,15 @@ if ($LASTEXITCODE -ne 0) { wsl.exe --terminate $D | Out-Null; Start-Sleep 3 }
 Schritt 'Wach halten + Autostart'
 $wslcfg = Join-Path $env:USERPROFILE '.wslconfig'
 $cfg = if (Test-Path $wslcfg) { Get-Content $wslcfg -Raw } else { '' }
-if ($cfg -notmatch 'vmIdleTimeout') {
-  if ($cfg -notmatch '\[wsl2\]') { $cfg = "[wsl2]`n" + $cfg }
-  $cfg = $cfg -replace '\[wsl2\]', "[wsl2]`nvmIdleTimeout=-1"
+$vorher = $cfg
+if ($cfg -notmatch '\[wsl2\]') { $cfg = "[wsl2]`n" + $cfg }
+if ($cfg -notmatch 'vmIdleTimeout') { $cfg = $cfg -replace '\[wsl2\]', "[wsl2]`nvmIdleTimeout=-1" }
+if ($cfg -notmatch '(?m)^memory=') { $cfg = $cfg -replace '\[wsl2\]', "[wsl2]`nmemory=$Speicher" }
+if ($cfg -ne $vorher) {
   Set-Content -Path $wslcfg -Value $cfg -Encoding ascii -ErrorAction Stop
+  Write-Host "Linux-Unterbau: Arbeitsspeicher $Speicher, bleibt wach – wird neu gestartet …"
+  Stop-ScheduledTask -TaskName 'Velocenter-Runner' -ErrorAction SilentlyContinue
+  wsl.exe --shutdown | Out-Null; Start-Sleep 5
 }
 $user = "$env:USERDOMAIN\$env:USERNAME"
 $aktion = New-ScheduledTaskAction -Execute 'conhost.exe' -Argument "--headless wsl.exe -d $D -u root -e sleep infinity"
@@ -84,10 +91,13 @@ Write-Host 'Autostart eingerichtet (Aufgabenplanung: „Velocenter-Runner“).'
 
 # 5. Anmeldungen bei GitHub holen (Registrierungs-Tokens, 1 Stunde gültig – werden nirgends gespeichert)
 Schritt 'Bei GitHub anmelden'
-$paare = foreach ($r in $Repos) {
+$tok = @{}
+$paare = foreach ($e in $Repos) {
+  $r = ($e -split ':')[0]
   $t = gh api -X POST "repos/$Owner/$r/actions/runners/registration-token" --jq .token 2>$null
   if ($LASTEXITCODE -ne 0 -or -not $t) { throw "Keine Anmeldung für $Owner/$r möglich." }
-  "$r=$t"
+  $tok[$r] = $t
+  "$e=$t"
 }
 
 # 6. Teil 2 im Linux-Unterbau
@@ -101,12 +111,61 @@ $ok = ($LASTEXITCODE -eq 0)
 Remove-Item Env:VC_TOKENS, Env:WSLENV -ErrorAction SilentlyContinue
 if (-not $ok) { throw 'Einrichtung im Linux-Unterbau fehlgeschlagen (Ausgabe oben). Bitte Claude Bescheid geben.' }
 
-# 7. Kontrolle bei GitHub
+# 6b. Windows-Runner für Tiry (Velo-Film baut ein Windows-Setup – das geht nur unter Windows). Label „velocenter-win“.
+Schritt 'Windows-Runner (für Velo-Film / Windows-Programme)'
+$wd = Join-Path $PSScriptRoot 'win-Tiry'
+$wsvc = Get-Service -Name "actions.runner.$Owner-Tiry.$Name-Tiry-win" -ErrorAction SilentlyContinue
+if ($wsvc -and $wsvc.Status -eq 'Running') {
+  Write-Host 'schon eingerichtet und aktiv – übersprungen'
+} else {
+  $rel = gh api repos/actions/runner/releases/latest | ConvertFrom-Json
+  $ver = $rel.tag_name.TrimStart('v')
+  $asset = $rel.assets | Where-Object { $_.name -eq "actions-runner-win-x64-$ver.zip" } | Select-Object -First 1
+  if (-not $asset) { throw 'Runner-Paket für Windows nicht gefunden.' }
+  if (Test-Path $wd) { if (Test-Path "$wd\config.cmd") { Push-Location $wd; .\config.cmd remove --token $tok['Tiry'] 2>&1 | Out-Null; Pop-Location }; Remove-Item $wd -Recurse -Force -ErrorAction SilentlyContinue }
+  New-Item -ItemType Directory -Force -Path $wd | Out-Null
+  $zip = Join-Path $env:TEMP $asset.name
+  Invoke-WebRequest -UseBasicParsing -Uri $asset.browser_download_url -OutFile $zip -ErrorAction Stop
+  if ($asset.digest) {
+    $soll = ($asset.digest -replace '^sha256:', '').ToUpper()
+    if ((Get-FileHash $zip -Algorithm SHA256).Hash -ne $soll) { throw 'Prüfsumme des Windows-Runner-Pakets stimmt nicht – abgebrochen.' }
+  }
+  Expand-Archive -Path $zip -DestinationPath $wd -Force -ErrorAction Stop
+  Remove-Item $zip -ErrorAction SilentlyContinue
+  Push-Location $wd
+  .\config.cmd --unattended --replace --url "https://github.com/$Owner/Tiry" --token $tok['Tiry'] --name "$Name-Tiry-win" --labels velocenter-win --work _work --runasservice
+  $code = $LASTEXITCODE
+  Pop-Location
+  if ($code -ne 0) { throw 'Windows-Runner ließ sich nicht einrichten (Ausgabe oben).' }
+  # niedrige Priorität für den Dienst und alles, was er startet
+  $wsvc = Get-Service -Name "actions.runner.$Owner-Tiry.$Name-Tiry-win" -ErrorAction SilentlyContinue
+  if ($wsvc) { Write-Host 'läuft ✓ (Windows-Dienst)' }
+}
+
+# 7. Zeitpläne: der PC stößt die täglichen Homepage-Automatiken selbst an (PC aus = kein Lauf, kein Fehler;
+#    verpasste Termine holt die Aufgabenplanung nach dem Einschalten nach). Mehrere PCs: zeitplan.ps1 prüft, ob schon gelaufen.
+Schritt 'Zeitpläne (Aufgabenplanung)'
+$zp = Join-Path $PSScriptRoot 'zeitplan.ps1'
+$plaene = @(
+  @{ N = 'Velocenter Bilder-Agent';   R = 'Tiry'; W = 'homepage-bilder.yml';   Z = '02:23'; S = 12 },
+  @{ N = 'Velocenter Tempo-Wächter';  R = 'Tiry'; W = 'homepage-tempo.yml';    Z = '03:41'; S = 12 },
+  @{ N = 'Velocenter Showroom-Video'; R = 'Tiry'; W = 'velo-tv-showroom.yml'; Z = '05:41'; S = 12 }
+)
+foreach ($p in $plaene) {
+  $a = New-ScheduledTaskAction -Execute 'conhost.exe' -Argument ("--headless powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$zp`" -Repo {0} -Workflow {1} -MinStunden {2}" -f $p.R, $p.W, $p.S)
+  $t = New-ScheduledTaskTrigger -Daily -At $p.Z
+  $st = New-ScheduledTaskSettingsSet -StartWhenAvailable -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -ExecutionTimeLimit (New-TimeSpan -Minutes 10)
+  Register-ScheduledTask -TaskName $p.N -Action $a -Trigger $t -Settings $st -Principal $wer -Description "Stößt $($p.W) in $Owner/$($p.R) an (Velocenter-Runner)." -Force -ErrorAction Stop | Out-Null
+  Write-Host ("{0,-28} täglich {1} (verpasst = nach dem Einschalten)" -f $p.N, $p.Z)
+}
+
+# 8. Kontrolle bei GitHub
 Schritt 'Kontrolle bei GitHub'
 Start-Sleep 5
-foreach ($r in $Repos) {
-  $alle = (gh api "repos/$Owner/$r/actions/runners" | ConvertFrom-Json).runners
-  $s = ($alle | Where-Object { $_.name -eq "$Name-$r" } | Select-Object -First 1).status
-  Write-Host ("{0,-24} {1}" -f $r, $(if ($s -eq 'online') { 'online ✓' } elseif ($s) { $s } else { 'nicht gefunden' }))
+foreach ($e in $Repos) {
+  $r = ($e -split ':')[0]
+  $alle = (gh api "repos/$Owner/$r/actions/runners" | ConvertFrom-Json).runners | Where-Object { $_.name -like "$Name-$r*" }
+  foreach ($x in $alle) { Write-Host ("{0,-28} {1}" -f $x.name, $(if ($x.status -eq 'online') { 'online ✓' } else { $x.status })) }
+  if (-not $alle) { Write-Host ("{0,-28} nicht gefunden" -f $r) }
 }
 Write-Host "`nFertig. Dieser PC übernimmt jetzt Automatiken, sobald er an ist." -ForegroundColor Green

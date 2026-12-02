@@ -31,7 +31,7 @@ env:
 
 jobs:
   pruefen:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, velocenter]   # eigener PC (Velocenter-Runner, 02.12.2026)
     timeout-minutes: 10
     defaults: { run: { working-directory: velo-tv } }
     outputs:
@@ -59,7 +59,7 @@ jobs:
   hintergrund:
     needs: pruefen
     if: needs.pruefen.outputs.changed == 'true'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, velocenter]   # eigener PC (Velocenter-Runner, 02.12.2026)
     timeout-minutes: 60
     defaults: { run: { working-directory: velo-tv } }
     steps:
@@ -88,7 +88,7 @@ jobs:
   rendern:
     needs: [pruefen, hintergrund]
     if: needs.pruefen.outputs.changed == 'true'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, velocenter]   # eigener PC (Velocenter-Runner, 02.12.2026)
     timeout-minutes: 60
     strategy:
       fail-fast: true
@@ -120,7 +120,7 @@ jobs:
   zusammen:
     needs: [pruefen, rendern]
     if: needs.pruefen.outputs.changed == 'true'
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, velocenter]   # eigener PC (Velocenter-Runner, 02.12.2026)
     timeout-minutes: 20
     defaults: { run: { working-directory: velo-tv } }
     steps:

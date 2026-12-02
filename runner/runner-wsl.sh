@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Velocenter-Runner – Teil 2 (läuft als root im Linux-Unterbau WSL, gestartet von runner-einrichten.ps1).
 # Richtet je Repo einen GitHub-Actions-Runner als Hintergrund-Dienst ein (Label „velocenter“, niedrige Priorität).
-# Erwartet: VC_NAME (Rechnername) und VC_TOKENS („repo=token repo=token …“, Registrierungs-Tokens, 1 h gültig).
+# Erwartet: VC_NAME (Rechnername) und VC_TOKENS („repo:anzahl=token …“, Registrierungs-Tokens, 1 h gültig).
 # Mehrfach ausführbar: schon eingerichtete Repos werden übersprungen, Werkzeuge nur nachinstalliert, wenn sie fehlen.
 set -euo pipefail
 U=runner
@@ -52,9 +52,13 @@ if [ ! -f "$TGZ" ]; then
 fi
 echo "Runner $VER"
 
+# Einträge „repo:anzahl=token“ (anzahl = wie viele Runner parallel für dieses Repo, Standard 1).
 for paar in $VC_TOKENS; do
-  repo=${paar%%=*}; tok=${paar#*=}; d="/home/$U/r-$repo"
-  schritt "Repo $OWNER/$repo"
+  kopf=${paar%%=*}; tok=${paar#*=}; repo=${kopf%%:*}; n=1; [ "$kopf" != "$repo" ] && n=${kopf#*:}
+  for i in $(seq 1 "$n"); do
+  sfx=""; [ "$i" -gt 1 ] && sfx="-$i"
+  d="/home/$U/r-$repo$sfx"
+  schritt "Repo $OWNER/$repo – Runner $i von $n"
   if [ -f "$d/.runner" ] && [ -f "$d/.service" ] && systemctl is-active --quiet "$(cat "$d/.service")"; then
     echo "schon eingerichtet und aktiv – übersprungen"; continue
   fi
@@ -62,15 +66,20 @@ for paar in $VC_TOKENS; do
   rm -rf "$d"; install -d -o "$U" -g "$U" "$d"
   tar -xzf "$TGZ" -C "$d"; chown -R "$U:$U" "$d"
   "$d/bin/installdependencies.sh" >/dev/null 2>&1 || true
-  sudo -u "$U" -H bash -c "cd '$d' && ./config.sh --unattended --replace --url 'https://github.com/$OWNER/$repo' --token '$tok' --name '$VC_NAME-$repo' --labels velocenter --work _work" >/dev/null
+  sudo -u "$U" -H bash -c "cd '$d' && ./config.sh --unattended --replace --url 'https://github.com/$OWNER/$repo' --token '$tok' --name '$VC_NAME-$repo$sfx' --labels velocenter --work _work" >/dev/null
   (cd "$d" && ./svc.sh install "$U" >/dev/null)
   svc=$(cat "$d/.service")
   # Niedrige Priorität: am PC weiterarbeiten, während im Hintergrund z. B. ein Video gebaut wird
   install -d "/etc/systemd/system/$svc.d"
-  printf '[Service]\nNice=10\nCPUWeight=20\nIOSchedulingClass=idle\n' > "/etc/systemd/system/$svc.d/prioritaet.conf"
+  printf '[Service]
+Nice=10
+CPUWeight=20
+IOSchedulingClass=idle
+' > "/etc/systemd/system/$svc.d/prioritaet.conf"
   systemctl daemon-reload
   (cd "$d" && ./svc.sh start >/dev/null)
   systemctl is-active --quiet "$svc" && echo "läuft ✓ ($svc)"
+  done
 done
 
 schritt "Fertig"
