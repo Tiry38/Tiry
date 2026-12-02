@@ -8,8 +8,7 @@ name: Homepage – Bilder-Agent (Auf Lager)
 # Ergebnis: Fotos in velocenter-homepage/img/bestand, Zuordnung + Bericht in index.html, danach live nach velo-center-web.
 # Secrets wie beim Admin-Chat: CLAUDE_CODE_OAUTH_TOKEN, WEB_TOKEN.
 on:
-  schedule:
-    - cron: '23 1 * * *'
+  # Zeitplan kommt vom eigenen PC (Aufgabenplanung → runner/zeitplan.ps1, 02.12.2026) – PC aus = kein Lauf, kein Fehler
   workflow_dispatch:
     inputs:
       aktion:

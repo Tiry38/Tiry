@@ -7,8 +7,7 @@ name: Velo-TV Showroom-Video
 # „velo-tv-showroom“ gelegt. Die Velo-TV-Zentrale holt es sich alle 15 Minuten von dort.
 # Verteilt (Tiry 25.11.2026): bis zu 20 Rechner rendern gleichzeitig je 2–3 Räder → fertig in ca. 20 Minuten.
 on:
-  schedule:
-    - cron: '41 4 * * *'
+  # Zeitplan kommt vom eigenen PC (Aufgabenplanung → runner/zeitplan.ps1, 02.12.2026) – PC aus = kein Lauf, kein Fehler
   workflow_dispatch:
     inputs:
       force:

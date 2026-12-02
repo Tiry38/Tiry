@@ -11,8 +11,7 @@ name: Homepage – Tempo-Wächter
 # gemessene Gewinner übernommen. Live geht es mit dem Wächter vorher/nachher (automatischer Rückfall).
 # Bericht: tempo.json im Web-Repo → Admin → Analyse → „Ladezeit & Stabilität“.
 on:
-  schedule:
-    - cron: '41 2 * * *'
+  # Zeitplan kommt vom eigenen PC (Aufgabenplanung → runner/zeitplan.ps1, 02.12.2026) – PC aus = kein Lauf, kein Fehler
   workflow_dispatch:
   # Kein „push“-Auslöser mehr (02.12.2026): bei push startet der Claude-Notdienst nicht („Unsupported event type: push“) –
   # der Lauf wurde rot, ohne dass jemand die Ursache behoben hat. Nach Änderungen am Wächter: Actions → „Run workflow“.

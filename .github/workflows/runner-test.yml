@@ -27,3 +27,17 @@ jobs:
           npm i -q --no-save --prefix "$RUNNER_TEMP/pw" playwright@1.63.0
           "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium >/dev/null
           NODE_PATH="$RUNNER_TEMP/pw/node_modules" node -e "require('playwright').chromium.launch().then(async b=>{const p=await b.newPage();await p.goto('https://www.velo-center.de/');console.log('Browser ok:',await p.title());await b.close()})"
+
+  windows:
+    runs-on: [self-hosted, velocenter-win]
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Rechner und Werkzeuge (Windows)
+        shell: powershell
+        run: |
+          "Rechner: $env:RUNNER_NAME · Benutzer: $env:USERNAME · $([Environment]::ProcessorCount) Threads"
+          node -v; npm -v; git --version
+          "Freier Platz: {0:N0} GB" -f ((Get-PSDrive C).Free/1GB)
