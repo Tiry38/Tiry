@@ -2,6 +2,9 @@
 // Pflege: Bei jeder Änderung, die Tiry merkt, oben einen Eintrag mit der nächsthöheren Nummer ergänzen (einfaches Deutsch).
 
 export const NEU: Array<{ nr: number; datum: string; texte: string[] }> = [
+  { nr: 22, datum: '02.12.2026', texte: [
+    'Anhänge: Ein Klick auf ein PDF oder Bild zeigt es direkt als Vorschau über der Mail. Speichern geht oben mit einem Klick, Esc oder × schließt. (Braucht das neue Programm-Update – vorher wird wie bisher gespeichert.)',
+  ] },
   { nr: 21, datum: '02.12.2026', texte: [
     'Papierkorb und Spam: Jede Mail hat direkt in der Zeile einen Zurückholen-Knopf (Pfeil) – ein Klick, und sie liegt wieder im Posteingang. Mit Rückgängig.',
     'Handy: In einer geöffneten Mail aus Papierkorb oder Spam holt der grüne Pfeil oben sie mit einem Tipp zurück in den Posteingang.',

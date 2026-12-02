@@ -27,7 +27,7 @@ const erlaubtePfade = new Set<string>();
 
 const NAME = "Tiry's Mails";
 // Eigenes Protokoll für die abgeschottete Anzeige von Mail-Inhalten (eigene CSP je Antwort)
-protocol.registerSchemesAsPrivileged([{ scheme: 'tmail', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
+protocol.registerSchemesAsPrivileged([{ scheme: 'tmail', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true /* PDF-Vorschau */ } }]);
 
 const DEMO = process.argv.includes('--demo');
 // Nach einem stillen Update (PC war unbenutzt) wieder unsichtbar im Tray starten
@@ -145,7 +145,7 @@ function erzeugeFenster() {
   fenster = new BrowserWindow({
     width: 1440, height: 920, minWidth: 380, minHeight: 600, show: false, backgroundColor: '#14161a',
     title: NAME, icon: icon('icon.png'), autoHideMenuBar: true,
-    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: true },
+    webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, backgroundThrottling: true, plugins: true /* PDF-Vorschau für Anhänge */ },
   });
   fenster.setMenu(null);
   fenster.loadFile(oberflaecheDatei());
@@ -161,6 +161,8 @@ function erzeugeFenster() {
   fenster.webContents.on('will-frame-navigate', (e: any) => {
     if (e.isMainFrame) return;
     if (String(e.url).startsWith('tmail:')) return;
+    // eingebauter PDF-Betrachter von Chromium (Anhang-Vorschau) – nur genau diese Erweiterung
+    if (String(e.url).startsWith('chrome-extension://mhjfbmdgcfjbbpaeojofohoefgiehjai/')) return;
     e.preventDefault(); linkOeffnen(e.url);
   });
 }
@@ -199,7 +201,8 @@ function mailDokument(id: string, bilder: boolean, sperre: boolean): string {
 }
 
 const API: Record<string, Fn> = {
-  updateStand: () => updater?.stand() ?? { stand: 'aus', version: app.getVersion() },
+  // vorschau: dieses Programm kann Anhänge (PDF, Bilder, Text) direkt anzeigen – ältere nicht
+  updateStand: () => ({ ...(updater?.stand() ?? { stand: 'aus', version: app.getVersion() }), vorschau: true }),
   oberflaecheStand: () => obStand,
   googleBremse: () => dienst?.googleBremse() ?? 0,
   updateJetzt: () => updater?.jetzt(),
@@ -514,9 +517,21 @@ function demoInhalte(g: any) {
     if (/Bestellung|Paket|Rechnung|Black Week|Sonntag/i.test(betreff)) {
       g.inhalte.set(id, { html: `<table width="100%" cellpadding="0" cellspacing="0"><tr><td style="background:#f3efe6;padding:24px"><h1 style="font:700 24px system-ui;margin:0 0 8px">${betreff}</h1>
         <p>Hallo Tiry,</p><p>${m.snippet || 'hier ist deine Nachricht.'}</p><p><a href="https://example.com">Mehr erfahren</a></p>
-        <img src="https://example.com/tracker.png" width="1" height="1"></td></tr></table>` });
+        <img src="https://example.com/tracker.png" width="1" height="1"></td></tr></table>`,
+        // Demo-Anhang zum Ausprobieren der Vorschau
+        dateien: /Rechnung/i.test(betreff) ? [{ name: 'Rechnung.pdf', mime: 'application/octet-stream', daten: demoPdf(betreff) }] : undefined });
     }
   }
+}
+
+/** Welche Anhänge direkt angezeigt werden dürfen (sonst nur speichern). Gmail liefert Scans oft als „octet-stream“ – dann zählt die Endung. */
+function anhangArt(mime: string, name: string): string | null {
+  const m = mime.toLowerCase(), n = name.toLowerCase();
+  if (m === 'application/pdf' || n.endsWith('.pdf')) return 'application/pdf';
+  if (/^image\/(png|jpe?g|gif|webp|bmp)$/.test(m)) return m;
+  if (/\.(png|jpe?g|gif|webp|bmp)$/.test(n)) return `image/${n.split('.').pop()!.replace('jpg', 'jpeg')}`;
+  if (m === 'text/plain' || n.endsWith('.txt')) return 'text/plain; charset=utf-8';
+  return null;
 }
 
 app.whenReady().then(() => {
@@ -532,10 +547,28 @@ app.whenReady().then(() => {
     }
     if (u.host === 'anhang' && postfach) {
       const [, mailId, anhangId] = u.pathname.split('/').map(decodeURIComponent);
-      const mime = u.searchParams.get('mime') ?? 'application/octet-stream';
-      if (!/^image\//.test(mime)) return new Response('', { status: 403 });
-      return new Response(Buffer.from(await postfach.anhang(mailId, { anhangId })), { headers: { 'Content-Type': mime, ...sicher } });
+      const art = anhangArt(u.searchParams.get('mime') ?? '', u.searchParams.get('name') ?? '');
+      if (!art) return new Response('', { status: 403 });
+      const daten = Buffer.from(await postfach.anhang(mailId, { anhangId }));
+      // PDF: eingebaute Chrome-Anzeige (ohne CSP, sonst bleibt sie leer); Bilder/Text: streng abgeschottet
+      if (art === 'application/pdf') return new Response(daten, { headers: { 'Content-Type': art, 'X-Content-Type-Options': 'nosniff' } });
+      return new Response(daten, { headers: { 'Content-Type': art, ...sicher } });
     }
     return new Response('', { status: 404 });
   });
 });
+
+/** Kleines echtes PDF für die Demo (eine Seite mit Text). */
+function demoPdf(titel: string): Uint8Array {
+  const text = titel.replace(/[()\\]/g, '').replace(/[^\x20-\x7e]/g, '?').slice(0, 60);
+  const objekte = ['<< /Type /Catalog /Pages 2 0 R >>', '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+    '', '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'];
+  const strom = `BT /F1 28 Tf 60 760 Td (Demo-Rechnung) Tj /F1 14 Tf 0 -40 Td (${text}) Tj ET`;
+  objekte[3] = `<< /Length ${strom.length} >>\nstream\n${strom}\nendstream`;
+  let pdf = '%PDF-1.4\n'; const pos: number[] = [];
+  objekte.forEach((o, i) => { pos.push(pdf.length); pdf += `${i + 1} 0 obj\n${o}\nendobj\n`; });
+  const xref = pdf.length;
+  pdf += `xref\n0 ${objekte.length + 1}\n0000000000 65535 f \n${pos.map((p) => `${String(p).padStart(10, '0')} 00000 n \n`).join('')}trailer\n<< /Size ${objekte.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+  return new TextEncoder().encode(pdf);
+}

@@ -1046,3 +1046,11 @@ body[data-nav='klein'] .pf[data-spalte='zu'] .pf-ordner-knopf svg { transform: s
 /* Zurückholen-Knopf in Papierkorb/Spam: immer gut sichtbar, grün beim Darüberfahren */
 .pf-weg.pf-zurueck-knopf { opacity: .85; color: var(--c-wichtig, #5fd38a); }
 .pf-weg.pf-zurueck-knopf:hover { background: var(--c-wichtig, #5fd38a); color: var(--dunkel, #07090c); }
+
+/* Anhang-Vorschau: legt sich über die gelesene Mail, Blatt füllt die Fläche */
+.pf-lesen { position: relative; }
+.pf-ansicht { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; background: var(--grund, #07090c); }
+.pf-ansicht-kopf { display: flex; align-items: center; gap: 10px; padding: 10px 14px 10px 26px; border-bottom: 1px solid var(--linie, #1d2229); }
+.pf-ansicht-kopf b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; }
+.pf-ansicht-kopf svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pf-ansicht-blatt { flex: 1; width: 100%; border: 0; background: #2b2f36; }

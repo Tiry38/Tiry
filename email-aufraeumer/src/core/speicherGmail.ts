@@ -70,7 +70,7 @@ export class SpeicherGmail implements GmailPort {
     this.hinzufuegen({ id, threadId: threadId ?? id, labelIds: ['SENT'], snippet: '', internalDate: Date.now(), headers: { from: h('From'), to: h('To'), subject: h('Subject') } }, false);
   }
   /** Volltexte für Demo/Tests: id → { html, text } */
-  inhalte = new Map<string, { html?: string; text?: string }>();
+  inhalte = new Map<string, { html?: string; text?: string; dateien?: Array<{ name: string; mime: string; daten: Uint8Array }> }>();
   async listeOrdner(labelId: string | null, q: string, pageToken?: string, max = 50) {
     // wie Gmail: ohne Ordner nicht in Papierkorb/Spam – außer mit „in:anywhere“ (Suche überall)
     let alle = [...this.mails.values()].filter((m) => (labelId ? m.labelIds.includes(labelId) : /(^|\s)in:anywhere/.test(q) || (!m.labelIds.includes('TRASH') && !m.labelIds.includes('SPAM'))));
@@ -92,10 +92,20 @@ export class SpeicherGmail implements GmailPort {
     const parts: any[] = [];
     if (inh.text) parts.push({ mimeType: 'text/plain', headers: [{ name: 'Content-Type', value: 'text/plain; charset=UTF-8' }], body: { data: b(inh.text) } });
     if (inh.html) parts.push({ mimeType: 'text/html', headers: [{ name: 'Content-Type', value: 'text/html; charset=UTF-8' }], body: { data: b(inh.html) } });
+    const kopf = Object.entries(m.headers).map(([name, value]) => ({ name, value }));
+    if (inh.dateien?.length) {
+      // Mail mit Anhängen: multipart/mixed wie bei Gmail (Inhalt + Dateien mit attachmentId)
+      const dateien = inh.dateien.map((d, i) => ({ mimeType: d.mime, filename: d.name, headers: [{ name: 'Content-Type', value: d.mime }, { name: 'Content-Disposition', value: `attachment; filename="${d.name}"` }], body: { attachmentId: `a${i}`, size: d.daten.length } }));
+      return { id: m.id, threadId: m.threadId, labelIds: [...m.labelIds], internalDate: String(m.internalDate),
+        payload: { mimeType: 'multipart/mixed', headers: [...kopf.filter((k) => k.name.toLowerCase() !== 'content-type'), { name: 'Content-Type', value: 'multipart/mixed' }], parts: [{ mimeType: 'multipart/alternative', headers: [], parts }, ...dateien] } };
+    }
     return { id: m.id, threadId: m.threadId, labelIds: [...m.labelIds], internalDate: String(m.internalDate),
-      payload: { mimeType: 'multipart/alternative', headers: Object.entries(m.headers).map(([name, value]) => ({ name, value })), parts } };
+      payload: { mimeType: 'multipart/alternative', headers: kopf, parts } };
   }
-  async anhang() { return new Uint8Array(); }
+  async anhang(mailId: string, anhangId: string) {
+    const d = this.inhalte.get(mailId)?.dateien?.[Number(anhangId.slice(1))];
+    return d ? d.daten : new Uint8Array();
+  }
   /** Mail-Entwürfe: Entwurfs-ID → Nachrichten-ID (die Nachricht liegt mit Label DRAFT in mails) */
   mailEntwuerfe = new Map<string, string>();
   async entwurfSchreiben(raw: string, draftId: string | null, threadId?: string) {
