@@ -308,6 +308,18 @@ def main():
     # Tempo-Vorrang (Tiry 30.11.2026): Hauptbild je Seite + Daten zuerst laden – nur Reihenfolge, gleiche Qualität
     subprocess.run([sys.executable, os.path.join(QUELLE, 'tools', 'tempo_vorrang.py'), ZIEL], check=True)
     print('Reichweite: llms.txt, Schema, IndexNow, Lager-Produkte:', seo_plus.dateien(ZIEL, s), 'Modelle')
+    # CSS-Wache (Tiry 02.12.2026): offene Klammer = zerschossene PC-Ansicht → Bau bricht ab
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from live_wache import css_fehler
+    kaputt = []
+    for dp, _, fs in os.walk(ZIEL):
+        for f in fs:
+            if f.endswith('.html'):
+                pf = os.path.join(dp, f)
+                kaputt += [os.path.relpath(pf, ZIEL) + ': ' + x for x in css_fehler(open(pf, encoding='utf-8', errors='replace').read())]
+    if kaputt:
+        sys.exit('BAU GESTOPPT – CSS kaputt:\n  ' + '\n  '.join(kaputt[:20]))
+    print('CSS-Klammern aller Seiten geprüft: ok')
     groesse = sum(os.path.getsize(os.path.join(dp, f)) for dp, _, fs in os.walk(ZIEL) for f in fs)
     print(f'Live-Fassung: {ZIEL}  ·  {len(dateien)} Bilder/Schriften  ·  {groesse / 1e6:.1f} MB')
 
