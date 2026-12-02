@@ -232,11 +232,11 @@ export class PostfachUI {
                     if (feld)
                         feld.value = this.suche;
                 }
-                else if (this.suche.startsWith('is:unread')) {
+                else if (this.suche) {
                     this.suche = '';
                     if (feld)
                         feld.value = '';
-                }
+                } // Ordner gewählt → Suche beenden, nur diesen Ordner zeigen
                 this.ordnerWaehlen(b.dataset.ordner);
             });
         }
@@ -298,7 +298,9 @@ export class PostfachUI {
         this.laedt = true;
         const ol = $('#pf-zeilen', this.wurzel);
         const name = this.ordner.find((o) => o.id === this.aktiv)?.name ?? 'Posteingang';
-        $('#pf-titel', this.wurzel).textContent = this.suche ? `Suche: „${this.suche}“` : name;
+        $('#pf-titel', this.wurzel).textContent = this.suche ? `„${this.suche}“ – im ganzen Postfach` : name;
+        for (const b of this.wurzel.querySelectorAll('button[data-ordner]'))
+            b.toggleAttribute('aria-current', !this.suche && b.dataset.ordner === this.aktiv);
         $('#pf-alles', this.wurzel).hidden = this.aktiv !== 'INBOX' || !!this.suche;
         $('#pf-gelesen', this.wurzel).hidden = ['SENT', 'TRASH', 'DRAFT', 'SPAM'].includes(this.aktiv) || !!this.suche;
         $('#pf-spamweg', this.wurzel).hidden = this.aktiv !== 'SPAM' || !!this.suche;
