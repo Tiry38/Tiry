@@ -1,5 +1,8 @@
 # Tiry – Projektleitfaden für Claude
 
+**SPRACHE: IMMER DEUTSCH (Tiry 02.12.2026, mehrfach wütend).** Jede Antwort, Statusmeldung, Bildunterschrift und Zusammenfassung an Tiry auf Deutsch – auch nach /compact, Fortsetzung und in langen Sitzungen. Englisch nur in Code.
+
+
 Repo von Tiry mit mehreren Projekten (siehe unten). UI-Sprache und Doku: **Deutsch**.
 
 ## Design-Regeln (Pflicht – für ALLES Visuelle in diesem Repo: Programme, Velo-TV, Webseiten)
