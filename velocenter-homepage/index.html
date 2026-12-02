@@ -2910,6 +2910,67 @@ footer .soc a{display:grid!important;place-items:center}
 .mbar a.mw{background:linear-gradient(120deg,#15803D,#11703A 55%,#0E5F33)!important}
 /* Schnellzugriff-Fotos erst laden, wenn die Kachel in die Nähe kommt */
 .qa:not(.ld) .bg{background-image:none!important}
+
+/* Aktionen & Saison (Tiry 02.12.2026): eigene Aktionen als Leisten, Admin mit Plan, Bildern, Zahlen */
+.akx{padding:6px 0 34px}.akx .wrap{display:flex;flex-wrap:wrap;gap:14px 18px}.akx .wstrip{margin-top:0;flex:1 1 420px}
+.akt2:empty{display:none}.akt2 .wstrip{margin-top:14px}
+.wstrip.akw{background:linear-gradient(120deg,rgba(255,255,255,.97),rgba(250,247,244,.96)) padding-box,linear-gradient(110deg,var(--a1),var(--a2),var(--a1)) border-box;background-size:100% 100%,300% 100%}
+.wstrip.akw>i{background:linear-gradient(150deg,var(--a1),var(--a2));box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 10px 18px -8px var(--a2)}
+.wstrip.akw>i svg{animation:none;width:22px;height:22px}.wstrip.akw .wt small{color:var(--a2)}
+.wstrip.akw .wd b{background:linear-gradient(90deg,#fff,var(--a1));-webkit-background-clip:text;background-clip:text}
+.akbig{margin-top:16px}
+.akc{display:flex;flex-direction:column;gap:14px;padding:18px 20px;border-radius:24px;background:#FBF8F3;box-shadow:inset 0 0 0 1px rgba(27,30,37,.07);transition:box-shadow .3s}
+.akc+.akc{margin-top:12px}.akc.is-off{background:#F4F1EC}.akc.is-off .akh .ic{filter:grayscale(1) opacity(.55)}
+.akh{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:14px}
+.akh .ic{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(140deg,var(--c1),var(--c2));box-shadow:0 10px 20px -12px var(--c2)}.akh .ic svg{width:21px;height:21px}
+.akh b{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font:800 15.5px/1.2 var(--display)}.akh small{display:block;margin-top:4px;font-size:12.5px;color:var(--mut);line-height:1.4}
+.akz{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.akz label,.akg label{display:flex;flex-direction:column;gap:6px;font:700 12px/1.2 var(--display);color:var(--mut)}
+.akz input,.akg input:not([type=checkbox]):not([type=radio]),.akg select{min-height:42px;padding:8px 11px;border-radius:10px;border:1px solid rgba(27,30,37,.16);background:#fff;font:600 14px/1.2 var(--display);color:var(--ink);width:100%}
+.akz input:focus,.akg input:focus,.akg select:focus{outline:2px solid #C8102E;outline-offset:1px}
+.akg{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px 12px}.akg .w2{grid-column:span 2}.akg .w3{grid-column:span 3}.akg .w4{grid-column:span 4}.akg .w6{grid-column:1/-1}
+.akfa{display:flex;gap:8px;align-items:center;min-height:42px}.akfa label{flex-direction:row}.akfa input{position:absolute;opacity:0;pointer-events:none}
+.akfa span{width:30px;height:30px;border-radius:50%;background:linear-gradient(140deg,var(--c1),var(--c2));box-shadow:0 0 0 2px #fff,0 0 0 3px rgba(27,30,37,.12);cursor:pointer;transition:transform .25s var(--spring),box-shadow .25s}
+.akfa input:checked+span{transform:scale(1.12);box-shadow:0 0 0 3px #fff,0 0 0 5px var(--c2)}.akfa input:focus-visible+span{outline:2px solid #C8102E;outline-offset:4px}
+.akck{flex-direction:row!important;align-items:center;gap:10px!important;min-height:42px;color:var(--ink)!important;font-size:13.5px!important}.akck input{width:19px;height:19px;accent-color:#C8102E}
+.akf{display:flex;flex-wrap:wrap;align-items:center;gap:12px 16px;padding-top:12px;border-top:1px dashed rgba(27,30,37,.12)}
+.akths{display:flex;flex-wrap:wrap;gap:10px}
+.akth{position:relative;display:block;padding:0;border:0;border-radius:12px;overflow:hidden;cursor:zoom-in;background:#E9E3DA;box-shadow:0 10px 22px -16px rgba(27,30,37,.7),0 0 0 1px rgba(27,30,37,.08);transition:transform .3s var(--spring),box-shadow .3s}
+.akth img{display:block;height:74px;width:auto;max-width:180px;object-fit:cover}
+.akth::after{content:"";position:absolute;right:6px;bottom:6px;width:22px;height:22px;border-radius:50%;background:rgba(27,30,37,.72) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='2.4' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6'/%3E%3Cpath d='M20 20l-4.5-4.5M11 8.5v5M8.5 11h5'/%3E%3C/svg%3E") center/14px no-repeat}
+.akth:hover{transform:translateY(-2px);box-shadow:0 16px 28px -16px rgba(27,30,37,.75),0 0 0 2px #C8102E}.akth:focus-visible{outline:3px solid #C8102E;outline-offset:2px}
+.akpv{flex:1 1 320px;min-width:0;pointer-events:none}.akpv .wstrip{margin:0;max-width:560px;animation:none}.akpv .wstrip::after{display:none}
+.aks{display:flex;flex-wrap:wrap;gap:6px;margin-left:auto}.aks i{font-style:normal;display:inline-flex;align-items:baseline;gap:5px;padding:7px 11px;border-radius:999px;background:#fff;box-shadow:inset 0 0 0 1px rgba(27,30,37,.08);font:600 12px/1 var(--display);color:var(--mut)}.aks i b{font:800 14px/1 var(--display);color:var(--ink)}
+.aks i.q b{color:#C8102E}.aks em{font-style:normal;font:600 12px/1.3 var(--display);color:var(--mut)}
+.akdel{min-height:40px;padding:0 14px;border-radius:999px;border:0;background:transparent;color:#B00D29;font:700 13px var(--display);cursor:pointer}.akdel:hover{background:#FDECEE}
+.akvor{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}
+.akvor button{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 15px 0 8px;border-radius:999px;border:0;background:#fff;box-shadow:inset 0 0 0 1px rgba(27,30,37,.1),0 8px 18px -14px rgba(27,30,37,.6);font:700 13px var(--display);color:var(--ink);cursor:pointer;transition:transform .25s var(--spring),box-shadow .25s}
+.akvor button i{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;background:linear-gradient(140deg,var(--c1),var(--c2))}.akvor button i svg{width:15px;height:15px}
+.akvor button:hover{transform:translateY(-2px);box-shadow:inset 0 0 0 1.5px var(--c2),0 12px 22px -14px var(--c2)}
+.akvor button.akn{background:#1B1E25;color:#fff;padding:0 16px}
+.akleer{padding:18px;border-radius:20px;border:1.5px dashed rgba(27,30,37,.16);color:var(--mut);font-size:13.5px;text-align:center}
+.aktl{position:relative;margin:4px 0 24px}
+.aktl-m{position:relative;height:18px;margin-left:110px;font:700 10.5px/1 var(--display);letter-spacing:.06em;text-transform:uppercase;color:#9AA0AA}.aktl-m span{position:absolute;top:0;transform:translateX(2px)}
+.aktl-m i{font-style:normal}
+.aktl-r{display:grid;grid-template-columns:104px 1fr;align-items:center;gap:6px;min-height:26px}
+.aktl-n{font:700 12px/1.15 var(--display);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.aktl-b{position:relative;height:16px;border-radius:999px;background:repeating-linear-gradient(90deg,rgba(27,30,37,.05) 0 1px,transparent 1px calc(100%/12))}
+.aktl-b i{position:absolute;top:2px;bottom:2px;border-radius:999px;background:linear-gradient(90deg,var(--c1),var(--c2));box-shadow:0 4px 10px -6px var(--c2);min-width:4px}
+.aktl-b i.off{background:repeating-linear-gradient(135deg,#CFC8BE 0 4px,#E6E0D7 4px 8px);box-shadow:none}
+.aktl-r.gap .aktl-n{color:#B00D29}.aktl-b i.gap{background:repeating-linear-gradient(135deg,rgba(200,16,46,.55) 0 4px,rgba(200,16,46,.15) 4px 8px);box-shadow:none}
+.aktl-t{position:absolute;top:16px;bottom:-2px;width:2px;margin-left:-1px;background:#C8102E;border-radius:2px;pointer-events:none}.aktl-t::before{content:"Heute";position:absolute;top:auto;bottom:-15px;left:50%;transform:translateX(-50%);padding:2px 6px;border-radius:999px;background:#C8102E;color:#fff;font:800 9.5px/1 var(--display);letter-spacing:.05em}
+.akw2{display:flex;flex-direction:column;gap:8px;margin:0 0 16px;padding:0;list-style:none}
+.akw2 li{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;padding:11px 14px;border-radius:16px;font-size:13.5px;line-height:1.4;background:#FFF6E8;color:#7A4A12}
+.akw2 li::before{content:"!";display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#EA8A12;color:#fff;font:900 12px/1 var(--display)}
+.akw2 li.rot{background:#FDECEE;color:#8E0B22}.akw2 li.rot::before{background:#C8102E}.akw2 li.ok{background:#E8F7F0;color:#05603F}.akw2 li.ok::before{content:"✓";background:#059669}
+.akpd{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.akpd label{flex:1 1 160px;display:flex;flex-direction:column;gap:6px;font:700 12px/1.2 var(--display);color:var(--mut)}.akpd input{min-height:44px;padding:8px 11px;border-radius:10px;border:1px solid rgba(27,30,37,.16);font:600 14px var(--display)}
+.aklb{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:24px;background:rgba(15,17,22,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);cursor:zoom-out;animation:aklbIn .25s ease}
+.aklb[hidden]{display:none}.aklb figure{margin:0;max-width:min(1200px,96vw);display:flex;flex-direction:column;gap:12px;align-items:center}
+.aklb img{max-width:100%;max-height:80vh;border-radius:16px;box-shadow:0 40px 80px -30px #000;background:#fff}
+.aklb figcaption{color:#fff;font:700 14px/1.3 var(--display);text-align:center}.aklb button{position:absolute;top:16px;right:16px;width:48px;height:48px;border-radius:50%;border:0;background:#fff;color:#1B1E25;font:800 22px/1 var(--display);cursor:pointer}
+@keyframes aklbIn{from{opacity:0}to{opacity:1}}
+.akg label,.akz label,.akg input,.akg select{min-width:0}
+@media (max-width:1100px){.agrid2[style]{grid-template-columns:1fr!important}}
+@media (max-width:760px){.akz{grid-template-columns:repeat(2,minmax(0,1fr))}.akg{grid-template-columns:repeat(2,minmax(0,1fr))}.akg .w2,.akg .w3,.akg .w4{grid-column:span 1}.akg .wf{grid-column:1/-1}.akh{grid-template-columns:auto 1fr auto;gap:10px}.akc{padding:14px}.aks{margin-left:0}.aktl-r{grid-template-columns:78px 1fr}.aktl-m{margin-left:84px}.aktl{--akl:84px}.aktl-m i{display:none}.akth img{height:62px}.akx .wstrip{flex-basis:100%}}
 </style>
 <style id="vtExplo">
 /* Seitenwechsel „Explosionszeichnung“ (Tiry 21.11.2026) */
@@ -3558,7 +3619,7 @@ m696 -454 c28 -13 46 -31 55 -51 22 -53 -50 -177 -173 -300 -187 -186 -647
  </div>
 
 
- <div class="ice" id="deal">
+ <div class="ice" id="deal" data-akv="w">
   <canvas id="snow" aria-hidden="true"></canvas>
   <div class="wrap">
    <div class="pre">
@@ -3577,7 +3638,7 @@ m696 -454 c28 -13 46 -31 55 -51 22 -53 -50 -177 -173 -300 -187 -186 -647
   </div>
  </div>
 
- <div class="gift" id="gutschein" hidden>
+ <div class="gift" id="gutschein" data-akv="g" hidden>
   <div class="wrap">
    <a class="gcard pre" href="#besuch" aria-label="Gutscheine vom Velocenter – im Laden erhältlich, Öffnungszeiten ansehen">
     <span class="gsp" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
@@ -3588,6 +3649,7 @@ m696 -454 c28 -13 46 -31 55 -51 22 -53 -50 -177 -173 -300 -187 -186 -647
    </a>
   </div>
  </div>
+ <div class="akx" id="akStart" hidden><div class="wrap"></div></div>
 
  <div class="sec zone z-peach">
   <div class="wrap atelier">
@@ -3712,8 +3774,9 @@ m696 -454 c28 -13 46 -31 55 -51 22 -53 -50 -177 -173 -300 -187 -186 -647
     <p class="eyebrow">Online-<b>Terminanfrage</b></p>
     <h2 class="big" style="margin-top:16px">Termin anfragen <span class="gt">in 30 Sekunden.</span></h2>
     <p class="lead" style="margin-top:20px">Probefahrt oder Werkstatt: Wunschtag wählen, kurz beschreiben, abschicken. Deine Anfrage geht direkt an uns, wir melden uns mit einem festen Termin.</p>
-    <a class="wstrip wcard" href="#termin" data-pre="Winter-Inspektion" aria-label="Winter-Aktion: –20 € auf jede Inspektion plus Sattelüberzug geschenkt, inklusive Checkliste und Bosch Servicebericht, gültig nur für Marken-Fahrräder mit Bosch-Antrieb, bis 28.02.2027, nur solange Termine verfügbar sind"><span class="wsn" aria-hidden="true"></span><span class="wcp"><small>Winter-Inspektion <b>2026/27</b></small><b>–20 €</b><em>auf jede Inspektion.</em></span><span class="wsu"><span class="wsi"><span class="sug"></span><img src="img/sattelueberzug.webp" width="894" height="900" alt="" loading="lazy" decoding="async"><b>Gratis</b></span><span class="wst"><small>+ Geschenkt dazu</small><b>Sattelüberzug mit Velocenter-Logo</b></span></span><span class="wkx"><span class="wbk"><i aria-hidden="true">!</i><span>Gültig nur für <b>Marken-Fahrräder</b> mit <b>Bosch-Antrieb</b></span></span><span class="winc"><span>+ Inklusive</span><i><b aria-hidden="true">✓</b>Checkliste</i><i><b aria-hidden="true">✓</b>Bosch Servicebericht</i></span></span><span class="wcd" aria-hidden="true"><span><b class="wsd">–</b><i>Tage</i></span><span><b class="wsh">–</b><i>Std</i></span><span><b class="wsm">–</b><i>Min</i></span><span><b class="wss">–</b><i>Sek</i></span></span><span class="wgo">Winter-Termin sichern<svg><use href="#i-arrow"/></svg></span><span class="wnote">Bis 28.02.2027 · nur solange Termine verfügbar sind</span></a>
-    <a class="wstrip spring" href="#termin" data-pre="Frühjahrs-Check (Inspektion)" hidden aria-label="Frühjahrs-Check: Rad fit für die Saison, jetzt Termin sichern"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg></i><span class="wt"><small>Saisonstart · Frühjahrs-Check</small><strong>Rad fit für die Saison <em>– jetzt Termin sichern</em></strong></span><span class="wa"><svg><use href="#i-arrow"/></svg></span></a>
+    <a class="wstrip wcard" data-akv="w" href="#termin" data-pre="Winter-Inspektion" aria-label="Winter-Aktion: –20 € auf jede Inspektion plus Sattelüberzug geschenkt, inklusive Checkliste und Bosch Servicebericht, gültig nur für Marken-Fahrräder mit Bosch-Antrieb, bis 28.02.2027, nur solange Termine verfügbar sind"><span class="wsn" aria-hidden="true"></span><span class="wcp"><small>Winter-Inspektion <b>2026/27</b></small><b>–20 €</b><em>auf jede Inspektion.</em></span><span class="wsu"><span class="wsi"><span class="sug"></span><img src="img/sattelueberzug.webp" width="894" height="900" alt="" loading="lazy" decoding="async"><b>Gratis</b></span><span class="wst"><small>+ Geschenkt dazu</small><b>Sattelüberzug mit Velocenter-Logo</b></span></span><span class="wkx"><span class="wbk"><i aria-hidden="true">!</i><span>Gültig nur für <b>Marken-Fahrräder</b> mit <b>Bosch-Antrieb</b></span></span><span class="winc"><span>+ Inklusive</span><i><b aria-hidden="true">✓</b>Checkliste</i><i><b aria-hidden="true">✓</b>Bosch Servicebericht</i></span></span><span class="wcd" aria-hidden="true"><span><b class="wsd">–</b><i>Tage</i></span><span><b class="wsh">–</b><i>Std</i></span><span><b class="wsm">–</b><i>Min</i></span><span><b class="wss">–</b><i>Sek</i></span></span><span class="wgo">Winter-Termin sichern<svg><use href="#i-arrow"/></svg></span><span class="wnote">Bis 28.02.2027 · nur solange Termine verfügbar sind</span></a>
+    <a class="wstrip spring" data-akv="f" href="#termin" data-pre="Frühjahrs-Check (Inspektion)" hidden aria-label="Frühjahrs-Check: Rad fit für die Saison, jetzt Termin sichern"><i aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg></i><span class="wt"><small>Saisonstart · Frühjahrs-Check</small><strong>Rad fit für die Saison <em>– jetzt Termin sichern</em></strong></span><span class="wa"><svg><use href="#i-arrow"/></svg></span></a>
+    <div class="akt2" id="akTermin"></div>
    </div>
    <form class="panel form pre" id="tf" novalidate style="--d:.1s">
     <div class="fl" hidden><div class="choice" id="tArt"><button type="button" data-v="Probefahrt">Probefahrt</button><button type="button" data-v="Inspektion">Inspektion</button><button type="button" data-v="Reparatur">Reparatur</button><button type="button" data-v="Verfügbarkeit">Verfügbarkeit</button></div></div>
@@ -4599,6 +4662,20 @@ function slotsAt(y,mo,d,wd){const a=ausAt(y,mo,d);if(a)return zParse(a.zeiten);r
 function zApply(){const z=SITE.zeiten;for(let d=0;d<7;d++)H[d]=z&&typeof z[d]==='string'?zParse(z[d]):H0[d].slice()}
 const heuteK=()=>{const b=berlin();return dkey(b.y,b.mo,b.dd)};
 const dPlus=(k,n)=>new Date(Date.parse(k+'T12:00:00Z')+n*864e5).toISOString().slice(0,10);
+
+/* ---------- Aktionen & Saison (Tiry 02.12.2026): Zeiträume aus dem Admin, eigene Aktionen, Vorschau per ?aktdatum=JJJJ-MM-TT ---------- */
+const AK_ZR0={w:['2026-11-01','2027-02-28'],g:['11-10','12-24'],f:['03-01','04-30']};
+const AK_FARB={rot:['#FF5A6E','#C8102E'],blau:['#38BDF8','#2563EB'],gruen:['#34D399','#0D9488'],gold:['#FDE047','#EA580C'],lila:['#C4B5FD','#7C3AED']};
+const AK_ZIEL={termin:'#termin',lager:'#lager',dienstrad:'#dienstrad',besuch:'#besuch',kontakt:'#kontakt',service:'#service'};
+let akObsFn=null;
+function akZr(A){const z=((A||SITE.aktion)||{}).zr||{},ok=(a,r)=>Array.isArray(a)&&a.length===2&&a.every(x=>r.test(x||''));
+ return{w:ok(z.w,/^\d{4}-\d{2}-\d{2}$/)&&z.w[0]<=z.w[1]?z.w:AK_ZR0.w,g:ok(z.g,/^\d{2}-\d{2}$/)?z.g:AK_ZR0.g,f:ok(z.f,/^\d{2}-\d{2}$/)?z.f:AK_ZR0.f}}
+function akNow(){const m=/[?&]aktdatum=(\d{4}-\d{2}-\d{2})/.exec(location.search);return m?new Date(m[1]+'T12:00:00+01:00'):new Date()}
+function akKey(d){return d.toLocaleDateString('sv-SE',{timeZone:'Europe/Berlin'})}
+function akWin(A){const z=akZr(A);return[new Date(z.w[0]+'T00:00:00+01:00'),new Date(z.w[1]+'T23:59:59+01:00')]}
+function akIn(md,a,b){return a<=b?md>=a&&md<=b:md>=a||md<=b}
+function akDM(k){return k.slice(8,10)+'.'+k.slice(5,7)+'.'}
+function akEigAktiv(e,k){return !!(e&&e.on&&e.ti&&(!e.von||k>=e.von)&&(!e.bis||k<=e.bis))}
 const dKurz=k=>{const x=new Date(k+'T12:00:00Z');return ['So','Mo','Di','Mi','Do','Fr','Sa'][x.getUTCDay()]+'., '+p2(x.getUTCDate())+'.'+p2(x.getUTCMonth()+1)+'.'};
 const dSpan=a=>a.bis&&a.bis!==a.von?dKurz(a.von)+' – '+dKurz(a.bis):dKurz(a.von);
 /* anstehende Ausnahmen (Betriebsferien, Sonderzeiten) innerhalb ihres Ankündigungs-Zeitraums */
@@ -4649,8 +4726,8 @@ function live(){
  ['#hours','#hours2'].forEach(id=>{const el=$(id);if(!el)return;el.innerHTML=rows.map(k=>'<div class="day'+(k===d?' today':'')+(H[k].length?'':' zu')+'"><span>'+DN[k]+(k===d?' · heute':'')+'</span><span>'+(H[k].length?H[k].map(([a,b])=>hm(a)+'–'+hm(b)).join(' · '):'geschlossen')+'</span></div>').join('')+(ausKommend().length?'<div class="axh">Abweichende Zeiten</div>'+ausHtml('div'):'')});ftHours();
 }
 live();setInterval(live,30000);
-const end=new Date('2027-02-28T23:59:59+01:00'),start=new Date('2026-11-01T00:00:00+01:00'),now=new Date(),dd=Math.ceil((end-now)/864e5);
-if(now<start||dd<0)$('#deal').hidden=true;else $('#dealDays').textContent=dd;
+const [start,end]=akWin(),now=new Date(),dd=Math.ceil((end-akNow())/864e5);
+if(akNow()<start||dd<0)$('#deal').hidden=true;else $('#dealDays').textContent=dd;
 $('#yr').textContent=now.getFullYear();
 
 /* ---------- Kopf beim Scrollen ---------- */
@@ -5407,25 +5484,37 @@ function seoSet(v){const s=SEO[v]||SEO.start;document.title=s[0];const m=(n,a,c)
  b.addEventListener('click',()=>{i=(i+1)%3;LS.set('vc_fz',i||null);ap()});ap()})();
 
 /* ---------- Winter-Countdown (Sekunden) ---------- */
-(function(){const end=new Date('2027-02-28T23:59:59+01:00'),start=new Date('2026-11-01T00:00:00+01:00');const D=$('#dealDays'),H=$('#cdH'),M=$('#cdM'),S=$('#cdS');
+(function(){const D=$('#dealDays'),H=$('#cdH'),M=$('#cdM'),S=$('#cdS');
  const p=n=>String(n).padStart(2,'0');
- function t(){const now=new Date(),ms=end-now;const on=now>=start&&ms>0&&!(SITE.aktion||{}).winterAus;$$('.wstrip:not(.spring)').forEach(w=>w.hidden=!on);if(!on)return;
+ function t(){const [start,end]=akWin(),now=akNow(),ms=end-now;const on=now>=start&&ms>0&&!(SITE.aktion||{}).winterAus;$$('.wstrip:not(.spring):not(.akw)').forEach(w=>w.hidden=!on);if(!on)return;
   const d=Math.floor(ms/864e5),h=Math.floor(ms/36e5)%24,m=Math.floor(ms/6e4)%60,s=Math.floor(ms/1e3)%60;
   if(D)D.textContent=d;if(H)H.textContent=p(h);if(M)M.textContent=p(m);if(S)S.textContent=p(s);$$('.wsd').forEach(x=>x.textContent=d);$$('.wsh').forEach(x=>x.textContent=p(h));$$('.wsm').forEach(x=>x.textContent=p(m));$$('.wss').forEach(x=>x.textContent=p(s))}
  t();setInterval(()=>{if(cur==='start'||cur==='service')t()},1000)})();
 
 /* ---------- Saison: Gutschein (10.11.–24.12.), Frühjahrs-Check (März/April nach der Winter-Aktion) ---------- */
-function saison(){const P=new Intl.DateTimeFormat('en-CA',{timeZone:'Europe/Berlin',month:'numeric',day:'numeric'}).formatToParts(new Date()),mo=+P.find(x=>x.type==='month').value,dy=+P.find(x=>x.type==='day').value;
- const now=new Date(),wz=now>=new Date('2026-11-01T00:00:00+01:00')&&now<=new Date('2027-02-28T23:59:59+01:00'),A=SITE.aktion||{},winter=wz&&!A.winterAus;
- const spring=!wz&&(mo===3||mo===4)&&!A.fjAus,gift=((mo===11&&dy>=10)||(mo===12&&dy<=24))&&!A.gutAus;
- return{wz,winter,spring,gift,giftZeit:(mo===11&&dy>=10)||(mo===12&&dy<=24),springZeit:!wz&&(mo===3||mo===4)}}
+function saison(A){A=A||SITE.aktion||{};const now=akNow(),k=akKey(now),md=k.slice(5),z=akZr(A),[ws,we]=akWin(A);
+ const wz=now>=ws&&now<=we,giftZeit=akIn(md,z.g[0],z.g[1]),springZeit=!wz&&akIn(md,z.f[0],z.f[1]);
+ return{wz,winter:wz&&!A.winterAus,spring:springZeit&&!A.fjAus,gift:giftZeit&&!A.gutAus,giftZeit,springZeit}}
+/* Datumsangaben der Winter-Aktion folgen dem Zeitraum aus dem Admin (Texte + Vorlese-Texte) */
+const AK_TX=new Map();
+function akTexte(){const [s0,e0]=akZr().w,R=[['01.11.2026',akDM(s0)+s0.slice(0,4)],['28.02.2027',akDM(e0)+e0.slice(0,4)],['Bis 28.02.','Bis '+akDM(e0)]];
+ $$('#deal,#qkSeason,.wstrip.wcard').forEach(root=>{const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let n;
+  while((n=w.nextNode())){if(!AK_TX.has(n))AK_TX.set(n,n.nodeValue);let v=AK_TX.get(n);R.forEach(([x,y])=>{v=v.split(x).join(y)});if(n.nodeValue!==v)n.nodeValue=v}
+  [root,...root.querySelectorAll('[aria-label]')].forEach(x=>{const o=x.hasAttribute('data-akal')?x.getAttribute('data-akal'):x.getAttribute('aria-label');if(o==null)return;x.setAttribute('data-akal',o);let v=o;R.forEach(([p,q])=>{v=v.split(p).join(q)});x.setAttribute('aria-label',v)})})}
+function akStrip(e,prev){const F=AK_FARB[e.farbe]||AK_FARB.rot,z=e.ziel||'termin',k=akKey(akNow()),d=e.bis?Math.max(0,Math.round((Date.parse(e.bis)-Date.parse(k))/864e5)):-1;
+ return '<a class="wstrip akw" href="'+(AK_ZIEL[z]||'#termin')+'"'+(z==='termin'?' data-pre="'+esc(e.ti||'Termin')+'"':'')+(prev?' tabindex="-1" data-noan="1" aria-hidden="true"':' data-akv="e'+esc(e.id||'')+'"')+' style="--a1:'+F[0]+';--a2:'+F[1]+'">'+
+  '<i aria-hidden="true"><svg><use href="#i-'+esc(e.icon||'spark')+'"/></svg></i><span class="wt"><small>'+(e.bis?'Aktion · bis '+akDM(e.bis):'Aktion')+'</small><strong>'+esc(e.ti||'Titel der Aktion')+(e.tx?' <em>'+esc(e.tx)+'</em>':'')+'</strong></span>'+
+  (e.cd&&d>=0?'<span class="wd"><b>'+d+'</b><small>'+(d===1?'Tag':'Tage')+'</small></span>':'')+'<span class="wa" aria-hidden="true"><svg><use href="#i-arrow"/></svg></span></a>'}
+function akEigApply(){const k=akKey(akNow()),L=(((SITE.aktion||{}).eigene)||[]).filter(e=>akEigAktiv(e,k)),S=L.filter(e=>e.ort!=='termin'),T=L.filter(e=>e.ort==='termin'||e.ort==='beide');
+ const s=$('#akStart'),t=$('#akTermin');if(s){s.hidden=!S.length;s.firstElementChild.innerHTML=S.map(e=>akStrip(e)).join('')}if(t)t.innerHTML=T.map(e=>akStrip(e)).join('');if(akObsFn)akObsFn()}
 function seasonApply(){const {winter,spring,gift}=saison(),A=SITE.aktion||{};
  const g=$('#gutschein');if(g){g.hidden=!gift;const gs=$('.gtx>span',g);if(gs){if(!gs.dataset.o)gs.dataset.o=gs.textContent;gs.textContent=A.gutTxt||gs.dataset.o}}
- const dl=$('#deal');if(dl&&!winter)dl.hidden=true;$$('.wstrip:not(.spring)').forEach(w=>{if(!winter)w.hidden=true});
+ const dl=$('#deal');if(dl)dl.hidden=!winter;$$('.wstrip:not(.spring):not(.akw)').forEach(w=>{if(!winter)w.hidden=true});
  $$('.wonly').forEach(x=>x.hidden=!winter);$$('.wstrip.spring').forEach(x=>x.hidden=!spring);
  const q=$('#qkSeason');if(q&&!winter){q.classList.remove('qice');q.href='#termin';q.dataset.pre=spring?'Frühjahrs-Check (Inspektion)':'Inspektion';
   const u=q.querySelector('.ic use');if(u)u.setAttribute('href','#i-wrench');
-  q.querySelector('.tx').innerHTML=spring?'<i>Saisonstart</i><b>Frühjahrs-Check</b><small>Rad fit für die Saison</small><em>Termin sichern</em>':'<i>Werkstatt</i><b>Inspektion</b><small>Sicher durch die Saison</small><em>Termin sichern</em>'}}
+  q.querySelector('.tx').innerHTML=spring?'<i>Saisonstart</i><b>Frühjahrs-Check</b><small>Rad fit für die Saison</small><em>Termin sichern</em>':'<i>Werkstatt</i><b>Inspektion</b><small>Sicher durch die Saison</small><em>Termin sichern</em>'}
+ try{akTexte()}catch(_){}try{akEigApply()}catch(_){}}
 seasonApply();
 
 /* ---------- Merkliste ---------- */
@@ -5800,7 +5889,7 @@ async function admZSave(F){const z={};let bad='';
  try{await admSetSave({zeiten:z},'Öffnungszeiten geändert')}catch(_){admToast('Speichern fehlgeschlagen.')}}
 
 /* ---------- Ansicht: Hinweise & Aktionen ---------- */
-function admMeldung(b){const n=Object.assign({on:false,txt:'',typ:'info',link:'',von:'',bis:''},SITE.meldung||{}),A=SITE.aktion||{},S=saison(),h=heuteK();
+function admMeldung(b){ADM.akDraft=ADM.akDraft||null;const n=Object.assign({on:false,txt:'',typ:'info',link:'',von:'',bis:''},SITE.meldung||{}),A=SITE.aktion||{},S=saison(),h=heuteK();
  const lk=[['','ohne Link'],['termin','Termin-Formular'],['lager','Lager / Räder'],['besuch','Öffnungszeiten & Anfahrt'],['kontakt','Kontakt'],['service','Werkstatt & Service'],['deal','Winter-Aktion']];
  const ak=(k,ti,sub,ic,c1,c2,zeit,ex)=>'<div class="aak"><span class="ic" style="--c1:'+c1+';--c2:'+c2+'">'+admI(ic)+'</span><span><b>'+ti+' '+(zeit?(A[k]?'<span class="abadge off">ausgeschaltet</span>':'<span class="abadge">gerade sichtbar</span>'):'<span class="abadge off">nicht in der Saison</span>')+'</b><small>'+sub+'</small></span><label class="asw"><input type="checkbox" name="'+k+'"'+(A[k]?'':' checked')+'><i></i><span class="sr">zeigen</span></label>'+(ex?'<div class="ex">'+ex+'</div>':'')+'</div>';
  b.innerHTML='<div class="agrid2" style="grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)"><section class="acard"><h4>Hinweis auf der Startseite</h4><form id="admMelF" class="admf">'+
@@ -5811,13 +5900,103 @@ function admMeldung(b){const n=Object.assign({on:false,txt:'',typ:'info',link:''
   '<div class="ag2"><label>Zeigen ab (leer = sofort)<input type="date" name="von" value="'+esc(n.von)+'"></label><label>Zeigen bis (leer = bis ausgeschaltet)<input type="date" name="bis" value="'+esc(n.bis)+'" min="'+h+'"></label></div>'+
   '<div class="anprev"><p class="admnote" style="margin:0 0 10px">Vorschau</p><a class="hnote" id="admNPrev" style="animation:none"></a></div>'+
   '<div class="admrow"><button class="cta" type="submit">Hinweis speichern</button></div><p class="admnote">Steht oben auf der Startseite über der Überschrift. Ohne eigenen Hinweis kündigt die Seite dort automatisch deine nächsten Betriebsferien an.</p></form></section>'+
-  '<section class="acard"><h4>Aktionen & Saison</h4><form id="admAktF" class="aakt">'+
-  ak('winterAus','Winter-Aktion','Automatisch 01.11.2026 – 28.02.2027: Banner, Countdown und Hinweise.','snow','#38BDF8','#2563EB',S.wz)+
-  ak('gutAus','Gutscheine zu Weihnachten','Automatisch 10.11. – 24.12. auf der Startseite.','gift','#FF5A6E','#C8102E',S.giftZeit,'<label style="display:flex;flex-direction:column;gap:6px;font:700 12.5px var(--display);color:var(--mut)">Eigener Text (leer = Standard)<input class="inp sm" name="gutTxt" maxlength="90" value="'+esc(A.gutTxt||'')+'" placeholder="Für alle, die gern Rad fahren. Bei uns im Laden erhältlich."></label>')+
-  ak('fjAus','Frühjahrs-Check','Automatisch März und April nach der Winter-Aktion.','flower','#34D399','#0D9488',S.springZeit)+
-  '<div class="admrow"><button class="cta" type="submit">Aktionen speichern</button></div><p class="admnote">Schalter aus = auf der Homepage weg, auch in der Saison. Zeiträume ändern sich nur im Code (Tiry).</p></form></section></div>';
+  '<section class="acard" id="akPlan"></section></div><section class="acard akbig" id="akBox"></section>';
+ akAdmRender();
  admNPrev()}
 function admNPrev(){const F=$('#admMelF'),p=$('#admNPrev');if(!F||!p)return;const n={txt:F.txt.value||'Dein Text erscheint hier',typ:F.typ.value,link:F.link.value};p.className='hnote'+(n.typ!=='info'?' '+n.typ:'');p.innerHTML=noteHtml(n)}
+
+
+/* ---------- Admin: Aktionen & Saison (Tiry 02.12.2026) – Jahresplan, Lücken-Warnung, Vorschau nach Datum, Bilder, Zahlen, eigene Aktionen ---------- */
+const AK_BILD={w:[['img/aktion/winter-banner.webp','img/aktion/winter-banner-k.webp','Startseite: Banner mit Countdown'],['img/aktion/winter-kachel.webp','img/aktion/winter-kachel-k.webp','Startseite: Kachel oben'],['img/aktion/winter-termin.webp','img/aktion/winter-termin-k.webp','Termin-Bereich: Leiste']],
+ g:[['img/aktion/gutschein.webp','img/aktion/gutschein-k.webp','Startseite: Gutschein-Hinweis']],f:[['img/aktion/fruehjahr.webp','img/aktion/fruehjahr-k.webp','Termin-Bereich: Frühjahrs-Leiste']]};
+const AK_ICO=[['spark','Stern-Funken'],['bike','Fahrrad'],['wrench','Werkstatt'],['shield','Sicherheit'],['euro','Preis'],['gift','Geschenk'],['star','Stern'],['cal','Kalender'],['tri','Dreirad'],['box','Paket'],['truck','Lieferung'],['tune','Einstellung']];
+const AK_ZL=[['termin','Termin-Formular'],['lager','Räder auf Lager'],['dienstrad','Dienstrad-Rechner'],['besuch','Öffnungszeiten & Anfahrt'],['service','Werkstatt & Service'],['kontakt','Kontakt']];
+const AK_ORT=[['beide','Startseite + Termin'],['start','Nur Startseite'],['termin','Nur Termin-Bereich']];
+const AK_VOR=[{k:'probe',ti:'Probefahrt-Wochen',tx:'Neue E-Bikes testen – Termin sichern',md:['04-01','05-31'],ziel:'termin',ort:'beide',icon:'bike',farbe:'gruen',cd:1},
+ {k:'urlaub',ti:'Urlaubs-Check',tx:'Rad fit für die Reise – vor dem Urlaub in die Werkstatt',md:['06-01','07-31'],ziel:'termin',ort:'beide',icon:'shield',farbe:'blau',cd:0},
+ {k:'licht',ti:'Licht- & Herbst-Check',tx:'Sicher durch die dunkle Jahreszeit',md:['10-01','10-31'],ziel:'termin',ort:'beide',icon:'spark',farbe:'gold',cd:1},
+ {k:'dienst',ti:'Dienstrad-Leasing',tx:'E-Bike über den Arbeitgeber – wir beraten',tage:[0,60],ziel:'dienstrad',ort:'start',icon:'euro',farbe:'lila',cd:0},
+ {k:'lager',ti:'Neu auf Lager',tx:'Frisch eingetroffen – jetzt ansehen',tage:[0,30],ziel:'lager',ort:'start',icon:'bike',farbe:'rot',cd:0},
+ {k:'offen',ti:'Tag der offenen Tür',tx:'Kommen Sie vorbei – Probefahrt und Beratung',tage:[14,14],ziel:'besuch',ort:'start',icon:'star',farbe:'rot',cd:1}];
+function akNaechst(md){const h=heuteK(),y=+h.slice(0,4);let v=y+'-'+md[0],b=(md[0]<=md[1]?y:y+1)+'-'+md[1];if(b<h){v=(y+1)+'-'+md[0];b=(md[0]<=md[1]?y+1:y+2)+'-'+md[1]}return[v,b]}
+function akDLang(k){return k?akDM(k)+k.slice(2,4):''}
+function akA(){return ADM.akDraft||SITE.aktion||{}}
+function akRows(A){const z=akZr(A),inW=k=>k>=z.w[0]&&k<=z.w[1];
+ const R=[{id:'w',n:'Winter-Aktion',c:['#38BDF8','#2563EB'],on:!A.winterAus,f:inW},{id:'g',n:'Gutscheine',c:['#FF5A6E','#C8102E'],on:!A.gutAus,f:k=>akIn(k.slice(5),z.g[0],z.g[1])},
+  {id:'f',n:'Frühjahrs-Check',c:['#34D399','#0D9488'],on:!A.fjAus,f:k=>!inW(k)&&akIn(k.slice(5),z.f[0],z.f[1])}];
+ (A.eigene||[]).forEach(e=>R.push({id:'e'+e.id,n:e.ti||'Ohne Titel',c:AK_FARB[e.farbe]||AK_FARB.rot,on:!!e.on&&!!e.ti,f:k=>(!e.von||k>=e.von)&&(!e.bis||k<=e.bis),e}));return R}
+function akPlanRender(A){const box=$('#akPlan');if(!box)return;A=A||akA();const h=heuteK(),W0=h.slice(0,8)+'01',N=365,R=akRows(A),days=[];for(let i=0;i<N;i++)days.push(dPlus(W0,i));
+ const pc=i=>(i/N*100).toFixed(2)+'%',runs=fn=>{const o=[];let a=-1;days.forEach((k,i)=>{const v=fn(k);if(v&&a<0)a=i;if((!v||i===N-1)&&a>=0){o.push([a,v&&i===N-1?i+1:i]);a=-1}});return o};
+ const ti=days.indexOf(h),act=k=>R.some(r=>r.on&&r.f(k));
+ let mon='';for(let i=0;i<12;i++){const k=dPlus(W0,0).slice(0,5)+String(+W0.slice(5,7)+i>12?+W0.slice(5,7)+i-12:+W0.slice(5,7)+i).padStart(2,'0')+'-01',yr=+W0.slice(5,7)+i>12?+W0.slice(0,4)+1:+W0.slice(0,4),kk=yr+k.slice(4),j=days.indexOf(kk);
+  if(j>=0)mon+='<span style="left:'+pc(j)+'">'+(m=>m.slice(0,1)+'<i>'+m.slice(1)+'</i>')(new Date(kk+'T12:00:00Z').toLocaleDateString('de-DE',{month:'short'}).replace('.',''))+'</span>'}
+ const bars=r=>runs(r.f).map(([a,b])=>'<i class="'+(r.on?'':'off')+'" style="left:'+pc(a)+';width:'+pc(b-a)+'" title="'+esc(r.n)+': '+akDM(days[a])+' – '+akDM(days[b-1])+(r.on?'':' (ausgeschaltet)')+'"></i>').join('');
+ const gaps=runs(k=>k>=h&&!act(k)).filter(([a,b])=>b-a>=7);
+ let rows=R.filter(r=>runs(r.f).length).map(r=>'<div class="aktl-r"><span class="aktl-n" title="'+esc(r.n)+'">'+esc(r.n)+'</span><span class="aktl-b" style="--c1:'+r.c[0]+';--c2:'+r.c[1]+'">'+bars(r)+'</span></div>').join('');
+ if(gaps.length)rows+='<div class="aktl-r gap"><span class="aktl-n">Lücken</span><span class="aktl-b">'+gaps.map(([a,b])=>'<i class="gap" style="left:'+pc(a)+';width:'+pc(b-a)+'" title="Keine Aktion: '+akDM(days[a])+' – '+akDM(days[b-1])+'"></i>').join('')+'</span></div>';
+ const W=[];R.forEach(r=>{if(r.on&&r.f(h)){let n=0;while(n<400&&r.f(dPlus(h,n+1)))n++;if(n<=14)W.push(['','„'+esc(r.n)+'“ endet '+(n===0?'heute':n===1?'morgen':'in '+n+' Tagen')+' ('+akDM(dPlus(h,n))+'). Nachfolger planen?'])}});
+ if(!R.some(r=>r.on&&r.f(h)))W.push(['rot','Gerade läuft keine Aktion – die Homepage zeigt nur die normalen Inhalte.']);
+ const g1=gaps.find(([a])=>a>ti&&a-ti<=45);if(g1)W.push(['','Ab '+akDM(days[g1[0]])+' ist '+(g1[1]-g1[0])+' Tage lang keine Aktion geplant. Unten eine Vorlage wählen.']);
+ (A.eigene||[]).forEach(e=>{if(e.on&&e.bis&&e.bis<h)W.push(['','„'+esc(e.ti||'Ohne Titel')+'“ ist seit '+akDM(e.bis)+' abgelaufen – löschen oder neu terminieren.'])});
+ if(!W.length)W.push(['ok','Alles geplant: Die nächsten 45 Tage läuft durchgehend eine Aktion.']);
+ box.innerHTML='<h4>Aktions-Kalender · 12 Monate</h4><div class="aktl"><div class="aktl-m">'+mon+'</div>'+rows+(ti>=0?'<span class="aktl-t" style="left:calc(var(--akl,110px) + (100% - var(--akl,110px)) * '+(ti/N).toFixed(4)+')"></span>':'')+'</div>'+
+  '<ul class="akw2">'+W.map(([c,t])=>'<li class="'+c+'"><span>'+t+'</span></li>').join('')+'</ul>'+
+  '<div class="akpd"><label>Homepage an einem Tag ansehen<input type="date" id="akPd" value="'+h+'" min="'+h+'"></label><button type="button" class="cta" data-akprev>Vorschau öffnen</button></div>'+
+  '<p class="admnote">Die Vorschau zeigt den gespeicherten Stand so, wie Besucher ihn an diesem Tag sehen. Sie wird nicht mitgezählt.</p>';
+ const m=$('#akPlan .aktl-t');if(m&&matchMedia('(max-width:760px)').matches)m.style.left='calc(84px + (100% - 84px) * '+(ti/N).toFixed(4)+')'}
+function akSel(n,v,L,c){return '<select '+(c?'data-f="'+n+'"':'name="'+n+'"')+'>'+L.map(([k,l])=>'<option value="'+k+'"'+(v===k?' selected':'')+'>'+l+'</option>').join('')+'</select>'}
+function akThumbs(id){return '<div class="akths">'+(AK_BILD[id]||[]).map(([g,k,c])=>'<button type="button" class="akth" data-aklb="'+g+'" data-cap="'+esc(c)+'" title="'+esc(c)+' – groß ansehen"><img src="'+k+'" alt="'+esc(c)+'" loading="lazy" decoding="async"></button>').join('')+'</div>'}
+function akBadge(r,h,z){if(!r.on)return '<span class="abadge off">ausgeschaltet</span>';if(r.f(h))return '<span class="abadge">gerade sichtbar</span>';
+ let n=1;while(n<370&&!r.f(dPlus(h,n)))n++;return n<370?'<span class="abadge off">ab '+akDM(dPlus(h,n))+'</span>':'<span class="abadge off">'+(r.e&&r.e.bis&&r.e.bis<h?'abgelaufen':'nicht geplant')+'</span>'}
+function akAdmRender(){const box=$('#akBox');if(!box)return;const A=akA(),z=akZr(A),h=heuteK(),R=akRows(A),rb=id=>R.find(r=>r.id===id);
+ const gN=akNaechst(z.g),fN=akNaechst(z.f);
+ const card=(k,id,ti,sub,ic,c,zeit,extra)=>'<div class="akc'+(A[k]?' is-off':'')+'" data-akc="'+id+'"><div class="akh"><span class="ic" style="--c1:'+c[0]+';--c2:'+c[1]+'">'+admI(ic)+'</span><span><b>'+ti+' '+akBadge(rb(id),h,z)+'</b><small>'+sub+'</small></span><label class="asw"><input type="checkbox" name="'+k+'"'+(A[k]?'':' checked')+'><i></i><span class="sr">zeigen</span></label></div>'+
+  '<div class="akz">'+zeit+'</div>'+(extra||'')+'<div class="akf">'+akThumbs(id)+'<span class="aks" data-aks="'+id+'"><em>Zahlen werden geladen …</em></span></div></div>';
+ const eig=(A.eigene||[]).map(e=>{const r=rb('e'+e.id),F=AK_FARB;return '<div class="akc ake'+(e.on?'':' is-off')+'" data-id="'+esc(e.id)+'"><div class="akh"><span class="ic" style="--c1:'+(F[e.farbe]||F.rot)[0]+';--c2:'+(F[e.farbe]||F.rot)[1]+'"><svg viewBox="0 0 24 24"><use href="#i-'+esc(e.icon||'spark')+'"/></svg></span><span><b>'+esc(e.ti||'Neue Aktion')+' '+akBadge(r,h,z)+'</b><small>Eigene Aktion · erscheint als Leiste'+(e.ort==='start'?' auf der Startseite':e.ort==='termin'?' im Termin-Bereich':' auf der Startseite und im Termin-Bereich')+'</small></span><label class="asw"><input type="checkbox" data-f="on"'+(e.on?' checked':'')+'><i></i><span class="sr">zeigen</span></label></div>'+
+  '<div class="akg"><label class="w3 wf">Titel (max. 40)<input data-f="ti" maxlength="40" value="'+esc(e.ti||'')+'" placeholder="z. B. Probefahrt-Wochen"></label><label class="w3 wf">Zusatz (max. 90)<input data-f="tx" maxlength="90" value="'+esc(e.tx||'')+'" placeholder="z. B. Neue E-Bikes testen – Termin sichern"></label>'+
+  '<label>Von<input type="date" data-f="von" value="'+esc(e.von||'')+'"></label><label>Bis<input type="date" data-f="bis" value="'+esc(e.bis||'')+'"></label><label class="w2">Antippen führt zu'+akSel('ziel',e.ziel||'termin',AK_ZL,1)+'</label><label class="w2">Wo zeigen'+akSel('ort',e.ort||'beide',AK_ORT,1)+'</label>'+
+  '<label class="w2">Symbol'+akSel('icon',e.icon||'spark',AK_ICO,1)+'</label><label class="w2">Farbe<span class="akfa">'+Object.keys(F).map(f=>'<label title="'+f+'"><input type="radio" name="fa_'+esc(e.id)+'" value="'+f+'"'+((e.farbe||'rot')===f?' checked':'')+'><span style="--c1:'+F[f][0]+';--c2:'+F[f][1]+'"></span></label>').join('')+'</span></label>'+
+  '<label class="akck w2"><input type="checkbox" data-f="cd"'+(e.cd?' checked':'')+'>Tage-Countdown zeigen</label></div>'+
+  '<div class="akf"><div class="akpv">'+akStrip(e,true)+'</div><span class="aks" data-aks="e'+esc(e.id)+'"><em>Zahlen werden geladen …</em></span><button type="button" class="akdel" data-akdel>Löschen</button></div></div>'}).join('');
+ const yr=k=>k?k.slice(0,4):'';
+ box.innerHTML='<h4>Aktionen & Saison</h4><form id="admAktF" class="aakt" novalidate>'+
+  card('winterAus','w','Winter-Aktion','Banner mit Countdown, Kachel oben und Leiste im Termin-Bereich.','snow',['#38BDF8','#2563EB'],
+   '<label>Start<input type="date" name="zw0" value="'+z.w[0]+'"></label><label>Ende<input type="date" name="zw1" value="'+z.w[1]+'"></label>')+
+  card('gutAus','g','Gutscheine zu Weihnachten','Hinweis auf der Startseite. Jedes Jahr wieder im gleichen Zeitraum.','gift',['#FF5A6E','#C8102E'],
+   '<label>Start (jährlich)<input type="date" name="zg0" value="'+gN[0]+'"></label><label>Ende (jährlich)<input type="date" name="zg1" value="'+gN[1]+'"></label>',
+   '<label class="akg" style="display:flex;flex-direction:column;gap:6px;font:700 12px var(--display);color:var(--mut)">Eigener Text (leer = Standard)<input name="gutTxt" maxlength="90" value="'+esc(A.gutTxt||'')+'" placeholder="Für alle, die gern Rad fahren. Bei uns im Laden erhältlich."></label>')+
+  card('fjAus','f','Frühjahrs-Check','Leiste im Termin-Bereich und Kachel oben, sobald die Winter-Aktion vorbei ist. Jährlich.','flower',['#34D399','#0D9488'],
+   '<label>Start (jährlich)<input type="date" name="zf0" value="'+fN[0]+'"></label><label>Ende (jährlich)<input type="date" name="zf1" value="'+fN[1]+'"></label>')+
+  '<h4 style="margin:26px 0 8px">Eigene Aktionen</h4><p class="admnote" style="margin:0 0 10px">Vorlage antippen = fertige Aktion mit passendem Zeitraum, Text und Farbe. Danach anpassen und speichern.</p>'+
+  '<div class="akvor">'+AK_VOR.map(v=>{const F=AK_FARB[v.farbe],d=v.md?akNaechst(v.md):[dPlus(h,v.tage[0]),dPlus(h,v.tage[1])];return '<button type="button" data-akvor="'+v.k+'" style="--c1:'+F[0]+';--c2:'+F[1]+'" title="'+esc(v.tx)+'"><i><svg viewBox="0 0 24 24"><use href="#i-'+v.icon+'"/></svg></i>'+esc(v.ti)+' <small style="font-weight:600;color:var(--mut)">'+akDM(d[0])+(d[1]!==d[0]?'–'+akDM(d[1]):'')+'</small></button>'}).join('')+
+   '<button type="button" class="akn" data-aknew>+ Eigene Aktion</button></div>'+
+  (eig||'<div class="akleer">Noch keine eigene Aktion. Vorlage antippen oder „+ Eigene Aktion“.</div>')+
+  '<div class="admrow" style="margin-top:16px"><button class="cta" type="submit">Aktionen speichern</button></div><p class="admnote">Schalter aus = auf der Homepage weg, auch im Zeitraum. Zahlen: „gesehen“ = Aktion war im Bild, „angetippt“ = Klick darauf, jeweils die letzten 30 Tage.</p></form>';
+ akPlanRender(A);akStats()}
+async function akStats(){const h=heuteK(),fr=dPlus(h,-29);let D=null;try{D=await anLoad(30)}catch(_){}
+ $$('[data-aks]').forEach(el=>{const id=el.dataset.aks;let v=0,k=0;if(D)Object.keys(D).forEach(d=>{if(d<fr)return;const x=D[d]||{};v+=+x['ak_'+id+'_v']||0;k+=+x['ak_'+id+'_k']||0});
+  el.innerHTML=!D||(!v&&!k)?'<em>Noch keine Zahlen – wird ab jetzt gezählt.</em>':'<i><b>'+v.toLocaleString('de-DE')+'</b> gesehen</i><i><b>'+k.toLocaleString('de-DE')+'</b> angetippt</i>'+(v?'<i class="q"><b>'+(k/v*100).toLocaleString('de-DE',{maximumFractionDigits:1})+' %</b> Quote</i>':'')})}
+function akCollect(F){const A=Object.assign({},SITE.aktion||{}),md=x=>(x||'').slice(5);
+ A.winterAus=!F.winterAus.checked;A.gutAus=!F.gutAus.checked;A.fjAus=!F.fjAus.checked;A.gutTxt=F.gutTxt.value.trim();
+ A.zr={w:[F.zw0.value,F.zw1.value],g:[md(F.zg0.value),md(F.zg1.value)],f:[md(F.zf0.value),md(F.zf1.value)]};
+ A.eigene=$$('.ake',F).map(c=>{const q=n=>c.querySelector('[data-f="'+n+'"]');return{id:c.dataset.id,on:q('on').checked,ti:q('ti').value.trim(),tx:q('tx').value.trim(),von:q('von').value,bis:q('bis').value,ziel:q('ziel').value,ort:q('ort').value,icon:q('icon').value,farbe:(c.querySelector('input[type=radio]:checked')||{}).value||'rot',cd:q('cd').checked}});return A}
+function akLb(src,cap){let L=$('#akLb');if(!L){L=document.createElement('div');L.id='akLb';L.className='aklb';L.setAttribute('role','dialog');L.setAttribute('aria-modal','true');L.innerHTML='<figure><img alt=""><figcaption></figcaption></figure><button type="button" aria-label="Schließen">×</button>';
+  L.addEventListener('click',()=>{L.hidden=true});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!L.hidden){L.hidden=true}});document.body.append(L)}
+ L.querySelector('img').src=src;L.querySelector('img').alt=cap||'';L.querySelector('figcaption').textContent=cap||'';L.hidden=false;L.querySelector('button').focus()}
+function akRe(F,fn){const A=akCollect(F);fn(A);ADM.akDraft=A;ADM.dirty=1;const y=scrollY;akAdmRender();scrollTo(0,y)}
+$('#adm').addEventListener('click',e=>{const t=e.target;if(!t.closest||!t.closest('#akBox,#akPlan'))return;
+ const lb=t.closest('[data-aklb]');if(lb){akLb(lb.dataset.aklb,lb.dataset.cap);return}
+ if(t.closest('[data-akprev]')){const d=($('#akPd')||{}).value||heuteK();window.open(location.origin+'/?aktdatum='+d+'&noan#start','_blank','noopener');return}
+ const F=$('#admAktF');if(!F)return;const nid=()=>Date.now().toString(36);
+ const v=t.closest('[data-akvor]');if(v){const T=AK_VOR.find(x=>x.k===v.dataset.akvor),h=heuteK(),d=T.md?akNaechst(T.md):[dPlus(h,T.tage[0]),dPlus(h,T.tage[1])];
+  akRe(F,A=>A.eigene.push({id:nid(),on:true,ti:T.ti,tx:T.tx,von:d[0],bis:d[1],ziel:T.ziel,ort:T.ort,icon:T.icon,farbe:T.farbe,cd:!!T.cd}));admToast('„'+T.ti+'“ angelegt – prüfen und speichern.');return}
+ if(t.closest('[data-aknew]')){akRe(F,A=>A.eigene.push({id:nid(),on:true,ti:'',tx:'',von:heuteK(),bis:dPlus(heuteK(),30),ziel:'termin',ort:'beide',icon:'spark',farbe:'rot',cd:false}));const i=$$('.ake [data-f="ti"]').pop();if(i)i.focus();return}
+ const dl=t.closest('[data-akdel]');if(dl){if(dl.dataset.sure!=='1'){dl.dataset.sure='1';dl.textContent='Wirklich löschen?';return}const id=dl.closest('.ake').dataset.id;akRe(F,A=>{A.eigene=A.eigene.filter(x=>x.id!==id)});admToast('Gelöscht – erst mit „Aktionen speichern“ endgültig.')}});
+$('#adm').addEventListener('input',e=>{const F=e.target.closest&&e.target.closest('#admAktF');if(!F)return;ADM.dirty=1;const c=e.target.closest('.ake');let A;try{A=akCollect(F)}catch(_){return}
+ if(c){const x=A.eigene.find(y=>y.id===c.dataset.id),p=c.querySelector('.akpv');if(x&&p)p.innerHTML=akStrip(x,true);const ic=c.querySelector('.akh .ic');if(x&&ic){const f=AK_FARB[x.farbe]||AK_FARB.rot;ic.style.setProperty('--c1',f[0]);ic.style.setProperty('--c2',f[1]);ic.innerHTML='<svg viewBox="0 0 24 24"><use href="#i-'+esc(x.icon)+'"/></svg>'}c.classList.toggle('is-off',!(x&&x.on))}
+ else{const k=e.target.closest('.akc');if(k&&e.target.name&&/Aus$/.test(e.target.name))k.classList.toggle('is-off',!e.target.checked)}
+ akPlanRender(A)});
+$('#adm').addEventListener('change',e=>{if(e.target.closest&&e.target.closest('#admAktF')&&(e.target.type==='radio'||e.target.tagName==='SELECT'||e.target.type==='checkbox'))e.target.dispatchEvent(new Event('input',{bubbles:true}))});
 
 /* ---------- Ansicht: Protokoll ---------- */
 function admProtokoll(b){const it=(ADM.prot&&ADM.prot.items)||[],us=[...new Set(it.map(x=>x.u))],f=ADM.pf||'';const L=it.filter(x=>!f||x.u===f);
@@ -5869,10 +6048,13 @@ if(AN.on){let r='direkt';try{const u=document.referrer?new URL(document.referrer
 {const s0=show;show=function(v,a,f){s0(v,a,f);anHit('pv');anHit('s_'+v)}}
 {const l0=lgShow;lgShow=function(k,d){l0(k,d);try{const m=LG.list[LG.i];if(m)anHit('b_'+rk(m))}catch(_){}}}
 document.addEventListener('click',e=>{if(!AN.on)return;const t=e.target.closest&&e.target.closest('a,button');if(!t||t.closest('#adm')||t.dataset.noan)return;const h=t.getAttribute('href')||'';let k='';
+ {const av=t.closest('[data-akv]');if(av)anHit('ak_'+av.dataset.akv+'_k')}
  if(h.startsWith('tel:'))k='tel';else if(h.includes('wa.me/'+WA))k='wa';else if(h.startsWith('mailto:'))k='mail';else if(/google\.[a-z.]+\/maps|maps\.app|maps\.google/.test(h))k='route';
  else if(/g\.page|search\.google.*review/.test(h))k='bewertung';else if(/instagram\.com|facebook\.com\/velo/.test(h))k='social';else if(t.matches('[data-pf]'))k='probefahrt';else if(t.matches('[data-ask]'))k='anfragerad';
  else if(t.matches('[data-merk]'))k='merk';else if(h==='#finder')k='finder';else if(h==='#dienstrad')k='rechner';else if(t.matches('[data-pre]')||h==='#termin')k='termin';
  if(k)anHit('c_'+k)},true);
+/* Aktionen (Tiry 02.12.2026): „gesehen“ = einmal je Seitenaufruf mindestens zu 20 % im Bild */
+{const seen={};let io=null;akObsFn=()=>{if(!AN.on||!('IntersectionObserver' in window))return;if(!io)io=new IntersectionObserver(es=>es.forEach(x=>{if(!x.isIntersecting)return;const k=x.target.dataset.akv;io.unobserve(x.target);if(!k||seen[k])return;seen[k]=1;anHit('ak_'+k+'_v')}),{threshold:.2});$$('[data-akv]').forEach(el=>{if(!el._akio){el._akio=1;io.observe(el)}})};akObsFn()}
 {const f=$('#tf');if(f)f.addEventListener('submit',()=>{if(!$('#tErr').textContent)setTimeout(()=>{if(!$('#tErr').textContent)anHit('c_anfrage')},0)})}
 {const r0=rfResult;rfResult=function(){r0();anHit('c_finderok')}}
 /* ---------- Analyse 2 (Tiry 30.11.2026): Verweildauer, Einstieg/Ausstieg, Scrolltiefe, Technik, Ladezeit, Kampagnen, Anfragen je Herkunft.
@@ -6191,9 +6373,13 @@ $('#adm').addEventListener('submit',async e=>{const F=e.target;
   try{await admSetSave({ausnahmen:L},'Ausnahme eingetragen: '+(a.txt?a.txt+' ':'')+dSpan(a)+' · '+ausZeit(a));admRender()}catch(_){admToast('Speichern fehlgeschlagen.')}return}
  if(F.id==='admMelF'){e.preventDefault();const m={on:F.on.checked,txt:F.txt.value.trim(),typ:F.typ.value,link:F.link.value,von:F.von.value,bis:F.bis.value};
   try{await admSetSave({meldung:m},m.on?'Hinweis gesetzt: „'+m.txt+'“':'Hinweis ausgeschaltet');admRender()}catch(_){admToast('Speichern fehlgeschlagen.')}return}
- if(F.id==='admAktF'){e.preventDefault();const A={winterAus:!F.winterAus.checked,gutAus:!F.gutAus.checked,fjAus:!F.fjAus.checked,gutTxt:F.gutTxt.value.trim()};
-  const nm={winterAus:'Winter-Aktion',gutAus:'Gutscheine',fjAus:'Frühjahrs-Check'},o=SITE.aktion||{},ch=Object.keys(nm).filter(k=>!!o[k]!==A[k]).map(k=>nm[k]+(A[k]?' aus':' an'));
-  try{await admSetSave({aktion:A},'Aktionen: '+(ch.join(', ')||'Text geändert'));admRender()}catch(_){admToast('Speichern fehlgeschlagen.')}}});
+ if(F.id==='admAktF'){e.preventDefault();const A=akCollect(F),o=SITE.aktion||{};
+  if(!A.zr.w[0]||!A.zr.w[1]||A.zr.w[1]<A.zr.w[0]){admToast('Winter-Aktion: Ende muss nach dem Start liegen.');return}
+  if(['g','f'].some(k=>A.zr[k].some(x=>!/^\d{2}-\d{2}$/.test(x)))){admToast('Bitte alle Zeiträume ausfüllen.');return}
+  const bad=A.eigene.find(x=>!x.ti||(x.von&&x.bis&&x.bis<x.von));if(bad){admToast(!bad.ti?'Jede eigene Aktion braucht einen Titel.':'„'+bad.ti+'“: Bis-Datum liegt vor dem Von-Datum.');return}
+  const nm={winterAus:'Winter-Aktion',gutAus:'Gutscheine',fjAus:'Frühjahrs-Check'},ch=Object.keys(nm).filter(k=>!!o[k]!==A[k]).map(k=>nm[k]+(A[k]?' aus':' an'));
+  if(JSON.stringify(o.zr||{})!==JSON.stringify(A.zr))ch.push('Zeiträume');const n0=(o.eigene||[]).length,n1=A.eigene.length;if(n0!==n1)ch.push('eigene Aktionen '+n0+' → '+n1);else if(JSON.stringify(o.eigene||[])!==JSON.stringify(A.eigene))ch.push('eigene Aktionen geändert');
+  try{await admSetSave({aktion:A},'Aktionen: '+(ch.join(', ')||'Text geändert'));ADM.akDraft=null;admRender()}catch(_){admToast('Speichern fehlgeschlagen.')}}});
 
 /* ===================== Claude (KI) im Admin (13.11.2026): Wunsch schreiben → Claude ändert die Homepage → live ===================== */
 const CL={L:null,gh:undefined,un:null,err:'',set:false,iv:0,busy:false};
