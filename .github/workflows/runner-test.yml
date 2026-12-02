@@ -1,0 +1,29 @@
+name: Runner-Test
+
+# Tiry 02.12.2026: prüft, ob ein eigener PC (Velocenter-Runner, Label „velocenter“) Arbeit übernimmt und alle Werkzeuge hat,
+# die die Automatiken brauchen. Start: Actions → „Runner-Test“ → Run workflow. Ändert nichts, veröffentlicht nichts.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: [self-hosted, velocenter]
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rechner und Werkzeuge
+        run: |
+          echo "Rechner: $RUNNER_NAME · $(nproc) Kerne · $(free -g | awk '/Mem/{print $2}') GB RAM · $(df -h . | awk 'NR==2{print $4}') frei"
+          uname -sr
+          node -v; python3 -V; git --version; gh --version | head -1; ffmpeg -version | head -1; jq --version
+          sudo -n true && echo "sudo ohne Passwort: ok"
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Browser für Messungen (wie Tempo-Wächter)
+        run: |
+          npm i -q --no-save --prefix "$RUNNER_TEMP/pw" playwright@1.63.0
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright" install --with-deps chromium >/dev/null
+          NODE_PATH="$RUNNER_TEMP/pw/node_modules" node -e "require('playwright').chromium.launch().then(async b=>{const p=await b.newPage();await p.goto('https://www.velo-center.de/');console.log('Browser ok:',await p.title());await b.close()})"
