@@ -1,0 +1,29 @@
+name: Bosch-Display-Bilder prüfen (temporär)
+on:
+  push:
+    branches: [claude/practical-wozniak-y13yur]
+    paths: ['.github/workflows/bosch-bilder-test.yml']
+jobs:
+  holen:
+    runs-on: [self-hosted, velocenter]
+    steps:
+      - run: |
+          set -u; rm -rf bosch; mkdir bosch; cd bosch
+          for u in \
+            https://www.bosch-ebike.com/fileadmin/_processed_/d/3/csm_Bosch-eBike-Kiox500-Tourplus-BES3-MY2024-EN_1920x1440_Table-Dynamic_ef5e2cd6ab.png \
+            https://www.bosch-ebike.com/fileadmin/_processed_/d/2/csm_Bosch-eBike-Purion200-Tourplus-BES3-MY2024_1920x1440_Table-Dynamic_5c71bb1fcc.png \
+            https://www.bosch-ebike.com/fileadmin/_processed_/6/e/csm_EN-Bosch-eBike-Kiox300-eMTB-Statusbar-Battery-BES3-MY2022_1920x1440_Table-Dynamic_e45754ae7c.png \
+            https://www.bosch-ebike.com/fileadmin/_processed_/f/1/csm_EN-Bosch-eBike-Intuvia200-Tour_-Distance-BES3-MY2027_1920x1440_Table-Dynamic_104ba8780e.png \
+            https://www.bosch-ebike.com/fileadmin/_processed_/3/e/csm_EN-Bosch-eBike-Intuvia100-Tour-Distance-BES3-MY2023_1920x1440_Table-Dynamic_c0dbed804b.png \
+            https://www.bosch-ebike.com/fileadmin/_processed_/4/a/csm_EN-Bosch-eBike-Kiox400C-eMTB-BES3-MY2026_1920x1440_Table-Dynamic_8d35a43ecd.png \
+            https://www.bosch-ebike.com/fileadmin/_processed_/8/c/csm_Bosch-eBike-Purion400-eMTB-BES3-MY2025_1920x1440_Table-Dynamic_89f467023b.png \
+            https://www.bosch-ebike.com/fileadmin/_processed_/e/1/csm_Bosch-eBike-LEDRemote-BES3-MY2022_1920x1440_Table-Dynamic_2d56a41677.png \
+            https://www.bosch-ebike.com/fileadmin/_processed_/9/9/csm_EN-Bosch-eBike-SmartphoneGrip-Smartphone-Ride-Tour-FFM-BES3-MY2026-p1_1920x1440_Table-Dynamic_3374bdd1eb.png ; do
+            curl -sS -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" -o "$(basename $u)" -w "%{http_code} %{content_type} %{size_download} $(basename $u)\n" "$u" || true
+          done
+          ls -la
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bosch-bilder
+          path: bosch/
+          retention-days: 1
