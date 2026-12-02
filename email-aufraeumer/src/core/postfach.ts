@@ -48,6 +48,15 @@ export interface MailAnhang { name: string; mime: string; groesse: number; mailI
 /** Bilder der gestalteten Mail. persoenlich = auf dem Gerät erzeugt (Kopfbild mit Name/Datum, Name als Leuchtschrift). */
 export interface MailBildBytes { kopf: Uint8Array; logo: Uint8Array; anruf?: Uint8Array; whatsapp?: Uint8Array; karte?: Uint8Array; persoenlich?: boolean }
 
+/** Gmail-Ausschnitte kommen HTML-maskiert (z. B. Tiry&#39;s) – für die Anzeige zurückwandeln. */
+export function entmaskiere(t: string): string {
+  const n: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
+  return t.replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (g, e: string) => {
+    if (e[0] === '#') { const c = e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10); return Number.isFinite(c) ? String.fromCodePoint(c) : g; }
+    return n[e.toLowerCase()] ?? g;
+  });
+}
+
 export class Postfach {
   private cache = new Map<string, { mail: Mail; zeit: number }>();
   /** Vollständige Mails (vorgeladen), damit das Öffnen sofort geht. */
@@ -83,7 +92,7 @@ export class Postfach {
     const k = this.kategorieVon(m.id, m.labelIds);
     return {
       id: m.id, threadId: m.threadId, von: von.name || von.adresse, vonAdresse: von.adresse, betreff: dekodiereMimeWort(m.headers['subject'] ?? ''),
-      vorschau: m.snippet, datum: m.internalDate, ungelesen: m.labelIds.includes('UNREAD'), stern: m.labelIds.includes('STARRED'),
+      vorschau: entmaskiere(m.snippet ?? ''), datum: m.internalDate, ungelesen: m.labelIds.includes('UNREAD'), stern: m.labelIds.includes('STARRED'),
       anhang: /multipart\/mixed/i.test(m.headers['content-type'] ?? ''), kategorie: k, labelIds: m.labelIds,
     };
   }
@@ -99,8 +108,8 @@ export class Postfach {
     if (fehlt.length) for (const m of await this.gmail.holeMetadaten(fehlt)) this.cache.set(m.id, { mail: m, zeit: jetzt });
     if (this.cache.size > 3000) for (const k of [...this.cache.keys()].slice(0, 1000)) this.cache.delete(k);
     let zeilen = r.ids.map((id) => this.cache.get(id)?.mail).filter((m): m is Mail => !!m).map((m) => this.zeile(m));
-    // Abgleich-Entwürfe des Programms (PC ⇄ Handy) sind keine Mails – nicht unter „Entwürfe“ zeigen
-    if (ordnerId === 'DRAFT') zeilen = zeilen.filter((z) => !z.betreff.startsWith("Tiry's Mails · "));
+    // Abgleich-Entwürfe des Programms (PC ⇄ Handy) sind keine Mails – nirgends zeigen (auch nicht in Suchtreffern)
+    zeilen = zeilen.filter((z) => !(z.labelIds.includes('DRAFT') && z.betreff.startsWith("Tiry's Mails · ")));
     return { zeilen, weiter: r.nextPageToken, gesamt: r.geschaetzt };
   }
 

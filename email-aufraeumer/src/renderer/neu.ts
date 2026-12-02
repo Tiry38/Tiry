@@ -2,6 +2,11 @@
 // Pflege: Bei jeder Änderung, die Tiry merkt, oben einen Eintrag mit der nächsthöheren Nummer ergänzen (einfaches Deutsch).
 
 export const NEU: Array<{ nr: number; datum: string; texte: string[] }> = [
+  { nr: 20, datum: '02.12.2026', texte: [
+    'Suche: läuft wie bei Gmail über das ganze Postfach (auch Archiv, Ordner, Spam, Papierkorb) – das steht jetzt auch im Titel, und links ist dabei kein Ordner mehr markiert.',
+    'Ordner anklicken beendet eine laufende Suche.',
+    'Die internen Abgleich-Entwürfe (PC ⇄ Handy) tauchen nicht mehr in Suchtreffern auf; Vorschau zeigt „Tiry\'s“ statt „Tiry&#39;s“.',
+  ] },
   { nr: 19, datum: '01.12.2026', texte: [
     'Großer Prüf-Durchgang: über 60 Fehler gefunden und behoben – jeder mit einem eigenen Test.',
     'Papierkorb leeren mit einem Klick (endgültig, mit Rückfrage). Dafür einmal neu bei Google anmelden: Einstellungen → Konto → „Neu anmelden“.',

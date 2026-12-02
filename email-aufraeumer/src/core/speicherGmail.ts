@@ -72,7 +72,8 @@ export class SpeicherGmail implements GmailPort {
   /** Volltexte für Demo/Tests: id → { html, text } */
   inhalte = new Map<string, { html?: string; text?: string }>();
   async listeOrdner(labelId: string | null, q: string, pageToken?: string, max = 50) {
-    let alle = [...this.mails.values()].filter((m) => (labelId ? m.labelIds.includes(labelId) : !m.labelIds.includes('TRASH') && !m.labelIds.includes('SPAM')));
+    // wie Gmail: ohne Ordner nicht in Papierkorb/Spam – außer mit „in:anywhere“ (Suche überall)
+    let alle = [...this.mails.values()].filter((m) => (labelId ? m.labelIds.includes(labelId) : /(^|\s)in:anywhere/.test(q) || (!m.labelIds.includes('TRASH') && !m.labelIds.includes('SPAM'))));
     if (/(^|\s)in:inbox/.test(q)) alle = alle.filter((m) => m.labelIds.includes('INBOX'));
     if (/(^|\s)is:unread/.test(q)) alle = alle.filter((m) => m.labelIds.includes('UNREAD'));
     if (/(^|\s)-is:starred/.test(q)) alle = alle.filter((m) => !m.labelIds.includes('STARRED'));

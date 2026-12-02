@@ -181,7 +181,7 @@ export class PostfachUI {
         const zahl = (ev.target as Element).closest('b');
         const feld = this.wurzel.querySelector<HTMLInputElement>('#pf-suche');
         if (zahl) { this.suche = b.dataset.ordner === 'INBOX' ? 'is:unread in:inbox' : `is:unread label:${(this.ordner.find((o) => o.id === b.dataset.ordner)?.name ?? '').replace(/\s+/g, '-')}`; if (feld) feld.value = this.suche; }
-        else if (this.suche.startsWith('is:unread')) { this.suche = ''; if (feld) feld.value = ''; }
+        else if (this.suche) { this.suche = ''; if (feld) feld.value = ''; } // Ordner gewählt → Suche beenden, nur diesen Ordner zeigen
         this.ordnerWaehlen(b.dataset.ordner!);
       });
     }
@@ -233,7 +233,8 @@ export class PostfachUI {
     this.laedt = true;
     const ol = $('#pf-zeilen', this.wurzel);
     const name = this.ordner.find((o) => o.id === this.aktiv)?.name ?? 'Posteingang';
-    $('#pf-titel', this.wurzel).textContent = this.suche ? `Suche: „${this.suche}“` : name;
+    $('#pf-titel', this.wurzel).textContent = this.suche ? `„${this.suche}“ – im ganzen Postfach` : name;
+    for (const b of this.wurzel.querySelectorAll<HTMLButtonElement>('button[data-ordner]')) b.toggleAttribute('aria-current', !this.suche && b.dataset.ordner === this.aktiv);
     ($('#pf-alles', this.wurzel) as HTMLElement).hidden = this.aktiv !== 'INBOX' || !!this.suche;
     ($('#pf-gelesen', this.wurzel) as HTMLElement).hidden = ['SENT', 'TRASH', 'DRAFT', 'SPAM'].includes(this.aktiv) || !!this.suche;
     ($('#pf-spamweg', this.wurzel) as HTMLElement).hidden = this.aktiv !== 'SPAM' || !!this.suche;
