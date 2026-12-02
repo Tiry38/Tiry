@@ -5169,7 +5169,7 @@ function admWire(db){ADM.db=db;
 /* Besucher lesen bei Firebase nur „pub/lager“: nach jeder Änderung schreibt der Admin eine Kopie */
 function fbPubLater(){clearTimeout(FB.pubT);FB.pubT=setTimeout(()=>{const j=JSON.stringify(ADM.rows);if(j===FB.pub)return;
  if(j.length>900000){admToast('Achtung: zu viele Daten für die Homepage.');return}
- ADM.db.doc('pub/lager').set({rows:ADM.rows,ts:Date.now()}).then(()=>{FB.pub=j}).catch(()=>admToast('Homepage-Kopie nicht gespeichert – bitte nochmal speichern.'))},1200)}
+ ADM.db.doc('pub/lager').set({rows:ADM.rows,ts:Date.now()}).then(()=>{FB.pub=j;tvAnstoss()}).catch(()=>admToast('Homepage-Kopie nicht gespeichert – bitte nochmal speichern.'))},1200)}
 if(FBC)fbPublic();else(async()=>{try{const db=await claude.use('db');if(db)admWire(db)}catch(e){}})();
 new MutationObserver(fotoFix).observe($('#adm'),{childList:true,subtree:true});
 function admDeals(){const b=$('#lgDeals');if(b&&ADM.set.dealsAus)b.hidden=true}
@@ -5229,7 +5229,7 @@ function admNav(){const A=admAll(),E=A.map(x=>({x,F:admEff(x)}));
  $('#admTabs').innerHTML=G.map(([t,ks])=>'<div class="agp">'+(t?'<p class="agl">'+t+'</p>':'')+ks.filter(k=>ADM_TAB[k]).map(btn).join('')+'</div>').join('')+Object.keys(ADM_TAB).filter(k=>!used.has(k)).map(btn).join('');
  if(typeof admMe==='function')admMe()}
 function admRender(){if(!ADM.ok)return;admNav();const t=ADM_TAB[ADM.tab]||ADM_TAB.dash;$('#admTitle').textContent=t[0];$('#admSub').textContent=t[1];
- const b=$('#admBody');({dash:admDash,raeder:admList,fotos:admFotos,angebote:admDealsV,neu:()=>{b.innerHTML='<div class="admempty"><p>Das Formular ist rechts geöffnet.</p><button type="button" class="cta" data-anew>Neues Rad anlegen</button></div>';admForm(null)},import:admImport,seite:admSeite,bewertungen:admBew,livegang:admLive}[ADM.tab]||admDash)(b)}
+ const b=$('#admBody');({dash:admDash,raeder:admList,fotos:admFotos,angebote:admDealsV,neu:()=>{b.innerHTML='<div class="admempty"><p>Das Formular ist rechts geöffnet.</p><button type="button" class="cta" data-anew>Neues Rad anlegen</button></div>';admForm(null)},import:admImport,seite:admSeite,bewertungen:admBew,livegang:admLive}[ADM.tab]||admDash)(b);if(!ADM_TAB[ADM.tab]||ADM.tab==='dash')tvCard(b)}
 function admDash(b){const D=admBase()||{},A=admAll(),M=LG.M||[],n=D.anzahl||{};
  const vs=M.flatMap(m=>m.v),nRes=vs.filter(v=>v.res).length,deals=A.filter(x=>!x.o.hidden).flatMap(x=>admEff(x).filter(f=>!f._hid&&f.angebot&&f.preis>f.angebot)),mx=Math.max(0,...deals.map(v=>v.preis-v.angebot));
  const nNoPic=vs.filter(v=>!v.bild).length,nHid=A.filter(x=>x.o.hidden).length+A.reduce((s,x)=>s+Object.values((x.imp&&x.o.v)||{}).filter(o=>o.hidden).length,0),nOwn=A.filter(x=>!x.imp).length,nChg=A.filter(x=>x.imp&&x.o.v&&Object.keys(x.o.v).length).length;
@@ -5400,7 +5400,7 @@ $('#adm').addEventListener('click',async e=>{const t=e.target;
  if(t.closest('#admReset')){const b=t.closest('#admReset');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich zurücksetzen?';return}const E=ADM.edit;try{await ADM.db.doc('lager/'+E.id).set({key:E.id,hidden:!!(ADM.rows[E.id]||{}).hidden,v:{},ts:Date.now()});admToast('Zurückgesetzt.');admLog('Änderungen zurückgesetzt · '+admNm(E.id));admDrClose();setTimeout(admRender,260)}catch(_){}return}
  if(t.closest('#admBzX')){ADM.imp=null;admRender();return}
  if(t.closest('#admBzGo')){const P=ADM.imp,b=t.closest('#admBzGo');b.disabled=true;b.textContent='Wird übernommen …';
-  try{const d={stand:P.stand,quelle:P.quelle,anzahl:P.anzahl,raeder:P.raeder,ts:Date.now()};if(JSON.stringify(d).length>250000)throw {code:'zu_gross'};await ADM.db.doc('bestand/aktuell').set(d);ADM.imp=null;admToast('Neuer Bestand ist online.');admLog('Neuer Veloport-Bestand eingespielt ('+P.raeder.length+' Modelle)');ADM.tab='dash';admRender()}
+  try{const d={stand:P.stand,quelle:P.quelle,anzahl:P.anzahl,raeder:P.raeder,ts:Date.now()};if(JSON.stringify(d).length>250000)throw {code:'zu_gross'};await ADM.db.doc('bestand/aktuell').set(d);ADM.imp=null;admToast('Neuer Bestand ist online.');tvAnstoss();admLog('Neuer Veloport-Bestand eingespielt ('+P.raeder.length+' Modelle)');ADM.tab='dash';admRender()}
   catch(err){b.disabled=false;b.textContent='Bestand übernehmen';admToast(err&&err.code==='zu_gross'?'Bestand zu groß für einen Speicherplatz – bitte melden.':'Übernehmen fehlgeschlagen – bitte nochmal.')}return}
  if(t.closest('#admBzReset')){const b=t.closest('#admBzReset');if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Wirklich auf Datei-Bestand zurück?';return}try{await ADM.db.doc('bestand/aktuell').delete();LG.DB=null;admRefresh();admToast('Datei-Bestand ist wieder aktiv.');admLog('Bestand auf Datei-Stand zurückgesetzt');admRender()}catch(_){admToast('Ging nicht – bitte nochmal.')}return}});
 $('#adm').addEventListener('change',async e=>{const t=e.target;
@@ -6536,6 +6536,25 @@ $('#adm').addEventListener('submit',async e=>{const F=e.target;
 /* ---------- Bilder-Agent (Admin → Fotos): Bericht aus #bilderBericht, Start/Freigabe per GitHub-Lauf homepage-bilder.yml ---------- */
 const BA={run:undefined,t:0,warte:{},weg:{},start:(()=>{try{return +sessionStorage.getItem('vc_bast')||0}catch(_){return 0}})()},BA_WF='homepage-bilder.yml';
 const BAB=(()=>{try{return JSON.parse(document.getElementById('bilderBericht').textContent)||{}}catch(_){return {}}})();
+/* ---------- Velo-TV (Tiry 02.12.2026): Showroom-Video nur noch bei Änderungen statt Dauer-Wächter; Ein/Aus hier im Admin ----------
+   Ein/Aus = Workflow velo-tv-showroom.yml bei GitHub an/aus (gleicher Start-Zugang wie Claude/Bilder-Agent, geheim/github).
+   Nach „Bestand übernehmen“ und jeder Lager-Änderung wird der Video-Bau 60 s später einmal angestoßen (mehrere Änderungen = ein Start);
+   er prüft selbst, ob sich am Showroom etwas geändert hat. Aus = GitHub lehnt den Start ab, der Fernseher zeigt das letzte Video weiter. */
+const TV={wf:'velo-tv-showroom.yml',an:undefined,t:0,l:0,n:0};
+function tvApi(p,o){return fetch('https://api.github.com/repos/'+CL_REPO+'/actions/workflows/'+TV.wf+p,Object.assign({headers:{Authorization:'Bearer '+CL.gh.token,Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28','Content-Type':'application/json'}},o||{}))}
+function tvAnstoss(sofort){clearTimeout(TV.t);TV.t=setTimeout(()=>{if(!baGh()||TV.an===false)return;tvApi('/dispatches',{method:'POST',body:JSON.stringify({ref:'main'})}).then(r=>{if(r.status===204)admLog('Velo-TV: Prüfung auf neues Showroom-Video angestoßen')}).catch(()=>{})},sofort?1500:60000)}
+function tvCard(b){const ok=!!baGh();
+ if(!ok&&CL.gh!==undefined&&TV.n<4){TV.n++;setTimeout(()=>{if(ADM.tab==='dash'&&!ADM.dirty)admRender()},1500)}
+ if(ok&&TV.an===undefined&&!TV.l){TV.l=1;tvApi('').then(r=>r.ok?r.json():null).then(j=>{TV.l=0;if(j)TV.an=j.state==='active';else TV.an=null;if(ADM.tab==='dash'&&!ADM.dirty)admRender()}).catch(()=>{TV.l=0;TV.an=null})}
+ const s=document.createElement('section');s.className='acard tvcard';
+ const txt=!ok?'Erst unter „Claude (KI)“ den Start-Zugang eintragen – dann lässt sich Velo-TV hier ein- und ausschalten.':TV.an===undefined?'Zustand wird geladen …':TV.an===null?'GitHub nicht erreichbar – später nochmal öffnen.':TV.an?'<b>Ein</b> – nach jeder Änderung am Bestand oder Lager prüft Velo-TV, ob ein neues Showroom-Video nötig ist. Ohne Änderung passiert nichts.':'<b>Aus</b> – es werden keine neuen Showroom-Videos gebaut. Der Fernseher zeigt das letzte Video weiter.';
+ s.innerHTML='<h4>Velo-TV · Showroom-Video</h4><p class="admnote">'+txt+'</p>'+(ok&&typeof TV.an==='boolean'?'<button type="button" class="apill" data-tvsw>'+(TV.an?'Ausschalten':'Einschalten')+'</button>':'');
+ b.appendChild(s)}
+document.addEventListener('click',async e=>{const t=e.target.closest&&e.target.closest('[data-tvsw]');if(!t||!baGh())return;t.disabled=true;const an=!TV.an;
+ try{let r;try{r=await tvApi(an?'/enable':'/disable',{method:'PUT'})}catch(_){throw new Error('Keine Verbindung zu GitHub.')}
+  if(r.status!==204)throw new Error(r.status===401?'Start-Zugang abgelaufen – in „Claude (KI)“ neu eintragen.':'GitHub meldet Fehler '+r.status+'.');
+  TV.an=an;admToast(an?'Velo-TV-Videos: Ein':'Velo-TV-Videos: Aus');admLog('Velo-TV-Videos '+(an?'eingeschaltet':'ausgeschaltet'));if(an)tvAnstoss(1)}
+ catch(x){admToast(x.message)}if(ADM.tab==='dash')admRender()});
 function baGh(){if(CL.gh===undefined&&ADM.db){CL.gh=null;ADM.db.doc('geheim/github').get().then(x=>{CL.gh=x.exists?x.data():null;if(ADM.tab==='fotos')admRender()}).catch(()=>{})}return CL.gh&&CL.gh.token||''}
 async function baRun(force){if(!baGh()||(!force&&Date.now()-BA.t<15000))return;BA.t=Date.now();
  try{const r=await fetch('https://api.github.com/repos/'+CL_REPO+'/actions/workflows/'+BA_WF+'/runs?per_page=1',{headers:{Authorization:'Bearer '+CL.gh.token,Accept:'application/vnd.github+json'}});if(!r.ok)throw 0;BA.run=((await r.json()).workflow_runs||[])[0]||null}catch(_){BA.run=null}

@@ -89,7 +89,7 @@ jobs:
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          claude_args: '--model opus --effort high --allowedTools "Read,Edit,Write,Glob,Grep,Bash(python3 velocenter-homepage/tools/*),Bash(node velocenter-homepage/tools/*)" --max-turns 80'
+          claude_args: '--model opus --effort high --allowedTools "Read,Edit,Write,Glob,Grep,Bash(python3 velocenter-homepage/tools/*),Bash(node velocenter-homepage/tools/*)" --max-turns 150'
           prompt: |
             Du bist der Tempo-Notdienst der Homepage www.velo-center.de (Quelle: velocenter-homepage/, Regeln in
             velocenter-homepage/ENTSCHEIDUNGEN.md und CLAUDE.md). Der Tempo-Wächter hat gemessen, dass Seiten im
@@ -121,10 +121,10 @@ jobs:
         if: steps.claude.outcome == 'failure'
         run: |
           # Früher verschluckt (continue-on-error) – jetzt sichtbar im Lauf und im Bericht.
-          echo "::error::Claude-Notdienst ist nicht gelaufen (Auslöser: ${{ github.event_name }}) – Log des Schritts „Claude-Notdienst arbeitet“ ansehen."
+          echo "::warning::Claude-Notdienst nicht regulär beendet (Auslöser: ${{ github.event_name }}; z. B. Schritt-Grenze erreicht oder Fehler) – seine Änderungen werden trotzdem gegengeprüft. Log: „Claude-Notdienst arbeitet“."
           python3 - <<PY
           import json; f='$RUNNER_TEMP/tempo.json'; r=json.load(open(f))
-          r['massnahme']=(r.get('massnahme','')+' Claude-Notdienst ausgefallen (Auslöser ${{ github.event_name }}).').strip()
+          r['massnahme']=(r.get('massnahme','')+' Claude-Notdienst nicht regulär beendet (Auslöser ${{ github.event_name }}).').strip()
           json.dump(r,open(f,'w'),ensure_ascii=False,indent=1)
           PY
 
