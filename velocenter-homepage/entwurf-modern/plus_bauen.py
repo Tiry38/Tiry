@@ -100,10 +100,16 @@ if not LIVEMODUS:
     rep('<link rel="canonical" href="https://www.velo-center.de/">\n', '')
 
 # ---------------------------------------------------------------- Punkt 4: Bilder
+# Tempo (Tiry 02.12.2026): Handy (Pixel 7: 78vw = 321 px × 2,625 = 844 Gerätepixel) lud die 900er-Datei. Eigene 848er-Stufe
+# (≥ angezeigte Pixel → gleiche Schärfe, 11 KB weniger vor dem Hauptbild). Bewusst KEINE Standard-Breite → nicht in PVV/PV().
+HERO_SRCSET = srcset('img/p-isy.webp')
+if os.path.isfile(os.path.join(REPO_IMG, 'p-isy-848.webp')):
+    shutil.copy2(os.path.join(REPO_IMG, 'p-isy-848.webp'), os.path.join(LIMG, 'p-isy-848.webp'))  # Live kopiert nur Bilder aus der Quelle
+    HERO_SRCSET = HERO_SRCSET.replace('img/p-isy-900.webp 900w', 'img/p-isy-848.webp 848w, img/p-isy-900.webp 900w', 1)
 # 4a) Hero: erstes Rad mit srcset + fetchpriority, weitere Räder als 900er-Variante (VM.run liest currentSrc/src → bleibt gleich)
 rep('<img class="hb" src="img/p-isy.webp" alt="i:SY E-Kompaktrad" data-l="img/marke-isy.svg" width="1600" height="1104">',
     '<img class="hb" src="%s" srcset="%s" sizes="(max-width: 980px) 78vw, 560px" fetchpriority="high" decoding="async" '
-    'alt="i:SY E-Kompaktrad" data-l="img/marke-isy.svg" width="1600" height="1104">' % (var('img/p-isy.webp', 900), srcset('img/p-isy.webp')))
+    'alt="i:SY E-Kompaktrad" data-l="img/marke-isy.svg" width="1600" height="1104">' % (var('img/p-isy.webp', 900), HERO_SRCSET))
 for f in ('p-ktm', 'p-qio-eins-fineline', 'p-vdv-aebpro', 'p-vanraam', 'p-gudereit', 'p-victoria-veloa7'):
     rep('<img class="hb off" data-src="img/%s.webp"' % f, '<img class="hb off" decoding="async" data-src="%s"' % var('img/%s.webp' % f, 900))
 rep('<img class="hlg" id="hlg" src="img/marke-isy.svg"', '<img class="hlg" id="hlg" fetchpriority="high" src="img/marke-isy.svg"')
