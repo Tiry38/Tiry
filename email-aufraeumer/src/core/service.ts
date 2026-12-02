@@ -20,6 +20,8 @@ import type { Schutz } from './types';
 import * as gedaechtnis from './gedaechtnis';
 import type { PostAktion } from './postfach';
 import { parseAdresse } from './headers';
+import { istVelocenter, velocenterArt, vcOrdner, gleicheAusgabe } from './velocenter';
+import { zerlegeVoll } from './mime';
 
 export type DienstStatus = 'nicht_angemeldet' | 'startet' | 'trockenlauf' | 'laeuft' | 'fehler' | 'angehalten';
 
@@ -272,6 +274,11 @@ export class Aufraeumer extends Ereignisse {
     }
 
     let id: number;
+    // Velocenter Hessert: feste Ordner (Abrechnungen / Zeiten / Velocenter) – Tirys Wunsch, geht vor allem anderen
+    if (istVelocenter(s.absender)) {
+      const vc = await this.velocenterEinordnen(mail, s, entscheidung, durchlauf, e.trockenlauf, zeit);
+      if (vc !== null) { this.db.markiereVerarbeitet(mail.id, zeit); if (!still) this.emit('aktion', this.db.eintrag(vc)); return true; }
+    }
     const ordner = this.ordnerFuer(mail, s, schutz, entscheidung);
     // Ordner-Gedächtnis: Tiry hat solche Mails schon selbst in einen Ordner gelegt → genauso machen
     const gelernt = await this.gelernterOrdner(mail, s, schutz, entscheidung);
@@ -361,6 +368,34 @@ export class Aufraeumer extends Ereignisse {
   }
 
   /** Was sagt das Gedächtnis zu dieser Mail? Nie bei Spam/Betrug, Stern oder Weißer Liste; nur in Ordner, die es noch gibt. */
+  /** Velocenter-Mail in ihren festen Ordner; bei einem neuen Newsletter ältere Fassungen derselben Ausgabe in den Papierkorb. */
+  private async velocenterEinordnen(mail: Mail, s: Signale, e: Entscheidung, durchlauf: string, trocken: boolean, zeit: number): Promise<number | null> {
+    let dateien: string[] = [];
+    try { dateien = zerlegeVoll(await this.gmail.holeVoll(mail.id)).anhaenge.filter((a) => !a.inline).map((a) => a.name); } catch { /* ohne Anhangnamen weiter */ }
+    const art = velocenterArt(s.absender, s.betreff, dateien);
+    if (!art) return null;
+    const ziel = vcOrdner(art);
+    const plan: Plan = { aktionen: ['label'], add: [ziel], remove: [], papierkorb: false, abmelden: false };
+    if (mail.labelIds.includes('INBOX')) { plan.remove.push('INBOX'); plan.aktionen.push('archivieren'); }
+    let weg = 0;
+    if (art === 'newsletter' && !trocken) {
+      // ältere Fassungen derselben Ausgabe (gleicher Betreff, vom Velocenter, ohne Stern) → Papierkorb
+      try {
+        const lid = await this.aus.labelId(ziel);
+        const r = await this.gmail.listeOrdner(lid, '-is:starred', undefined, 50);
+        const andere = (await this.gmail.holeMetadaten(r.ids.filter((x) => x !== mail.id)))
+          .filter((m) => m.internalDate <= mail.internalDate && gleicheAusgabe(m.headers.subject ?? '', s.betreff)
+            && istVelocenter((m.headers.from ?? '').match(/<([^>]+)>/)?.[1] ?? (m.headers.from ?? '')));
+        for (const m of andere) { await this.gmail.trash(m.id); weg++; }
+      } catch (err) { this.log(`Velocenter-Newsletter: ältere Fassungen nicht entfernt (${(err as Error).message})`); }
+    }
+    const grund = art === 'abrechnung' ? `Lohnabrechnung vom Velocenter → Ordner „${ziel}“.`
+      : art === 'zeit' ? `Arbeitszeit-Auszug vom Velocenter → Ordner „${ziel}“.`
+      : art === 'newsletter' ? `Velocenter-Newsletter → Ordner „${ziel}“.${weg ? ` ${weg} ältere Fassung${weg > 1 ? 'en' : ''} derselben Ausgabe in den Papierkorb gelegt (30 Tage zurückholbar).` : ''}`
+      : `Mail vom Velocenter → Ordner „${ziel}“.`;
+    return this.aus.ausfuehren(mail, s, { ...e, begruendung: grund }, plan, { durchlauf, trocken, zeit });
+  }
+
   private async gelernterOrdner(mail: Mail, s: Signale, schutz: Schutz, e: Entscheidung): Promise<gedaechtnis.Vorschlag | null> {
     if (e.kategorie === 'spam' || e.kategorie === 'phishing' || s.phishingMerkmale.length) return null;
     if (mail.labelIds.includes('STARRED') || /^Weiße Liste/.test(schutz.grund ?? '')) return null;
