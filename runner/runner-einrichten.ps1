@@ -14,7 +14,9 @@ param(
   [string]$Name = $env:COMPUTERNAME,
   [string[]]$Repos = @('Tiry', 'sparradar', 'velocenter-ki-zentrale', 'velo-center-web')
 )
-$ErrorActionPreference = 'Stop'
+# 'Continue': Windows PowerShell 5.1 macht sonst aus jeder Hinweis-Zeile eines Programms (gh, wsl) einen Absturz.
+# Fehler werden unten ausdrücklich über $LASTEXITCODE geprüft; Cmdlets bekommen -ErrorAction Stop.
+$ErrorActionPreference = 'Continue'
 $D = 'Ubuntu-24.04'
 $Owner = 'Tiry38'
 function Schritt($t) { Write-Host "`n== $t" -ForegroundColor Cyan }
@@ -25,12 +27,17 @@ Schritt "Velocenter-Runner auf $Name"
 # 1. GitHub CLI
 $gh = Get-Command gh -ErrorAction SilentlyContinue
 if (-not $gh) { throw 'GitHub CLI fehlt. Erst installieren: winget install --id GitHub.cli   danach: gh auth login' }
-gh auth status *> $null
-if ($LASTEXITCODE -ne 0) { throw 'GitHub CLI ist nicht angemeldet. Bitte zuerst ausführen: gh auth login' }
+gh auth status 2>&1 | Out-Null
+if ($LASTEXITCODE -ne 0) {
+  Write-Host "`nIn DIESEM Fenster (Administrator) ist GitHub noch nicht angemeldet." -ForegroundColor Yellow
+  Write-Host 'Bitte jetzt hier eingeben:  gh auth login   (GitHub.com → HTTPS → Login with a web browser)'
+  Write-Host 'Danach dieses Skript noch einmal starten.'
+  exit 1
+}
 
 # 2. Linux-Unterbau (WSL + Ubuntu)
 Schritt 'Linux-Unterbau (WSL)'
-wsl.exe --status *> $null
+wsl.exe --status 2>&1 | Out-Null
 $wslDa = ($LASTEXITCODE -eq 0)
 if (-not $wslDa) {
   Write-Host 'WSL wird installiert …'
@@ -64,21 +71,21 @@ $cfg = if (Test-Path $wslcfg) { Get-Content $wslcfg -Raw } else { '' }
 if ($cfg -notmatch 'vmIdleTimeout') {
   if ($cfg -notmatch '\[wsl2\]') { $cfg = "[wsl2]`n" + $cfg }
   $cfg = $cfg -replace '\[wsl2\]', "[wsl2]`nvmIdleTimeout=-1"
-  Set-Content -Path $wslcfg -Value $cfg -Encoding ascii
+  Set-Content -Path $wslcfg -Value $cfg -Encoding ascii -ErrorAction Stop
 }
 $user = "$env:USERDOMAIN\$env:USERNAME"
 $aktion = New-ScheduledTaskAction -Execute 'conhost.exe' -Argument "--headless wsl.exe -d $D -u root -e sleep infinity"
 $ausloeser = New-ScheduledTaskTrigger -AtLogOn -User $user
 $einst = New-ScheduledTaskSettingsSet -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
 $wer = New-ScheduledTaskPrincipal -UserId $user -LogonType Interactive -RunLevel Limited
-Register-ScheduledTask -TaskName 'Velocenter-Runner' -Action $aktion -Trigger $ausloeser -Settings $einst -Principal $wer -Description 'Hält den Linux-Unterbau für die GitHub-Runner wach (Velocenter).' -Force | Out-Null
-Start-ScheduledTask -TaskName 'Velocenter-Runner'
+Register-ScheduledTask -TaskName 'Velocenter-Runner' -Action $aktion -Trigger $ausloeser -Settings $einst -Principal $wer -Description 'Hält den Linux-Unterbau für die GitHub-Runner wach (Velocenter).' -Force -ErrorAction Stop | Out-Null
+Start-ScheduledTask -TaskName 'Velocenter-Runner' -ErrorAction Stop
 Write-Host 'Autostart eingerichtet (Aufgabenplanung: „Velocenter-Runner“).'
 
 # 5. Anmeldungen bei GitHub holen (Registrierungs-Tokens, 1 Stunde gültig – werden nirgends gespeichert)
 Schritt 'Bei GitHub anmelden'
 $paare = foreach ($r in $Repos) {
-  $t = gh api -X POST "repos/$Owner/$r/actions/runners/registration-token" --jq .token
+  $t = gh api -X POST "repos/$Owner/$r/actions/runners/registration-token" --jq .token 2>$null
   if ($LASTEXITCODE -ne 0 -or -not $t) { throw "Keine Anmeldung für $Owner/$r möglich." }
   "$r=$t"
 }
