@@ -102,7 +102,7 @@ export class PostfachUI {
               <div class="pf-kopfzeile">
               <button class="einklappen pf-ordner-knopf" id="pf-ordner-knopf" aria-label="Ordner ein-/ausklappen" title="Ordner ein-/ausklappen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></button>
               <label class="pf-suche"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>
-                <span class="unsichtbar">Suchen</span><input type="search" id="pf-suche" placeholder="Suchen: Absender, Betreff, Text"></label>
+                <span class="unsichtbar">Suchen</span><input type="search" id="pf-suche" placeholder="In diesem Ordner suchen"></label>
               <button class="knopf voll pf-neu-klein" data-pf="neu-klein" aria-label="Neue Mail" title="Neue Mail"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Neu</span></button>
               </div>
               <select id="pf-ordnerwahl" aria-label="Ordner"></select>
@@ -298,9 +298,10 @@ export class PostfachUI {
         this.laedt = true;
         const ol = $('#pf-zeilen', this.wurzel);
         const name = this.ordner.find((o) => o.id === this.aktiv)?.name ?? 'Posteingang';
-        $('#pf-titel', this.wurzel).textContent = this.suche ? `„${this.suche}“ – im ganzen Postfach` : name;
+        // Suche gilt im gewählten Ordner – Titel sagt wo; der Ordner bleibt links markiert
+        $('#pf-titel', this.wurzel).textContent = this.suche ? (this.aktiv === 'ALLE' ? `„${this.suche}“ im ganzen Postfach` : `„${this.suche}“ in ${name}`) : name;
         for (const b of this.wurzel.querySelectorAll('button[data-ordner]'))
-            b.toggleAttribute('aria-current', !this.suche && b.dataset.ordner === this.aktiv);
+            b.toggleAttribute('aria-current', b.dataset.ordner === this.aktiv);
         $('#pf-alles', this.wurzel).hidden = this.aktiv !== 'INBOX' || !!this.suche;
         $('#pf-gelesen', this.wurzel).hidden = ['SENT', 'TRASH', 'DRAFT', 'SPAM'].includes(this.aktiv) || !!this.suche;
         $('#pf-spamweg', this.wurzel).hidden = this.aktiv !== 'SPAM' || !!this.suche;

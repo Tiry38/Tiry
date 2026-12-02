@@ -2,7 +2,7 @@
 // Pflege: Bei jeder Änderung, die Tiry merkt, oben einen Eintrag mit der nächsthöheren Nummer ergänzen (einfaches Deutsch).
 export const NEU = [
     { nr: 20, datum: '02.12.2026', texte: [
-            'Suche: läuft wie bei Gmail über das ganze Postfach (auch Archiv, Ordner, Spam, Papierkorb) – das steht jetzt auch im Titel, und links ist dabei kein Ordner mehr markiert.',
+            'Suche gilt im Ordner, der links ausgewählt ist (z. B. nur im Papierkorb). Im ganzen Postfach suchst du über „Alle Mails“. Der Titel zeigt, wo gesucht wird.',
             'Ordner anklicken beendet eine laufende Suche.',
             'Die internen Abgleich-Entwürfe (PC ⇄ Handy) tauchen nicht mehr in Suchtreffern auf; Vorschau zeigt „Tiry\'s“ statt „Tiry&#39;s“.',
         ] },
