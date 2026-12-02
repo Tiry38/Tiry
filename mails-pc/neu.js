@@ -1,6 +1,10 @@
 // „Was ist neu“ – wie bei SparRadar: nach jeder Aktualisierung einmal kurz zeigen, was sich geändert hat.
 // Pflege: Bei jeder Änderung, die Tiry merkt, oben einen Eintrag mit der nächsthöheren Nummer ergänzen (einfaches Deutsch).
 export const NEU = [
+    { nr: 23, datum: '02.12.2026', texte: [
+            'Velocenter: Neue Mails vom Velocenter sortieren sich selbst – Lohnabrechnungen nach „Velocenter Abrechnungen“, Stunden-Auszüge nach „Velocenter Zeiten“, alles andere nach „Velocenter“.',
+            'Velocenter-Newsletter: Kommt dieselbe Ausgabe nochmal (gleicher Betreff), bleibt nur die neueste im Ordner – die ältere geht in den Papierkorb (30 Tage zurückholbar).',
+        ] },
     { nr: 22, datum: '02.12.2026', texte: [
             'Anhänge: Ein Klick auf ein PDF oder Bild zeigt es direkt als Vorschau über der Mail. Speichern geht oben mit einem Klick, Esc oder × schließt. (Braucht das neue Programm-Update – vorher wird wie bisher gespeichert.)',
         ] },
