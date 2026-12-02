@@ -1,0 +1,5 @@
+node_modules/
+modelle/*.onnx
+modelle/*.onnx.json
+dist/
+ausgabe/

@@ -1,0 +1,135 @@
+'use strict';
+// Macht aus der ausgelesenen Konfiguration das Drehbuch: Reiter, Klicks, Texte, Zoom-Punkte, Sprechertexte.
+// Fakten kommen ausschließlich aus dem Konfigurator (Namen, Preise, VDV-Beschreibungen). Nichts wird erfunden.
+
+const REITER = {
+  BASIS: { head: 'Das Fundament.', warum: 'Hier entscheidest du, wie weit, wie entspannt und wie wartungsarm du fährst.' },
+  STYLE: { head: 'Farbe als Haltung.', warum: 'Farbe und Oberfläche machen das Rad zu deinem.' },
+  AUSSTATTUNGSPAKETE: { head: 'Gebündelt gedacht.', short: 'PAKETE', warum: 'Ein Paket tauscht mehrere Teile auf einmal.' },
+  ERGONOMIE: { head: 'Auf dich gebaut.', warum: 'Die richtige Haltung entlastet Hände, Rücken und Gesäß.' },
+  KOMFORT: { head: 'Jeder Meter weicher.', warum: 'Federung und Reifen schlucken Kanten, bevor du sie spürst.' },
+  SICHERHEIT: { head: 'Sehen. Bremsen. Schützen.', warum: 'Bremsen, Licht und Diebstahlschutz geben dir Sicherheit.' },
+  'ZUBEHÖR': { head: 'Bereit für mehr.', warum: 'Zubehör macht das Rad passend für deinen Alltag.' },
+  ANTRIEB: { head: 'Die Kraft.', warum: 'Motor und Antrieb bestimmen, wie dein Rad dich unterstützt.' },
+  AUSSTATTUNG: { head: 'Bis ins Detail.', warum: 'Die Ausstattung macht dein Rad komplett.' }
+};
+const MOTOR_ZWECK = [
+  [/Active Line Plus/i, 'Leise Kraft für Stadt und Tour'], [/Active Line/i, 'Sanfte Unterstützung für die Stadt'],
+  [/Performance Line CX/i, 'Maximale Kraft für Berge und Gepäck'], [/Performance Line PX/i, 'Sportlich kräftig für Hügel und Pendelwege'],
+  [/Performance Line SX/i, 'Leicht und sportlich'], [/Performance Line/i, 'Harmonischer Schub für jeden Tag'], [/Cargo Line/i, 'Kraft für Lasten und Kinder'],
+  [/./, 'Unterstützung für deine Wege']
+];
+// Wo am Rad sitzt ein Bauteil? Schlüsselwörter der Konfigurator-Bildebenen je Optionsgruppe
+const EBENEN = {
+  AKKU: { ebene: /^R_/, rel: [0.62, 0.42] }, DISPLAY: { ebene: /lenker_|vorbau_/, rel: [0.5, 0.25] }, SCHALTUNG: { ebene: /kettenschaltung|nabe|enviolo|rohloff|schaltung/, alt: /scheibenbremse/, rel: [0.5, 0.5] },
+  ANTRIEB: { ebene: /kette_unten|riemen|belt/, rel: [0.5, 0.5] }, RAHMEN: { ebene: /^R_/, rel: [0.55, 0.62] }, RAHMENFARBE: { ebene: /^R_/, rel: [0.55, 0.45] },
+  VORBAU: { ebene: /vorbau_(?!art)/, rel: [0.5, 0.5] }, LENKER: { ebene: /lenker_/, rel: [0.5, 0.35] }, SATTEL: { ebene: /sattel_/, rel: [0.5, 0.45] },
+  'SATTELSTÜTZE': { ebene: /sattelstuetze/, rel: [0.5, 0.35] }, GABEL: { ebene: /gabel_/, rel: [0.5, 0.45] }, BEREIFUNG: { ebene: /bereifung_/, nr: 1, rel: [0.93, 0.5] },
+  BREMSEN: { ebene: /scheibenbremse/, nr: 1, rel: [0.5, 0.5] }, SCHEINWERFER: { ebene: /scheinwerfer_/, rel: [0.5, 0.5] }, 'GEPÄCKTRÄGER': { ebene: /gepaecktraeger/, rel: [0.5, 0.3] },
+  RAHMENSCHLOSS: { ebene: /schloss|abus/, rel: [0.5, 0.5] }, 'FRONTZUBEHÖR': { ebene: /front|korb|deck/, rel: [0.5, 0.5] }, SCHUTZBLECHE: { ebene: /schutzblech/, rel: [0.5, 0.4] }
+};
+
+const kurz = (s, n) => { s = String(s || '').trim(); if (s.length <= n) return s; const c = s.slice(0, n); const i = c.lastIndexOf(' '); return c.slice(0, i > n * 0.6 ? i : n).replace(/[,;:.\s]+$/, '') + ' …'; };
+const titelKurz = t => String(t).replace(/\s*\(.*$/, '').replace(/,.*$/, '').trim();
+const gross1 = s => s.charAt(0) + s.slice(1).toLowerCase();
+function saetze(text, max) {
+  const zeilen = String(text || '').split('\n').map(z => z.trim()).filter(z => z && !/^(Previous|Next|Zurück|Weiter|×|Schließen)$/i.test(z));
+  if (zeilen.length) zeilen.shift(); // erste Zeile = Titel
+  const t = zeilen.join(' ').replace(/\s+/g, ' ').trim(); if (!t) return '';
+  const s = t.match(/[^.!?]+[.!?]+/g) || [t]; let out = '';
+  for (const x of s) { if ((out + x).length > max && out) break; out += x.trim() + ' '; }
+  return out.trim();
+}
+
+function markerAus(boxen, vorher, q) {
+  // 1) Bildebene, die sich durch diesen Klick geändert hat
+  const alt = new Set((vorher || []).map(b => b.src + Math.round(b.x * 100)));
+  const neu = (boxen || []).filter(b => !alt.has(b.src + Math.round(b.x * 100)) && !/schatten|placeholder|trans\.png/.test(b.src));
+  const e = EBENEN[q];
+  let kand = neu.filter(b => !/^R_/.test(b.src) || q === 'RAHMEN' || q === 'RAHMENFARBE');
+  if (e) { const passend = kand.filter(b => e.ebene.test(b.src)); if (passend.length) kand = passend; }
+  if (!kand.length && e) { const alle = (boxen || []).filter(b => e.ebene.test(b.src) || (e.alt && e.alt.test(b.src))); if (alle.length) kand = [alle[Math.min(e.nr || 0, alle.length - 1)]]; }
+  if (!kand.length) return null;
+  const b = kand.length > 1 && e && e.nr ? kand[Math.min(e.nr, kand.length - 1)] : kand.reduce((a, c) => (c.w * c.h < a.w * a.h ? c : a));
+  const rel = e ? e.rel : [0.5, 0.5];
+  return { mk: [b.x + b.w * rel[0], b.y + b.h * rel[1]], gr: Math.max(b.w, b.h * 0.62) };
+}
+
+function baue(konf) {
+  const kunde = konf.kunde; const fam = konf.familie;
+  const jahr = (konf.produktUrl.match(/\/0?(\d{2})\d?-/) || [])[1]; const modelljahr = jahr ? '20' + jahr : '';
+  const famName = fam.name || konf.modell;
+  const sprecher = []; // { anker, text }
+  const schrittVon = q => konf.schritte.find(s => s.q === q);
+
+  // Reiter aus der Kundenseite (Reihenfolge wie im Konfigurator)
+  const tabs = kunde.gruppen.filter(g => g.q.length).map(g => {
+    const kb = REITER[g.id] || { head: gross1(g.id) + '.', warum: '' };
+    const qs = g.q.map(q => {
+      const basisQ = (() => { for (const bg of konf.start.seite.gruppen) for (const bq of bg.q) if (bq.n === q.n) return bq; return null; })();
+      const startTitel = basisQ && basisQ.a >= 0 ? basisQ.o[basisQ.a].t : null;
+      const a = Math.max(0, q.o.findIndex(o => o.t === startTitel));
+      if (q.pk) return { n: q.n, pk: q.o[0] ? q.o[0].p : '', d: kurz(saetze(q.o[0] && q.o[0].text, 90) || '', 70), o: [[q.o[0] ? q.o[0].t : q.n, q.o[0] ? q.o[0].p : '', 'g']], a: 0 };
+      return { n: q.n, o: q.o.map(o => [o.t, o.p || 'inkl.', o.v]), a, appear: basisQ ? null : '?' };
+    });
+    const clicks = [];
+    for (const q of g.q) {
+      const st = konf.schritte.filter(s => s.q === q.n);
+      for (const s of st) {
+        const oi = q.pk ? 0 : q.o.findIndex(o => o.t === s.titel); if (oi < 0) continue;
+        const vor = konf.renders[s.img - 1] ? konf.renders[s.img - 1].boxen : null; const m = markerAus(konf.renders[s.img].boxen, vor, q.n);
+        const vdv = saetze(s.text, 170);
+        const cap = kurz(titelKurz(s.titel), 34);
+        clicks.push({ q: q.n, o: oi, img: s.img, price: s.preis, mk: m ? m.mk : undefined, zoom: m ? Math.max(1.35, Math.min(2.1, 0.30 / Math.max(0.05, m.gr))) : 1,
+          cap, capS: kurz(saetze(s.text, 120) || s.titel, 78), event: /SCHEINWERFER|LICHT/.test(q.n) && m ? 'beam' : undefined, pk: q.pk });
+        sprecher.push({ anker: { typ: 'cap', q: q.n }, text: `${gross1(q.name || q.n)}: ${s.titel}. ${vdv}`.trim() });
+      }
+    }
+    // Abhängige Fragen: erscheinen nach dem Klick, der sie freischaltet
+    qs.forEach((qq, i) => { if (qq.appear === '?') { const vorher = g.q.slice(0, i).map(x => x.n).reverse().find(n => clicks.some(c => c.q === n)); qq.appear = vorher || null; } });
+    const was = g.q.map(q => gross1(q.name || q.n)).filter((x, i, a) => a.indexOf(x) === i).slice(0, 6).join(' · ');
+    const text = clicks.length ? kb.warum : (kb.warum ? kb.warum + ' Hier bleibt es bei der Serienausstattung.' : 'Hier bleibt es bei der Serienausstattung.');
+    sprecher.push({ anker: { typ: 'head', id: g.id }, text: `${kb.head.replace(/\.$/, '')}. ${text}` });
+    return { id: g.id, short: kb.short, head: kb.head, was, warum: text, q: qs, clicks };
+  });
+
+  // Motoren
+  const motoren = fam.motoren.map(m => ({ model: m.modell, motor: String(m.motor || '').replace(/^Bosch\s+/, '').replace(/\s*\(.*\)/, ''), nm: m.nm || 0, price: m.preis, use: (MOTOR_ZWECK.find(([r]) => r.test(m.motor)) || [0, ''])[1] }));
+  const meinMotor = motoren.find(m => m.model === konf.modell) || motoren[motoren.length - 1];
+  const anz = ['Ein', 'Zwei', 'Drei', 'Vier', 'Fünf', 'Sechs'][motoren.length - 1] || String(motoren.length);
+
+  // Übersicht der Modellreihe
+  const overview = (fam.nachbarn || []).slice(0, 5).map(c => { const t = c.text || '';
+    const f = re => (t.match(re) || [])[0] || ''; return { n: c.n, s: [f(/ab [\d.]+ €/), f(/bis zu \d+ Nm|\d+ Nm/), f(/bis zu \d+ Wh|\d+ Wh/), f(/\b(XS|S|M|L|XL|XXL)\s*-\s*(XS|S|M|L|XL|XXL)\b|universell/)] }; });
+
+  // Zusammenfassung
+  const wahl = qn => { for (const g of kunde.gruppen) for (const q of g.q) if (q.n === qn && q.a >= 0) return q.o[q.a].t; return null; };
+  const sum = [['Motor', meinMotor ? `${meinMotor.nm} Nm` : null], ['Akku', (wahl('AKKU') || '').match(/\d+\s*Wh/)?.[0]], ['Schaltung', wahl('SCHALTUNG') && titelKurz(wahl('SCHALTUNG'))],
+    ['Display', wahl('DISPLAY') && titelKurz(wahl('DISPLAY')).replace(/^Bosch\s+/, '')], ['Licht', (wahl('SCHEINWERFER') || '').match(/\d+(\/\d+)?\s*Lux[^)]*/)?.[0]], ['Farbe', wahl('RAHMENFARBE')]]
+    .filter(([, v]) => v).slice(0, 6);
+  const preis = konf.kundenPreis || konf.ende.preis;
+  const euro = n => n.toLocaleString('de-DE') + ' €';
+
+  sprecher.unshift(
+    { anker: { typ: 'intro' }, text: `Hallo! Das ist dein ${famName}${modelljahr ? ', Modelljahr ' + modelljahr : ''}. Genau so, wie du es konfiguriert hast.` },
+    { anker: { typ: 'model' }, text: `${fam.kat ? 'Aus der Reihe ' + fam.kat + ': ' : ''}das ${famName}.${motoren.length > 1 ? ' Ein Rahmen, ' + anz.toLowerCase() + ' Motoren.' : ''}` },
+    { anker: { typ: 'motor' }, text: motoren.length > 1 ? `${anz} Bosch-Motoren stehen zur Wahl. Du fährst mit dem ${meinMotor.motor}: ${meinMotor.nm} Newtonmeter. ${meinMotor.use}.` : `Dein Antrieb: ${meinMotor.motor} mit ${meinMotor.nm} Newtonmeter.` }
+  );
+  sprecher.push(
+    { anker: { typ: 'summary' }, text: `Das ist dein ${konf.modell}. ${sum.slice(0, 3).map(([k, v]) => k + ' ' + v).join(', ')}. Laut Konfiguration ${euro(preis)}.` },
+    { anker: { typ: 'outro' }, text: 'Wir freuen uns auf die Übergabe. Dein Velocenter Hessert in Wörth.' }
+  );
+
+  return {
+    film: {
+      modell: konf.modell, familie: famName, kat: fam.kat || '', modelljahr, veloId: konf.veloId,
+      motors: motoren, meinMotor: meinMotor.model, overview, tabs, summary: sum.map(x => x[1]), summaryLabels: sum.map(x => x[0]),
+      startPreis: konf.start.preis, finalPrice: preis, finalKg: konf.kundenKg || konf.ende.kg, bilder: konf.renders.length,
+      texte: { motorHead: `${anz} Motor${motoren.length > 1 ? 'en' : ''}. Deine Kraft.`, motorTag: `Motorstufe · ${motoren.length} Option${motoren.length > 1 ? 'en' : ''}`,
+        modelHead: `${fam.kat || famName}. Für dich gebaut.`, modelTag: `Modell · ${famName}${modelljahr ? ' MY' + modelljahr : ''}` }
+    },
+    sprecher
+  };
+}
+
+module.exports = { baue, saetze };

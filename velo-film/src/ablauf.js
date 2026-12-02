@@ -1,0 +1,108 @@
+'use strict';
+// Gesamtablauf: Velo-ID -> Auslese -> KI-Schärfung -> Drehbuch -> Sprecher -> Ton -> Film (MP4) + Untertitel.
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+const { spawn } = require('child_process');
+const { PNG } = require('pngjs');
+const { auslesen } = require('./auslese');
+const { schaerfe } = require('./schaerfen');
+const { baue } = require('./drehbuch');
+const { sprich } = require('./tts');
+const { mische } = require('./ton');
+
+function kontur(pngBuf) { // Lichtlinien-Bild (Kanten) für den Aufbau-Effekt
+  const im = PNG.sync.read(pngBuf), { width: w, height: h, data } = im, o = new PNG({ width: w, height: h });
+  const L = new Float32Array(w * h), A = new Float32Array(w * h);
+  for (let i = 0; i < w * h; i++) { const a = data[i * 4 + 3] / 255; A[i] = a; L[i] = (0.3 * data[i * 4] + 0.59 * data[i * 4 + 1] + 0.11 * data[i * 4 + 2]) / 255 * a; }
+  for (let y = 1; y < h - 1; y++) for (let x = 1; x < w - 1; x++) { const i = y * w + x;
+    const gx = L[i + 1] - L[i - 1], gy = L[i + w] - L[i - w], ax = A[i + 1] - A[i - 1], ay = A[i + w] - A[i - w];
+    const e = Math.min(1, Math.hypot(gx, gy) * 2.2 + Math.hypot(ax, ay) * 1.4); o.data[i * 4] = o.data[i * 4 + 1] = o.data[i * 4 + 2] = 255; o.data[i * 4 + 3] = Math.round(e * 255); }
+  return PNG.sync.write(o);
+}
+
+function srtZeit(s) { const ms = Math.round(s * 1000), h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, se = Math.floor(ms / 1000) % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(se).padStart(2, '0')},${String(ms % 1000).padStart(3, '0')}`; }
+
+async function erstelle({ veloId, treiber, renderer, ffmpeg, modellDir, ausgabeDir, melde = () => {}, fps = 30 }) {
+  const t0 = Date.now(); const schritt = (p, txt) => melde({ p, txt });
+  // 1) Auslese
+  schritt(0.02, 'Lese Konfiguration bei VELO DE VILLE …');
+  const konf = await auslesen(treiber, veloId, txt => schritt(0.05, txt));
+  const job = path.join(ausgabeDir, konf.veloId); const arbeit = path.join(job, 'arbeit'); const bd = path.join(arbeit, 'bilder');
+  fs.mkdirSync(bd, { recursive: true });
+  fs.writeFileSync(path.join(arbeit, 'konfiguration.json'), JSON.stringify({ ...konf, renders: konf.renders.map(r => ({ w: r.w, h: r.h, boxen: r.boxen })), endRender: undefined }, null, 1));
+
+  // 2) KI-Schärfung (gleiche Bilder nur einmal)
+  const gesehen = new Map(); const n = konf.renders.length;
+  for (let i = 0; i < n; i++) {
+    const buf = Buffer.from(konf.renders[i].png.split(',')[1], 'base64'); const h = crypto.createHash('md5').update(buf).digest('hex');
+    const ziel = path.join(bd, `b${String(i).padStart(2, '0')}x.png`);
+    if (gesehen.has(h)) { fs.copyFileSync(gesehen.get(h), ziel); continue; }
+    schritt(0.08 + 0.42 * i / n, `Schärfe Rad-Bild ${i + 1} von ${n} (KI) …`);
+    if (process.env.SCHNELL) { fs.writeFileSync(ziel, buf); gesehen.set(h, ziel); if (i === 0) fs.writeFileSync(path.join(bd, 'line0.png'), kontur(buf)); if (i === n - 1) fs.writeFileSync(path.join(bd, 'line1.png'), kontur(buf)); continue; }
+    const r = await schaerfe(buf, modellDir, p => schritt(0.08 + 0.42 * (i + p) / n, `Schärfe Rad-Bild ${i + 1} von ${n} (KI) … ${Math.round(p * 100)} %`));
+    fs.writeFileSync(ziel, r.png); gesehen.set(h, ziel);
+    if (i === 0) fs.writeFileSync(path.join(bd, 'line0.png'), kontur(buf));
+    if (i === n - 1) fs.writeFileSync(path.join(bd, 'line1.png'), kontur(buf));
+  }
+  if (!fs.existsSync(path.join(bd, 'line1.png'))) fs.copyFileSync(path.join(bd, 'line0.png'), path.join(bd, 'line1.png'));
+
+  // 3) Drehbuch + Sprecher (Zeiten richten sich nach der Sprechlänge)
+  schritt(0.52, 'Schreibe Drehbuch und spreche Texte ein …');
+  const { film, sprecher } = baue(konf);
+  for (let i = 0; i < sprecher.length; i++) { const s = sprecher[i]; const a = await sprich(s.text, modellDir); s.audio = a; s.dauer = a.dauer; schritt(0.52 + 0.08 * i / sprecher.length, `Sprecher: Satz ${i + 1} von ${sprecher.length}`); }
+  const find = f => sprecher.find(f);
+  film.zeiten = {
+    intro: Math.max(8, (find(s => s.anker.typ === 'intro').dauer || 0) + 2.8),
+    model: Math.max(10.5, (find(s => s.anker.typ === 'model').dauer || 0) + 1.5),
+    motor: 24, summary: Math.max(11, (find(s => s.anker.typ === 'summary').dauer || 0) + 2.5), outro: Math.max(9, (find(s => s.anker.typ === 'outro').dauer || 0) + 3)
+  };
+  const mot = find(s => s.anker.typ === 'motor'); if (mot && mot.dauer > 16.5) film.zeiten.motor = 24 + (mot.dauer - 16.5);
+  for (const tb of film.tabs) {
+    const h = find(s => s.anker.typ === 'head' && s.anker.id === tb.id); tb.headDauer = Math.max(5.2, (h ? h.dauer : 0) + 1.4);
+    for (const c of tb.clicks) { const v = find(s => s.anker.typ === 'cap' && s.anker.q === c.q && !s.vergeben); if (v) { v.vergeben = true; c.dauer = Math.max(3.0, v.dauer + 0.7); } }
+  }
+  const filmDir = path.join(__dirname, 'film');
+  fs.writeFileSync(path.join(arbeit, 'daten.js'), 'window.VDV = ' + JSON.stringify(film) + ';');
+
+  // 4) Engine öffnen, echte Zeitpunkte holen
+  schritt(0.61, 'Berechne Zeitplan …');
+  const seite = await renderer.oeffne({ filmDir, arbeit, w: 1920, h: 1080 });
+  const info = await seite.info();
+  const sc = k => info.scenes.find(s => s.kind === k);
+  const stimme = []; let capIdx = 0; const caps = info.ev.caps;
+  for (const s of sprecher) {
+    let t = null; const a = s.anker;
+    if (a.typ === 'intro') t = sc('intro').t0 + 1.2; else if (a.typ === 'model') t = sc('model').t0 + 0.4; else if (a.typ === 'motor') t = sc('motor').t0 + 0.6;
+    else if (a.typ === 'summary') t = sc('summary').t0 + 0.8; else if (a.typ === 'outro') t = sc('outro').t0 + 0.6;
+    else if (a.typ === 'head') { const ti = film.tabs.findIndex(x => x.id === a.id); const hh = info.ev.heads.find(x => x.ti === ti); t = hh ? hh.t + 0.45 : null; }
+    else if (a.typ === 'cap') { const c = caps[capIdx++]; t = c ? c.t + 0.05 : null; }
+    if (t != null) stimme.push({ t, samples: s.audio.samples, sr: s.audio.sr, text: s.audio.text, anzeige: s.text, dauer: s.dauer });
+  }
+  // 5) Ton
+  schritt(0.63, 'Mische Musik, Sounds und Sprecher …');
+  const wav = mische({ T: info.TOTAL, ev: info.ev, szenen: { motor: sc('motor').t0, tab: (info.scenes.find(s => s.kind === 'tab') || sc('summary')).t0, outro: sc('outro').t0 }, stimme });
+  const wavPfad = path.join(arbeit, 'ton.wav'); fs.writeFileSync(wavPfad, wav);
+  fs.writeFileSync(path.join(job, `${konf.veloId}_Untertitel.srt`), stimme.map((s, i) => `${i + 1}\n${srtZeit(s.t)} --> ${srtZeit(s.t + s.dauer)}\n${s.anzeige}\n`).join('\n'));
+
+  if (process.env.STANDBILDER) { for (const t of process.env.STANDBILDER.split(',')) fs.writeFileSync(path.join(arbeit, `stand_${t}.jpg`), await seite.bild(+t)); await seite.schliessen(); return { arbeit, info: { T: info.TOTAL, scenes: info.scenes } }; }
+  // 6) Bilder rendern -> ffmpeg
+  const name = `${konf.modell.replace(/[^\w-]+/g, '-')}_${konf.veloId}.mp4`; const ziel = path.join(job, name);
+  const N = Math.round(info.TOTAL * fps);
+  const ff = spawn(ffmpeg, ['-y', '-hide_banner', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(fps), '-c:v', 'mjpeg', '-i', '-', '-i', wavPfad,
+    '-c:v', 'libx264', '-preset', 'medium', '-crf', '20', '-maxrate', '3200k', '-bufsize', '6400k', '-pix_fmt', 'yuv420p', '-profile:v', 'high', '-level:v', '4.1',
+    '-af', 'loudnorm=I=-14:TP=-1.5:LRA=11,alimiter=limit=0.84:level=false', '-c:a', 'aac', '-b:a', '160k', '-shortest', '-movflags', '+faststart', ziel], { stdio: ['pipe', 'ignore', 'pipe'] });
+  let fehler = ''; ff.stderr.on('data', d => { fehler += d; });
+  const fertig = new Promise((res, rej) => ff.on('close', c => c === 0 ? res() : rej(new Error('Video-Kodierung fehlgeschlagen: ' + fehler.slice(-400)))));
+  for (let i = 0; i < N; i++) {
+    const jpg = await seite.bild(i / fps);
+    if (!ff.stdin.write(jpg)) await new Promise(r => ff.stdin.once('drain', r));
+    if (i % 30 === 0) schritt(0.65 + 0.34 * i / N, `Rendere Film … ${Math.round(100 * i / N)} %`);
+  }
+  ff.stdin.end(); await fertig; await seite.schliessen();
+  schritt(1, `Fertig in ${Math.round((Date.now() - t0) / 60000)} Min.`);
+  return { video: ziel, ordner: job, dauer: info.TOTAL, warn: konf.warn, preis: film.finalPrice, modell: konf.modell };
+}
+
+module.exports = { erstelle };

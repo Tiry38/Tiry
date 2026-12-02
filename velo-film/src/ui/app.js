@@ -1,0 +1,33 @@
+'use strict';
+const $ = s => document.querySelector(s);
+const MUSTER = /^V\d{2}-ID-\d{6,10}$/i;
+let letztes = null;
+
+async function liste() {
+  const l = await window.velo.liste(); const ol = $('#liste'); ol.innerHTML = '';
+  if (!l.length) { ol.innerHTML = '<div class="leer">Noch keine Filme.</div>'; return; }
+  for (const f of l) {
+    const li = document.createElement('li'); const b = document.createElement('b'); b.textContent = f.name || f.id;
+    const s = document.createElement('span'); s.textContent = f.id + ' · ' + new Date(f.zeit).toLocaleDateString('de-DE');
+    const k = document.createElement('button'); k.textContent = f.video ? '▶' : 'Ordner'; k.title = f.video ? 'Video abspielen' : 'Ordner öffnen';
+    k.addEventListener('click', () => window.velo.oeffnen(f.video || f.ordner)); li.append(b, s, k); ol.appendChild(li);
+  }
+}
+
+window.velo.fortschritt(m => { $('#pz').textContent = Math.round(m.p * 100); $('#bahn').style.width = (m.p * 100) + '%'; $('#txt').textContent = m.txt; });
+
+$('#f').addEventListener('submit', async e => {
+  e.preventDefault(); const id = $('#id').value.trim().toUpperCase(); const hint = $('#hint');
+  if (!MUSTER.test(id)) { hint.textContent = 'Bitte eine gültige Velo-ID eingeben, z. B. V27-ID-01821436.'; hint.className = 'hint err'; return; }
+  hint.textContent = 'Läuft – das Fenster kann offen bleiben. Je nach PC 20–60 Minuten.'; hint.className = 'hint';
+  $('#go').disabled = true; $('#id').disabled = true; $('#lauf').classList.add('an'); $('#fertig').classList.remove('an');
+  const r = await window.velo.start(id);
+  $('#go').disabled = false; $('#id').disabled = false;
+  if (r.ok) { letztes = r; $('#txt').textContent = `Fertig: ${r.modell} · ${Math.round(r.dauer / 60)}:${String(Math.round(r.dauer % 60)).padStart(2, '0')} Min.` + (r.warn && r.warn.length ? ' · Hinweis: ' + r.warn.join(' ') : '');
+    $('#fertig').classList.add('an'); liste(); }
+  else { $('#txt').textContent = 'Abgebrochen: ' + r.fehler; hint.className = 'hint err'; hint.textContent = r.fehler; }
+});
+$('#abspielen').addEventListener('click', () => letztes && window.velo.oeffnen(letztes.video));
+$('#zeigen').addEventListener('click', () => letztes && window.velo.zeigen(letztes.video));
+$('#ordner').addEventListener('click', async () => { await window.velo.ordnerWaehlen(); liste(); });
+liste();

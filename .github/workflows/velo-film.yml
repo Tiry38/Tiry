@@ -1,0 +1,70 @@
+name: Velo-Film bauen & ausliefern
+
+# Baut den Windows-Installer für Velo-Film (Velo-ID -> Konfigurations-Film).
+# Feste Download-Adresse: https://github.com/Tiry38/Tiry/releases/download/velo-film-latest/Velo-Film-Setup.exe
+on:
+  push:
+    branches: [main, claude/practical-wozniak-y13yur]
+    paths: ['velo-film/**', '.github/workflows/velo-film.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: velo-film
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: velo-film
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: velo-film/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: npm test
+      - name: Stimme laden (Piper Thorsten, frei nutzbar)
+        shell: bash
+        run: |
+          mkdir -p modelle
+          curl -sSfL -o modelle/de_DE-thorsten-high.onnx "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/de/de_DE/thorsten/high/de_DE-thorsten-high.onnx"
+          curl -sSfL -o modelle/de_DE-thorsten-high.onnx.json "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/de/de_DE/thorsten/high/de_DE-thorsten-high.onnx.json"
+      - name: KI-Schärfung als ONNX bauen (Real-ESRGAN)
+        shell: bash
+        run: |
+          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet spandrel onnx
+          python tools/esrgan-onnx.py
+          ls -la modelle
+      - name: Versionsnummer setzen (1.0.<Lauf>)
+        shell: bash
+        run: npm version "1.0.${{ github.run_number }}" --no-git-tag-version --allow-same-version
+      - name: Installer bauen
+        run: npx electron-builder --win --x64 --publish never
+      - name: Release velo-film-latest aktualisieren
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="velo-film-latest"
+          test -f dist/latest.yml || { echo "dist/latest.yml fehlt"; exit 1; }
+          git tag -f "$TAG" "$GITHUB_SHA"
+          git push -f origin "refs/tags/$TAG"
+          FILES=(dist/Velo-Film-Setup.exe dist/Velo-Film-Setup.exe.blockmap dist/latest.yml)
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${FILES[@]}" --clobber
+            gh release edit "$TAG" --title "Velo-Film 1.0.${{ github.run_number }}" --latest=false
+          else
+            gh release create "$TAG" "${FILES[@]}" --title "Velo-Film 1.0.${{ github.run_number }}" --notes "Velo-ID eingeben, Film wird automatisch erstellt." --latest=false
+          fi
