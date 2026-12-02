@@ -719,3 +719,4 @@
 - Tempo-Regel gemessen und übernommen: **Service + E-Dreiräder** Hauptbild sofort + Vorab-Anforderung (Service −39 %, E-Dreiräder −28 %, Start unverändert). „Daten früh“ und „nur sofort laden“ waren langsamer bzw. ohne Gewinn → nicht übernommen.
 - Terminformular (Tiry 02.12.2026 abends): „Worum geht es?“ bleibt sichtbar ganz oben, **Inspektion vorgewählt** – nie wieder ausblenden. Tageszeit bleibt weg (nur Wunschtag).
 - Kontakt-Reiter nutzt dasselbe Terminformular wie Service (beim Reiterwechsel wird `#tf` umgehängt, `#kfHome`/`#tfHome`); links: „Wir antworten meistens noch am selben oder am nächsten Öffnungstag.“ (Tiry 02.12.2026).
+- Terminformular (Tiry 02.12.2026): anderes Anliegen oben löscht vorbelegten Text (z. B. „Winter-Inspektion:“); Zubehör nur bei Reparatur/Verfügbarkeit; Nachricht-Hinweis je Anliegen; Satz „Deine Anfrage ist schon fertig eingetragen …“ entfernt.

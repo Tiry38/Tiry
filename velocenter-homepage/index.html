@@ -649,7 +649,7 @@ body.sc .hdr{background:rgba(250,247,244,.84);box-shadow:0 1px 0 rgba(27,30,37,.
 .panel{background:rgba(255,255,255,.78);border-color:rgba(27,30,37,.08);box-shadow:0 30px 60px rgba(27,30,37,.08)}
 .inp{background:#fff;border-color:rgba(27,30,37,.16);color:var(--ink)}
 .choice button{border-color:rgba(27,30,37,.15);background:#fff;color:var(--mut)}
-.choice button:hover{color:var(--ink)}
+.choice button:hover{color:var(--ink)}.choice button[hidden]{display:none!important}
 .err{color:#DC2626}
 .out{background:#ECFDF5;border-color:#6EE7B7}.out pre{color:#065F46}
 .copy{background:rgba(27,30,37,.07);color:var(--ink)}.copy:hover{background:rgba(27,30,37,.13)}
@@ -3797,7 +3797,7 @@ m696 -454 c28 -13 46 -31 55 -51 22 -53 -50 -177 -173 -300 -187 -186 -647
     <div class="fl"><label for="tTag">Wunschtag</label><input class="inp" id="tTag" type="date"></div>
     <div class="fl"><label for="tMsg">Deine Nachricht (optional)</label><textarea class="inp" id="tMsg" placeholder="z. B. Bremse quietscht, Akku lädt nicht, Modell … Zeitwunsch? Einfach hier dazuschreiben."></textarea></div>
     <div class="err" id="tErr" role="alert"></div>
-    <div class="tsend"><button class="cta wa" type="submit" data-via="wa"><svg><use href="#i-chat"/></svg>Per WhatsApp senden</button><span class="tor" aria-hidden="true">oder</span><button class="cta" type="submit" data-via="mail"><svg><use href="#i-mail"/></svg>Per E-Mail senden</button><small class="tsh">Deine Anfrage ist schon fertig eingetragen – du musst nur noch auf Senden tippen.</small></div>
+    <div class="tsend"><button class="cta wa" type="submit" data-via="wa"><svg><use href="#i-chat"/></svg>Per WhatsApp senden</button><span class="tor" aria-hidden="true">oder</span><button class="cta" type="submit" data-via="mail"><svg><use href="#i-mail"/></svg>Per E-Mail senden</button></div>
     <div class="out" id="tOut" hidden><b style="font-family:var(--display)">Danke! Falls sich nichts geöffnet hat, hier ist deine Anfrage:</b><pre id="tTxt"></pre><div class="row"><a class="cta wa" id="tWa" target="_blank" rel="noopener"><svg><use href="#i-chat"/></svg>Per WhatsApp senden</a><a class="ghost" id="tMail"><svg><use href="#i-mail"/></svg>Per E-Mail</a><button type="button" class="copy" id="tCopy">Text kopieren</button></div><p class="note">Oder ruf an: <a href="tel:+49727178033">07271 78033</a>.</p></div>
    </form><span id="tfHome" hidden></span>
   </div>
@@ -4870,6 +4870,13 @@ const fmt=s=>{const[y,m,d]=s.split('-');return d+'.'+m+'.'+y};
 const tAnz=()=>$('#tAnzW').hidden?'':val('tAnz');
 /* Vorbelegung (Knöpfe, Newsletter-Links) ändert das Anliegen → Marke/Anzahl neu anpassen */
 {const ev=()=>$('#tArt').dispatchEvent(new Event('click'));const p0=preset;preset=function(t){p0(t);ev()};const q0=tmPre;tmPre=function(t){q0(t);ev()}}
+/* Tiry 02.12.2026: Vorbelegter Text (z. B. „Winter-Inspektion:“) verschwindet, wenn oben ein anderes Anliegen gewählt wird */
+{const m=$('#tMsg');let pt='',pa='';const rec=f=>function(t){const v0=m?m.value:'';f(t);if(m&&m.value!==v0){pt=m.value.trim();pa=val('tArt')}};preset=rec(preset);tmPre=rec(tmPre);
+ $('#tArt').addEventListener('click',e=>{const b=e.isTrusted&&e.target.closest('button');if(!b||!pt||!m||b.dataset.v===pa)return;const v=m.value;if(v.trim()===pt)m.value='';else if(v.startsWith(pt))m.value=v.slice(pt.length).replace(/^\s+/,'');pt='';pa=''})}
+/* Tiry 02.12.2026: „Es soll Sinn ergeben, was man andrückt“ – Auswahl und Hinweistext passen sich dem Anliegen an */
+{const m=$('#tMsg'),PH={Inspektion:'z. B. Modell, ungefährer km-Stand, letzte Inspektion … Zeitwunsch? Einfach hier dazuschreiben.',Reparatur:'z. B. Bremse quietscht, Akku lädt nicht, Schaltung springt … Zeitwunsch? Einfach hier dazuschreiben.',Probefahrt:'z. B. welches Modell, Rahmengröße oder Körpergröße … Zeitwunsch? Einfach hier dazuschreiben.','Verfügbarkeit':'z. B. Modell, Farbe, Größe oder welches Zubehör …'};
+ const fit=()=>{const a=val('tArt'),zOk=/Reparatur|Verfügbarkeit/.test(a),z=$('#tRad button[data-v="Zubehör"]');if(z){z.hidden=!zOk;if(!zOk&&z.classList.contains('on')){z.classList.remove('on');$('#tRad button[data-v="E-Bike"]').classList.add('on');$('#tRad').dispatchEvent(new Event('click'))}}if(m)m.placeholder=PH[a]||PH.Reparatur};
+ $('#tArt').addEventListener('click',()=>setTimeout(fit,0));fit()}
 const tMarke=()=>{if($('#tMkW').hidden)return '';const s=$('#tMkU li[aria-selected=true]');if(!s)return '';return s.dataset.v==='andere'?$('#tMkA').value.trim():s.dataset.v};
 let tVia='wa';$$('#tf button[type=submit]').forEach(b=>b.addEventListener('click',()=>tVia=b.dataset.via));
 $('#tf').addEventListener('submit',e=>{e.preventDefault();const err=$('#tErr');err.textContent='';const viaWa=tVia!=='mail';tVia='wa';
