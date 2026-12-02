@@ -14,9 +14,8 @@ on:
   schedule:
     - cron: '41 2 * * *'
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/homepage-tempo.yml']
+  # Kein „push“-Auslöser mehr (02.12.2026): bei push startet der Claude-Notdienst nicht („Unsupported event type: push“) –
+  # der Lauf wurde rot, ohne dass jemand die Ursache behoben hat. Nach Änderungen am Wächter: Actions → „Run workflow“.
 
 permissions:
   contents: write
@@ -83,6 +82,7 @@ jobs:
           echo "los=1" >> "$GITHUB_OUTPUT"
 
       - name: Claude-Notdienst arbeitet
+        id: claude
         if: steps.nd.outputs.los == '1'
         continue-on-error: true
         uses: anthropics/claude-code-action@v1
@@ -100,10 +100,33 @@ jobs:
             Keine Datei CNAME anfassen. Keine Geheimnisse. Nur Dateien in velocenter-homepage/ ändern.
             Erlaubt: Lade-Reihenfolge, Vorab-Anforderungen, feste Maße gegen Springen (width/height, aspect-ratio,
             min-height für nachgeladene Bereiche), Skripte später/aufgeteilt ausführen, unsichtbare Bereiche später laden.
+            SO GEHST DU VOR (Erfahrung aus der Handarbeit 02.12.2026):
+            1. Erst verstehen, dann ändern. Für jede rote Seite: node velocenter-homepage/tools/tempo_spur.js ${{ runner.temp }}/alt <pfad>
+               (Pfade: / service/ hersteller/ lager/ kontakt/ isy-experte/ isy-treffen/ e-dreiraeder/). Sie zeigt den Wasserfall
+               und das HTML aufgeschlüsselt. Bei Slow-4G (≈ 200 KB/s) zählt fast nur: wie viele KB kommen VOR dem Hauptbild an
+               (Seiten-HTML bis zum Bild + alles mit Priorität High/VeryHigh, das parallel lädt). 100 KB weniger ≈ 0,5 s.
+            2. Bewährt bzw. verworfen – steht in velocenter-homepage/LEISTUNG-2026-11-27.md und tools/tempo_vorrang.py.
+               Nicht wiederholen, was dort als verworfen steht (z. B. Hauptbild VOR dem Hintergrund-Standbild = langsamer).
+               Kleinere Bild-Varianten (srcset) nur, wenn der Browser sonst eine GRÖSSERE Datei lädt, als das Handy an Pixeln
+               zeigt (Breite × Gerätepixel) – Schärfe bleibt gleich. Sonst nicht.
+            3. Jede Idee einzeln messen (Gegenprobe), Gewinner behalten, Verlierer sofort zurücknehmen. Ergebnis + Zahlen
+               in velocenter-homepage/LEISTUNG-2026-11-27.md unter „Befunde“ eintragen (auch was NICHT geholfen hat),
+               damit der nächste Lauf darauf aufbaut.
             Bauen + prüfen: python3 velocenter-homepage/tools/live_bauen.py /tmp/neu
             Messen (alt = ${{ runner.temp }}/alt): python3 velocenter-homepage/tools/tempo_gegenprobe.py ${{ runner.temp }}/alt /tmp/neu /tmp/g.json
             Arbeite, bis die Gegenprobe „BESSER“ meldet und möglichst „Ziel erreicht“. Wenn eine Änderung nicht hilft,
             nimm sie zurück. Am Ende eine kurze deutsche Zusammenfassung der Änderungen.
+
+      - name: Notdienst ausgefallen?
+        if: steps.claude.outcome == 'failure'
+        run: |
+          # Früher verschluckt (continue-on-error) – jetzt sichtbar im Lauf und im Bericht.
+          echo "::error::Claude-Notdienst ist nicht gelaufen (Auslöser: ${{ github.event_name }}) – Log des Schritts „Claude-Notdienst arbeitet“ ansehen."
+          python3 - <<PY
+          import json; f='$RUNNER_TEMP/tempo.json'; r=json.load(open(f))
+          r['massnahme']=(r.get('massnahme','')+' Claude-Notdienst ausgefallen (Auslöser ${{ github.event_name }}).').strip()
+          json.dump(r,open(f,'w'),ensure_ascii=False,indent=1)
+          PY
 
       - name: Notdienst gegenprüfen
         id: ng
