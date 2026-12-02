@@ -17,7 +17,46 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # Modelle auf Tirys Linux-Runner (WSL, Python 3.12) – am Windows-Runner fehlen Adminrechte für setup-python.
+  modelle:
+    runs-on: [self-hosted, velocenter]
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: velo-film
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: true
+      - name: Piper-Stimme + Real-ESRGAN-ONNX (zwischengelagert im Runner-Speicher)
+        run: |
+          set -euo pipefail
+          CACHE="$HOME/velo-film-modelle"; mkdir -p "$CACHE" modelle
+          BASE=https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/de/de_DE/thorsten/high
+          for f in de_DE-thorsten-high.onnx de_DE-thorsten-high.onnx.json; do
+            [ -s "$CACHE/$f" ] || curl -sSfL -o "$CACHE/$f" "$BASE/$f"
+            cp "$CACHE/$f" modelle/
+          done
+          H=$(sha256sum tools/esrgan-onnx.py | cut -c1-12); E="$CACHE/esrgan-$H"
+          if [ ! -d "$E" ]; then
+            [ -x "$CACHE/venv/bin/pip" ] || python3 -m venv "$CACHE/venv" || { sudo apt-get update -qq && sudo apt-get install -y -qq python3-venv && python3 -m venv "$CACHE/venv"; }
+            "$CACHE/venv/bin/pip" install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+            "$CACHE/venv/bin/pip" install --quiet spandrel onnx
+            "$CACHE/venv/bin/python" tools/esrgan-onnx.py
+            mkdir -p "$E.tmp" && cp modelle/realesrgan* "$E.tmp/" && mv "$E.tmp" "$E"
+          fi
+          cp "$E"/* modelle/
+          ls -la modelle
+      - uses: actions/upload-artifact@v4
+        with:
+          name: velo-film-modelle
+          path: velo-film/modelle/*.onnx*
+          retention-days: 1
+          compression-level: 0
+
   build:
+    needs: modelle
     runs-on: [self-hosted, velocenter-win]
     timeout-minutes: 60
     defaults:
@@ -34,13 +73,14 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: velo-film/package-lock.json
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
       - name: Alte Ausgaben löschen
         run: |
           $ErrorActionPreference = 'Stop'
           foreach ($d in 'dist','ausgabe') { if (Test-Path $d) { Remove-Item -Recurse -Force $d } }
+      - uses: actions/download-artifact@v4
+        with:
+          name: velo-film-modelle
+          path: velo-film/modelle
       - name: Abhängigkeiten
         run: |
           npm ci
@@ -49,33 +89,6 @@ jobs:
         run: |
           npm test
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Modelle (Piper-Stimme + Real-ESRGAN-ONNX, im Runner-Speicher zwischengelagert)
-        run: |
-          $ErrorActionPreference = 'Stop'
-          $ProgressPreference = 'SilentlyContinue'
-          $cache = Join-Path $env:USERPROFILE 'velo-film-modelle'
-          New-Item -ItemType Directory -Force $cache | Out-Null
-          New-Item -ItemType Directory -Force modelle | Out-Null
-          $base = 'https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/de/de_DE/thorsten/high'
-          foreach ($f in 'de_DE-thorsten-high.onnx','de_DE-thorsten-high.onnx.json') {
-            $ziel = Join-Path $cache $f
-            if (-not (Test-Path $ziel)) { Invoke-WebRequest -UseBasicParsing -Uri "$base/$f" -OutFile $ziel }
-          }
-          $hash = (Get-FileHash tools/esrgan-onnx.py -Algorithm SHA256).Hash.Substring(0,12)
-          $esr = Get-ChildItem $cache -Filter "esrgan-$hash-*" -ErrorAction SilentlyContinue
-          if (-not $esr) {
-            python -m pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            python -m pip install --quiet spandrel onnx
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            python tools/esrgan-onnx.py
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            Get-ChildItem modelle -File | Where-Object { $_.Name -like 'realesrgan*' } |
-              ForEach-Object { Copy-Item $_.FullName (Join-Path $cache ("esrgan-$hash-" + $_.Name)) }
-          } else {
-            foreach ($e in $esr) { Copy-Item $e.FullName (Join-Path 'modelle' ($e.Name -replace "^esrgan-$hash-", '')) }
-          }
-          foreach ($f in 'de_DE-thorsten-high.onnx','de_DE-thorsten-high.onnx.json') { Copy-Item (Join-Path $cache $f) modelle -Force }
           Get-ChildItem modelle | Format-Table Name, Length
       - name: Versionsnummer setzen (1.0.<Lauf>)
         run: |

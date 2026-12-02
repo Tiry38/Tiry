@@ -5,7 +5,7 @@
 const LEX = [
   // Rahmen & Größen
   [/\((\d),(\d{2})\s*-\s*(\d),(\d{2})\s*m\)/g, 'für $1 Meter $2 bis $3 Meter $4'], [/\bLow\b/g, 'Lou'], [/\bHigh\b/g, 'Hai'], [/\bMid\b/g, 'Mitt'], [/\b(Lou|Hai|Mitt)\s*·\s*/g, '$1, Größe '],
-  [/(\d+)\s*\/\s*(\d+)\s*Lux Fernlicht/gi, '$1 Lux, Fernlicht $2 Lux'], [/\bmax\.\s*/gi, 'maximal '], [/\bVDV\b/g, 'Fau De Fau'], [/\bTR\b/g, 'T R'],
+  [/(\d+)\s*\/\s*(\d+)\s*Lux Fernlicht/gi, '$1 Lux, Fernlicht $2 Lux'], [/\bmax\.\s*/gi, 'maximal '], [/\bVDV\b/g, 'Welo de Will'], [/\bTR\b/g, 'T R'],
   [/\bNCX(\d*)/g, 'N C X $1'], [/\bNRX(\d*)/g, 'N R X $1'], [/\bMT(\d+)/g, 'M T $1'], [/\bDSP\b/g, 'D S P'], [/\bXL\b/g, 'X L'],
   // Marken & Systeme
   [/Velo de Ville|VELO DE VILLE/gi, 'Welo de Will'],
@@ -62,9 +62,9 @@ const LEX = [
 const LEX_GOOGLE = [
   [/\((\d),(\d{2})\s*-\s*(\d),(\d{2})\s*m\)/g, 'für $1 Meter $2 bis $3 Meter $4'], [/\b(Low|High|Mid)\s*·\s*/g, '$1, Größe '],
   [/(\d+)\s*\/\s*(\d+)\s*Lux Fernlicht/gi, '$1 Lux, Fernlicht $2 Lux'], [/\bmax\.\s*/gi, 'maximal '], [/AUTOMATiQ/g, 'Automatiq'],
-  [/Velo de Ville|VELO DE VILLE/g, 'Velo de Ville'], [/\bVELOMATE\b/g, 'Velomate'], [/\bVELOWALLET\b/g, 'Velowallet'], [/\bABUS\b/g, 'Abus'],
+  [/Velo de Ville|VELO DE VILLE|\bVDV\b/g, 'Velo de Ville'], [/\bVELOMATE\b/g, 'Velomate'], [/\bVELOWALLET\b/g, 'Velowallet'], [/\bABUS\b/g, 'Abus'],
   [/\bPRO\b/g, 'Pro'], [/\bPURE\b/g, 'Pure'], [/\bCLASSIC\b/g, 'Classic'], [/\bLIGHT\b/g, 'Light'], [/\bCARBON\b/g, 'Carbon'], [/\bCARGO\b/g, 'Cargo'], [/\bLOADY\b/g, 'Loady'], [/\bE-FOLDY\b/g, 'E-Foldy'],
-  [/\bMY(\d{2})\b/g, 'Modelljahr 20$1'], [/\b(\d{3})(CX|PX|SX)\b/g, '$1 $2'], [/\b(CX|PX|SX|CDX|TR|SR|ST|NCX|NRX|MT|DSP|SDS|MIK|GPS|ABS|USB|VDV|ECO|XS|XL|XXL|S|M|L)(\d*)\b/g, (m, a, d) => a.split('').join('-') + (d ? ' ' + d : '')],
+  [/\bMY(\d{2})\b/g, 'Modelljahr 20$1'], [/\b(\d{3})(CX|PX|SX)\b/g, '$1 $2'], [/\b(CX|PX|SX|CDX|TR|SR|ST|NCX|NRX|MT|DSP|SDS|MIK|GPS|ABS|USB|ECO|XS|XL|XXL|S|M|L)(\d*)\b/g, (m, a, d) => a.split('').join('-') + (d ? ' ' + d : '')],
   [/\b(AEB|SEB|KEB|CEB|LEB|TEB|FEB)\b/g, m => m.split('').join('-')],
   [/\bDi2\b/g, 'D-i-2'], [/\bE14\b/g, 'E 14'], [/\bM99\b/g, 'M 99'], [/\bQR\b/g, 'Schnellspanner'], [/Busch\s*&\s*Müller/gi, 'Busch und Müller'], [/\bby\.Schulz\b/gi, 'by Schulz'],
   [/(\d)\.(\d{3})\b/g, '$1$2'], [/(\d+)\s*€/g, '$1 Euro'], [/(\d+)\s*Nm\b/g, '$1 Newtonmeter'], [/(\d+)\s*Wh\b/g, '$1 Wattstunden'], [/(\d+)\s*mm\b/g, '$1 Millimeter'], [/(\d+)\s*cm\b/g, '$1 Zentimeter'],

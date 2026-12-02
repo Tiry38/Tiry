@@ -7,7 +7,7 @@ const REITER = {
   STYLE: { head: 'Farbe als Haltung.', warum: 'Farbe und Oberfläche machen das Rad zu deinem.' },
   AUSSTATTUNGSPAKETE: { head: 'Gebündelt gedacht.', short: 'PAKETE', warum: 'Ein Paket tauscht mehrere Teile auf einmal.' },
   ERGONOMIE: { head: 'Auf dich gebaut.', warum: 'Die richtige Haltung entlastet Hände, Rücken und Gesäß.' },
-  KOMFORT: { head: 'Jeder Meter weicher.', warum: 'Federung und Reifen schlucken Kanten, bevor du sie spürst.' },
+  KOMFORT: { head: 'Jeder Meter weicher.', warum: 'Federung und Reifen schlucken Unebenheiten, bevor du sie spürst.' },
   SICHERHEIT: { head: 'Sehen. Bremsen. Schützen.', warum: 'Bremsen, Licht und Diebstahlschutz geben dir Sicherheit.' },
   'ZUBEHÖR': { head: 'Bereit für mehr.', warum: 'Zubehör macht das Rad passend für deinen Alltag.' },
   ANTRIEB: { head: 'Die Kraft.', warum: 'Motor und Antrieb bestimmen, wie dein Rad dich unterstützt.' },
@@ -56,7 +56,7 @@ const WISSEN = [
   [/Deore|CUES|Alivio|Acera|XT\b|SLX|Kettenschaltung/i, 'Kettenschaltung mit großer Bandbreite – leicht am Berg, schnell in der Ebene.'],
   [/Riemen|Belt|Gates/i, 'Der Riemen läuft sauber, leise und ohne Öl.'],
   [/Suntour.*Air|Air.*Lockout/i, 'Luftgefederte Gabel: Sie schluckt Stöße und lässt sich über den Luftdruck auf dein Gewicht abstimmen.'],
-  [/Suntour|Federgabel/i, 'Die Federgabel dämpft Schlaglöcher und Kanten, bevor sie Hände und Arme erreichen.'],
+  [/Suntour|Federgabel/i, 'Die Federgabel dämpft Schlaglöcher und Unebenheiten, bevor sie Hände und Arme erreichen.'],
   [/Starr/i, 'Starrgabel: leicht und wartungsarm.']
 ];
 const WISSEN_Q = {
