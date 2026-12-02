@@ -15,7 +15,11 @@ function ausgabeOrdner() { return einst().ausgabe || path.join(app.getPath('docu
 function ressourcen(...p) { return app.isPackaged ? path.join(process.resourcesPath, ...p) : path.join(__dirname, '..', ...p); }
 function ffmpegPfad() { let p = require('ffmpeg-static'); return app.isPackaged ? p.replace('app.asar', 'app.asar.unpacked') : p; }
 
-const STIMMEN = ['Charon', 'Achird', 'Sulafat', 'Aoede', 'Kore', 'Leda'];
+// Alle deutschen Chirp-3-HD-Stimmen (Stand Google-Liste 12/2026), m = männlich, w = weiblich
+const STIMMEN_MW = { m: ['Charon', 'Achird', 'Algenib', 'Algieba', 'Alnilam', 'Enceladus', 'Fenrir', 'Iapetus', 'Orus', 'Puck', 'Rasalgethi', 'Sadachbia', 'Sadaltager', 'Schedar', 'Umbriel', 'Zubenelgenubi'],
+  w: ['Achernar', 'Aoede', 'Autonoe', 'Callirrhoe', 'Despina', 'Erinome', 'Gacrux', 'Kore', 'Laomedeia', 'Leda', 'Pulcherrima', 'Sulafat', 'Vindemiatrix', 'Zephyr'] };
+const STIMMEN = [...STIMMEN_MW.m, ...STIMMEN_MW.w];
+const PROBE = 'Hallo! Das ist dein neues E-Bike von Velo de Ville, genau so, wie du es konfiguriert hast. Der Bosch Performance Line CX Motor schiebt dich mit 85 Newtonmeter kraftvoll den Berg hinauf.';
 const zaehlerDatei = () => path.join(daten(), 'google-zeichen.json');
 function schluessel() { // Google-Schlüssel liegt nur verschlüsselt (Windows-Benutzerkonto) in den Einstellungen
   if (process.env.GOOGLE_TTS_KEY) return process.env.GOOGLE_TTS_KEY; const e = einst().googleSchluessel; if (!e) return '';
@@ -43,7 +47,7 @@ ipcMain.handle('ordner-waehlen', async () => { const r = await dialog.showOpenDi
   if (!r.canceled && r.filePaths[0]) { const e = einst(); e.ausgabe = r.filePaths[0]; speichere(e); } return ausgabeOrdner(); });
 ipcMain.handle('oeffnen', (_e, p) => { if (typeof p === 'string' && path.resolve(p).startsWith(path.resolve(ausgabeOrdner()))) shell.openPath(p); });
 ipcMain.handle('zeigen', (_e, p) => { if (typeof p === 'string' && path.resolve(p).startsWith(path.resolve(ausgabeOrdner()))) shell.showItemInFolder(p); });
-ipcMain.handle('sprecher', () => { const { zaehlerLesen, GRENZE } = require('./tts-google'); return { aktiv: !!schluessel(), stimme: einst().stimme || 'Charon', stimmen: STIMMEN, zeichen: zaehlerLesen(zaehlerDatei()).zeichen, grenze: GRENZE }; });
+ipcMain.handle('sprecher', () => { const { zaehlerLesen, GRENZE } = require('./tts-google'); return { aktiv: !!schluessel(), stimme: einst().stimme || 'Charon', stimmen: STIMMEN_MW, zeichen: zaehlerLesen(zaehlerDatei()).zeichen, grenze: GRENZE }; });
 ipcMain.handle('sprecher-speichern', (_e, d) => { const e = einst();
   if (d && typeof d.stimme === 'string' && STIMMEN.includes(d.stimme)) e.stimme = d.stimme;
   if (d && typeof d.schluessel === 'string') { const k = d.schluessel.trim();
@@ -51,6 +55,12 @@ ipcMain.handle('sprecher-speichern', (_e, d) => { const e = einst();
       if (!safeStorage.isEncryptionAvailable()) return { ok: false, fehler: 'Verschlüsselung auf diesem PC nicht verfügbar.' };
       e.googleSchluessel = safeStorage.encryptString(k).toString('base64'); } }
   speichere(e); return { ok: true }; });
+ipcMain.handle('stimme-probe', async (_e, stimme) => { // Probe wird pro Stimme nur einmal erzeugt und gespeichert (spart Gratis-Zeichen)
+  if (!STIMMEN.includes(stimme)) return { ok: false, fehler: 'Unbekannte Stimme' }; const k = schluessel(); if (!k) return { ok: false, fehler: 'Erst den Google-Schlüssel eintragen.' };
+  const dir = path.join(daten(), 'stimmproben'); const f = path.join(dir, stimme + '.wav');
+  try { if (!fs.existsSync(f)) { const { sprichGoogle } = require('./tts-google'); const { wav } = require('./tts');
+      const a = await sprichGoogle(PROBE, { schluessel: k, stimme, zaehlerDatei: zaehlerDatei() }); fs.mkdirSync(dir, { recursive: true }); fs.writeFileSync(f, wav(a.samples, a.sr)); }
+    return { ok: true, wav: fs.readFileSync(f).toString('base64') }; } catch (e) { return { ok: false, fehler: e.message }; } });
 ipcMain.handle('start', async (_e, veloId) => {
   if (laeuft) return { ok: false, fehler: 'Es läuft bereits ein Film.' }; laeuft = true;
   const melde = m => { if (process.env.VELO_FILM_AUTOSTART) console.log(`[${Math.round(m.p * 100)}%] ${m.txt}`); if (win && !win.isDestroyed()) win.webContents.send('fortschritt', m); };

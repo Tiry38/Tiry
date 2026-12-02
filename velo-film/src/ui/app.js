@@ -36,9 +36,16 @@ async function sprecher() {
   st.innerHTML = '';
   const b = document.createElement('b'); b.textContent = s.aktiv ? 'Studio-Stimme (Google) · ' + s.stimme : 'Offline-Stimme';
   st.append(b, document.createTextNode(s.aktiv ? ` · diesen Monat ${s.zeichen.toLocaleString('de-DE')} von ${s.grenze.toLocaleString('de-DE')} Gratis-Zeichen` : ' · für die natürliche Stimme Google-Schlüssel eintragen'));
-  const sel = $('#sprStimme'); sel.innerHTML = ''; for (const n of s.stimmen) { const o = document.createElement('option'); o.value = n; o.textContent = n; o.selected = n === s.stimme; sel.appendChild(o); }
+  const sel = $('#sprStimme'); sel.innerHTML = '';
+  for (const [g, liste] of [['Männlich', s.stimmen.m], ['Weiblich', s.stimmen.w]]) { const og = document.createElement('optgroup'); og.label = g;
+    for (const n of liste) { const o = document.createElement('option'); o.value = n; o.textContent = n; o.selected = n === s.stimme; og.appendChild(o); } sel.appendChild(og); }
 }
 $('#sprSave').addEventListener('click', async () => { const k = $('#sprKey').value.trim(); const r = await window.velo.sprecherSpeichern(k ? { schluessel: k, stimme: $('#sprStimme').value } : { stimme: $('#sprStimme').value });
   if (!r.ok) { $('#sprSt').textContent = r.fehler; return; } $('#sprKey').value = ''; sprecher(); });
+let probeAudio = null;
+$('#sprProbe').addEventListener('click', async () => { const b = $('#sprProbe'); if (probeAudio) probeAudio.pause(); b.disabled = true; b.textContent = 'Lädt …';
+  const r = await window.velo.stimmeProbe($('#sprStimme').value); b.disabled = false; b.textContent = '▶ Probe hören';
+  if (!r.ok) { $('#sprSt').textContent = r.fehler; return; } probeAudio = new Audio('data:audio/wav;base64,' + r.wav); probeAudio.play(); sprecher(); });
+$('#sprStimme').addEventListener('change', async () => { await window.velo.sprecherSpeichern({ stimme: $('#sprStimme').value }); sprecher(); });
 $('#sprWeg').addEventListener('click', async () => { await window.velo.sprecherSpeichern({ schluessel: '' }); sprecher(); });
 liste(); sprecher();

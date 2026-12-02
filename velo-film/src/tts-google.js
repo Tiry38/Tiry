@@ -17,6 +17,12 @@ function post(url, body, headers) {
     r.on('error', rej); r.on('timeout', () => r.destroy(new Error('Google-Sprachdienst antwortet nicht'))); r.end(JSON.stringify(body)); });
 }
 
+function postCurl(url, body) { // nur Entwicklung im Container: Proxy fügt dort die Zugangsdaten ein
+  const { execFileSync } = require('child_process');
+  const out = execFileSync('curl', ['-s', '-X', 'POST', '-H', 'Authorization: Bearer dummy', '-H', 'Content-Type: application/json', '--data-binary', '@-', url], { input: JSON.stringify(body), maxBuffer: 64 << 20 });
+  const j = JSON.parse(out.toString()); if (!j.audioContent) throw new Error('Google-Sprachdienst: ' + JSON.stringify(j).slice(0, 200)); return j;
+}
+
 function wavZuFloat(buf) { // LINEAR16 mit WAV-Kopf
   let o = 12, sr = 24000, data = null;
   while (o < buf.length - 8) { const id = buf.toString('ascii', o, o + 4), len = buf.readUInt32LE(o + 4);
@@ -30,8 +36,8 @@ async function sprichGoogle(text, { schluessel, stimme = 'Charon', zaehlerDatei,
   if (zaehlerDatei) { const z = zaehlerLesen(zaehlerDatei); if (z.zeichen + klar.length > GRENZE) { const e = new Error('Gratiskontingent dieses Monats fast aufgebraucht'); e.kontingent = true; throw e; } }
   const proxy = schluessel === 'proxy';
   const url = 'https://texttospeech.googleapis.com/v1/text:synthesize' + (proxy ? '' : '?key=' + encodeURIComponent(schluessel));
-  const j = await post(url, { input: { text: klar }, voice: { languageCode: 'de-DE', name: 'de-DE-Chirp3-HD-' + stimme }, audioConfig: { audioEncoding: 'LINEAR16', sampleRateHertz: 24000, speakingRate: tempo } },
-    proxy ? { Authorization: 'Bearer dummy' } : {});
+  const body = { input: { text: klar }, voice: { languageCode: 'de-DE', name: 'de-DE-Chirp3-HD-' + stimme }, audioConfig: { audioEncoding: 'LINEAR16', sampleRateHertz: 24000, speakingRate: tempo } };
+  const j = proxy ? postCurl(url, body) : await post(url, body, {});
   if (zaehlerDatei) zaehlerPlus(zaehlerDatei, klar.length);
   const { samples, sr } = wavZuFloat(Buffer.from(j.audioContent, 'base64'));
   let a = 0; while (a < samples.length && Math.abs(samples[a]) < 0.002) a++; let e = samples.length; while (e > a && Math.abs(samples[e - 1]) < 0.002) e--;
