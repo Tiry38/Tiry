@@ -594,8 +594,11 @@
   "zuletzt": "2026-12-03"
  },
  "ktm|macinatourcx830|2026|diamondblack|tiefeinsteiger": {
+  "bestaetigt": "2026-12-03",
   "geprueft": "2026-12-03",
-  "notiz": "Kein offizielles Tiefeinsteiger-Foto bei KTM auffindbar – lieber kein Bild als das Herren-Bild.",
+  "notiz": "Eigenes Tiefeinsteiger-Bild (US) von Tiry, nicht ersetzen.",
+  "pinned": true,
+  "quelle": "Tiry: Screenshot KTM-Händlerseite (03.12.2026), geschärft (Entfaltung/Schärfe, keine KI) und freigestellt",
   "zuletzt": "2026-12-03"
  },
  "ktm|macinatourpx7202|2027|emeraldgrey": {
@@ -609,8 +612,12 @@
   "zuletzt": "2026-12-03"
  },
  "ktm|macinatourpx7202|2027|emeraldgrey|trapez": {
+  "bestaetigt": "2026-12-03",
   "geprueft": "2026-12-03",
-  "notiz": "ktm-32 zeigt Herren – Trapez ohne Bild, bis offizielles Foto da ist.",
+  "notiz": "Trapez-Bild, Farbe gegen ktm-32 (Herren Emerald Grey) geprüft. Nicht ersetzen.",
+  "pinned": true,
+  "quelle": "Händlerfoto radwelt-shop.de (KTM Macina Tour PX 720-2 Damen Trapez Emerald Grey 2027), freigestellt",
+  "url": "https://www.radwelt-shop.de/ktm-macina-tour-px-720.2-720-wh-damen-trapez-grau-2027/202255.1",
   "zuletzt": "2026-12-03"
  },
  "ktm|macinatourpx7202|2027|moonrockmattsilver": {
