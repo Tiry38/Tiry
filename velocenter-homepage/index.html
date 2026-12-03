@@ -1740,6 +1740,9 @@ button.akpi{cursor:pointer;transition:transform .2s,box-shadow .2s}button.akpi:h
 .anhr{display:grid;grid-template-columns:repeat(24,1fr);align-items:end;gap:3px;height:120px}
 .anhr i{display:block;border-radius:999px 999px 4px 4px;background:linear-gradient(180deg,#FF5A6E,#C8102E);min-height:3px;height:var(--h)}
 .anhr i.z{background:#E7E0D6}
+.anah{margin-top:12px}.anahk{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px}.anahk span{font-size:13px;opacity:.75}
+.anah .anhr{height:84px}.anhr.anwa i{background:linear-gradient(180deg,#34D399,#0D9488)}.anhr.anfo i{background:linear-gradient(180deg,#FF5A6E,#C8102E)}.anhr.anwa i.z,.anhr.anfo i.z{background:#E7E0D6}
+.antb.an4 .antr{grid-template-columns:minmax(80px,1.3fr) repeat(3,minmax(0,1fr))!important}.antb.an4 .antr>span{display:block!important}
 .anhx{display:grid;grid-template-columns:repeat(24,1fr);gap:3px;margin-top:6px;font:600 9.5px/1 var(--display);color:var(--dim);text-align:center}
 .andn{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
 .andn svg{width:150px;height:150px;flex:none}
@@ -6186,7 +6189,7 @@ if(AN.on&&AV.on){
  if(AV.u)anHit('ud_'+AV.dv)}
 /* Kontakt: Uhrzeit, Bereich, Zeit bis zum ersten Kontakt, Kampagne */
 {const h1=anHit;anHit=function(k,n){const was=AV.cv;h1(k,n);if(!AN.on||!/^c_(wa|tel|mail|anfrage|probefahrt|anfragerad|route|kontaktform)$/.test(k))return;
- h1('ch_'+p2(Math.floor(berlin().m/60)));if(AV.view)h1('ck_'+AV.view);
+ {const H=p2(Math.floor(berlin().m/60));h1('ch_'+H);if(/^c_(wa|probefahrt)$/.test(k))h1('cw_'+H);else if(/^c_(anfrage|kontaktform)$/.test(k))h1('cf_'+H)}if(AV.view)h1('ck_'+AV.view);
  if(AV.on&&!was&&AV.cv){anClock();const t=AV.sec;h1('tk_'+(t<30?'0':t<60?'1':t<180?'2':t<600?'3':'4'));if(AV.u)h1('cu_'+AV.u)}}}
 /* Lesezeit je Kampagne */
 {const t0=anTick;anTick=function(){const b=AV.sent;t0();if(AV.u&&AV.sent>b)anAdd('tu_'+AV.u,AV.sent-b)}}
@@ -6297,6 +6300,16 @@ function anKamp(cur,agg,pT){const u=agg(cur,'u_'),c=agg(cur,'cu_'),t=agg(cur,'tu
  if(!K.length)return '<p class="admnote">Noch keine Kampagnen-Besuche im Zeitraum. Unten einen Link erstellen und im Newsletter, auf Flyern oder QR-Codes verwenden.</p>';
  return '<div class="antb"><div class="antr anth"><span>Kampagne</span><span>Besuche</span><span>Kontakte</span><span>Ø Zeit</span></div>'+K.map(k=>'<div class="antr"><span><b>'+esc(k)+'</b>'+(u0[k]!=null?anTr(u[k],u0[k]||0):'')+'</span><span>'+u[k]+'</span><span>'+(c[k]||0)+' <small>('+Math.round((c[k]||0)/u[k]*100)+' %)</small></span><span>'+anDur((t[k]||0)/u[k])+'</span></div>').join('')+'</div>'+
   '<p class="admnote" style="margin-top:8px">Kontakte = Besuche mit Anruf, WhatsApp, Mail, Anfrage oder Route (ab 01.12.2026 gezählt). Ø Zeit = aktive Lesezeit je Besuch.</p>'}
+/* Anfragen nach Uhrzeit: WhatsApp / Formular getrennt (Tiry 03.12.2026, gezählt ab 03.12.2026) */
+function anAnfH(w,f,noD){const t=o=>Object.values(o).reduce((s,v)=>s+v,0),tw=t(w),tf=t(f);if(!tw&&!tf)return '<section class="acard"><h4>Um wie viel Uhr kommen Anfragen rein?</h4><p class="admnote ansub">WhatsApp und Formular getrennt</p><p class="admnote">Wird seit 03.12.2026 gemessen – erste Zahlen kommen mit den nächsten Anfragen.</p></section>';
+ const mx=Math.max(1,...Object.values(w),...Object.values(f)),top=o=>{const k=Object.keys(o).filter(h=>o[h]>0).sort((a,b)=>o[b]-o[a]||a-b)[0];return k?(+k)+'–'+(+k+1)+' Uhr':'–'},
+ row=(o,c,lab,n)=>'<div class="anah"><div class="anahk"><b>'+lab+'</b><span>'+n.toLocaleString('de-DE')+' · meist '+top(o)+'</span></div><div class="anhr '+c+'">'+Array.from({length:24},(_,i)=>{const v=o[p2(i)]||0;return '<i class="'+(v?'':'z')+'" style="--h:'+(v/mx*100).toFixed(1)+'%" title="'+i+'–'+(i+1)+' Uhr: '+v+' '+lab+'"></i>'}).join('')+'</div></div>',
+ ax='<div class="anhx">'+Array.from({length:24},(_,i)=>'<span>'+(i%3?'':i)+'</span>').join('')+'</div>',
+ lst=Array.from({length:24},(_,i)=>p2(i)).filter(h=>(w[h]||0)+(f[h]||0)).map(h=>'<div class="antr"><span>'+(+h)+'–'+(+h+1)+' Uhr</span><span>'+(w[h]||0)+'</span><span>'+(f[h]||0)+'</span><span>'+((w[h]||0)+(f[h]||0))+'</span></div>').join('');
+ return '<section class="acard" style="margin-top:16px"><h4>Um wie viel Uhr kommen Anfragen rein?</h4><p class="admnote ansub">WhatsApp geöffnet (auch „Probefahrt per WhatsApp“) und Formular abgeschickt (Termin- und Kontakt-Formular), nach Uhrzeit</p>'+
+  row(w,'anwa','WhatsApp',tw)+row(f,'anfo','Formular',tf)+ax+
+  '<div class="antb an4" style="margin-top:14px"><div class="antr anth"><span>Uhrzeit</span><span>WhatsApp</span><span>Formular</span><span>Zusammen</span></div>'+lst+'</div>'+
+  '<p class="admnote" style="margin-top:8px">Gezählt ab 03.12.2026, deutsche Uhrzeit. Ohne Namen oder Inhalte – nur die Stunde.</p></section>'}
 function anMore3(cur,cT,D,sum,agg,bars,X){
  const noD3='<p class="admnote">Wird seit 01.12.2026 gemessen – erste Zahlen kommen mit den nächsten Besuchen.</p>',has=o=>Object.values(o).some(v=>v>0);
  const B3=(o,lab,lim,c1,c2)=>has(o)?bars(o,lab,lim,c1,c2):noD3,tot=o=>Object.values(o).reduce((s,v)=>s+v,0),pc=(a,b)=>b?Math.round(a/b*100)+' %':'–';
@@ -6330,6 +6343,7 @@ function anMore3(cur,cT,D,sum,agg,bars,X){
   '</div>'+
   '<section class="acard" style="margin-top:16px"><h4>Öffnungszeiten und Besuche</h4>'+oz+wkH+'</section>'+
   '<div class="agrid2" style="margin-top:16px">'+
+  anAnfH(agg(cur,'cw_'),agg(cur,'cf_'),noD3)+
   '<section class="acard"><h4>Wann melden sich Kunden?</h4><p class="admnote ansub">Kontakt-Klicks nach Uhrzeit</p>'+(chE.length?anRb(chE,v=>v.toLocaleString('de-DE'),'#34D399','#0D9488',0):noD3)+'</section>'+
   '<section class="acard"><h4>Wo melden sich Kunden?</h4><p class="admnote ansub">Bereich, in dem der Kontakt angetippt wurde</p>'+B3(ck,k=>ANS[k]||k,10,'#34D399','#0D9488')+
    '<h4 style="margin-top:14px">Wie schnell?</h4><p class="admnote ansub">Zeit bis zum ersten Kontakt im Besuch</p>'+(tkT?anRb(['0','1','2','3','4'].map(k=>[ANTK[k],tk[k]||0,pc(tk[k]||0,tkT)]),v=>v.toLocaleString('de-DE'),'#22D3EE','#0D9488',0):noD3)+'</section>'+

@@ -735,3 +735,7 @@
 
 ## Lager-Foto Stevens E-Antelao 29 (Tiry 03.12.2026)
 - `img/bestand/rest-04.webp` zeigt das Rad so, wie es im Laden steht: **ohne Schutzbleche und Gepäckträger** (wie im Dezember-Newsletter). Retusche des Hersteller-Fotos (keine KI-Bilder): Reifen polar „aufgeklappt“ und sauber neu zusammengesetzt (gleiche Methode wie beim weißen Velo de Ville Trapez), Gabel, Speichen, Pedal und Gepäckträger-Auge an der Strebe aus dem Original ergänzt. 1600×930 RGBA, freigestellt.
+
+## Analyse: Anfragen nach Uhrzeit (Tiry 03.12.2026)
+- Neue Karte „Um wie viel Uhr kommen Anfragen rein?“ in der Admin-Analyse (`anAnfH`): WhatsApp und Formular getrennt, je 24-Stunden-Balken + Tabelle.
+- Zähler je Tag: `cw_HH` = WhatsApp geöffnet (`c_wa`, `c_probefahrt`), `cf_HH` = Formular abgeschickt (`c_anfrage`, `c_kontaktform`), Berliner Stunde. Gezählt ab 03.12.2026, ältere Tage haben nur `ch_HH` (alle Kontakte zusammen).
