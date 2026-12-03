@@ -732,3 +732,6 @@
 
 ## Lager: vorne immer ein farbiges Rad (Tiry 03.12.2026)
 - Hat ein Modell mehrere Farben auf Lager, zeigt die Karte (und die Detailansicht beim Öffnen) das Foto der buntesten verfügbaren, nicht reservierten Farbe (`lgBunt` in `lgVSc`). Grau, Schwarz, Weiß, Silber, Braun/Beige/Bronze zählen als farblos und kommen nur nach vorne, wenn keine bunte Farbe da ist. Filter (Rahmenform, Größe, Sonderangebot) gehen weiterhin vor.
+
+## Lager-Foto Stevens E-Antelao 29 (Tiry 03.12.2026)
+- `img/bestand/rest-04.webp` zeigt das Rad so, wie es im Laden steht: **ohne Schutzbleche und Gepäckträger** (wie im Dezember-Newsletter). Retusche des Hersteller-Fotos (keine KI-Bilder): Reifen polar „aufgeklappt“ und sauber neu zusammengesetzt (gleiche Methode wie beim weißen Velo de Ville Trapez), Gabel, Speichen, Pedal und Gepäckträger-Auge an der Strebe aus dem Original ergänzt. 1600×930 RGBA, freigestellt.
