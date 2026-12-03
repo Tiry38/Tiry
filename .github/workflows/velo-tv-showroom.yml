@@ -25,6 +25,7 @@ concurrency:
   group: velo-tv-showroom
   cancel-in-progress: false
 
+# Mehrere Runner auf demselben PC: Paket-Installationen laufen über eine gemeinsame Sperre nacheinander (sonst apt-Fehler 100).
 env:
   ALT: https://github.com/Tiry38/downloads/releases/download/velo-tv-showroom/showroom-video.json
 
@@ -77,8 +78,8 @@ jobs:
         env: { GH_TOKEN: '${{ secrets.DOWNLOADS_TOKEN }}' }
         run: |
           npm ci
-          npx playwright install --with-deps chromium
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          flock -w 900 /tmp/velocenter-apt.lock npx playwright install --with-deps chromium
+          flock -w 900 /tmp/velocenter-apt.lock sh -c "sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg"
           node scripts/showroom-video.js --hintergrund --out out
           R=Tiry38/downloads
           gh release view velo-tv-showroom --repo "$R" >/dev/null 2>&1 || gh release create velo-tv-showroom --repo "$R" --target main --latest=false --title "Velo-TV Showroom-Video" --notes "Automatisch gebautes Showroom-Video (Angebotsräder aus dem Live-Bestand)."
@@ -103,8 +104,8 @@ jobs:
       - name: Programme
         run: |
           npm ci
-          npx playwright install --with-deps chromium
-          sudo apt-get install -y -qq ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }
+          flock -w 900 /tmp/velocenter-apt.lock npx playwright install --with-deps chromium
+          flock -w 900 /tmp/velocenter-apt.lock sh -c "sudo apt-get install -y -qq ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }"
           mkdir -p out
           curl -fsSL -o out/hintergrund.mp4 "https://github.com/Tiry38/downloads/releases/download/velo-tv-showroom/${{ needs.pruefen.outputs.hg }}"
       - uses: actions/download-artifact@v4
@@ -129,7 +130,7 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: velo-tv/package-lock.json }
       - run: |
           npm ci
-          sudo apt-get install -y -qq ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }
+          flock -w 900 /tmp/velocenter-apt.lock sh -c "sudo apt-get install -y -qq ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }"
       - uses: actions/download-artifact@v4
         with: { name: schnappschuss, path: velo-tv/out }
       - uses: actions/download-artifact@v4
