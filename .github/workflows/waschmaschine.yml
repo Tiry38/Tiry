@@ -1,7 +1,7 @@
 name: Waschmaschine-App bauen
 
 # Baut die Android-App (waschmaschine/) bei jeder Änderung, führt alle Tests aus und legt die APK als Download ab.
-# Feste Download-Adresse: https://github.com/Tiry38/Tiry/releases/download/waschmaschine-latest/Waschmaschine.apk
+# Feste Download-Adresse: https://github.com/Tiry38/downloads/releases/download/waschmaschine-latest/Waschmaschine.apk
 on:
   push:
     branches: [main, 'claude/**']
@@ -65,14 +65,32 @@ jobs:
           ls -la Waschmaschine.apk
           echo "{\"versionCode\": ${{ github.run_number }}, \"versionName\": \"1.0.${{ github.run_number }}\"}" > version.json
           cat version.json
+      # Bildschirme/Testberichte nur bei Fehlern aufheben (kurz) – spart Artefakt-Speicher
       - uses: actions/upload-artifact@v4
-        if: always()
+        if: failure()
         with:
+          retention-days: 3
           name: waschmaschine-bildschirme-und-tests
           path: |
             waschmaschine/bildschirme/
             waschmaschine/app/build/reports/tests/
-      - name: Release waschmaschine-latest aktualisieren
+      - name: Release waschmaschine-latest im Download-Repo (Tiry38/downloads) aktualisieren
+        if: env.WM_KEYSTORE_FILE != ''
+        env:
+          GH_TOKEN: ${{ secrets.DOWNLOADS_TOKEN }}
+        run: |
+          set -e
+          R=Tiry38/downloads; TAG="waschmaschine-latest"
+          TITEL="Waschmaschine 1.0.${{ github.run_number }}"
+          if gh release view "$TAG" --repo "$R" >/dev/null 2>&1; then
+            gh release upload "$TAG" Waschmaschine.apk version.json --clobber --repo "$R"
+            gh release edit "$TAG" --title "$TITEL" --latest=false --repo "$R"
+          else
+            gh release create "$TAG" Waschmaschine.apk version.json --target main --latest=false --repo "$R" --title "$TITEL" \
+              --notes "Waschmaschinen-App (Siemens iQ500, lokal + WireGuard). Auf dem Android-Handy Waschmaschine.apk öffnen und installieren."
+          fi
+      # Übergang: alte Adresse weiter bedienen, bis das Handy die neue Update-Adresse hat
+      - name: Release waschmaschine-latest (alte Adresse) aktualisieren
         if: env.WM_KEYSTORE_FILE != ''
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

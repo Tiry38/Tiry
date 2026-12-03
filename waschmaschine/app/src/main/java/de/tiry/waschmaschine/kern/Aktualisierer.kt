@@ -37,7 +37,7 @@ import java.util.concurrent.TimeUnit
  * ohne Nachfrage (Android 12+: App aktualisiert sich selbst). Nie während eines Waschgangs.
  */
 object Aktualisierer {
-    const val BASIS = "https://github.com/Tiry38/Tiry/releases/download/waschmaschine-latest/"
+    const val BASIS = "https://github.com/Tiry38/downloads/releases/download/waschmaschine-latest/"
 
     fun planen(ctx: Context) {
         val netz = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()

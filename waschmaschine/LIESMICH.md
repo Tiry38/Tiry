@@ -4,7 +4,7 @@ Eine Android-App für die **Siemens iQ500 WM14UR5EM2** (E-Nr. WM14UR5EM2/50). Si
 (lokales, verschlüsseltes Home-Connect-Protokoll, in Kotlin nachgebaut nach dem Open-Source-Projekt *hcpy*) und
 von unterwegs über einen **eingebauten WireGuard-Tunnel** zur FRITZ!Box. Keine Home-Connect-App, kein Server, keine zweite App.
 
-**Download:** https://github.com/Tiry38/Tiry/releases/download/waschmaschine-latest/Waschmaschine.apk
+**Download:** https://github.com/Tiry38/downloads/releases/download/waschmaschine-latest/Waschmaschine.apk
 
 ---
 
