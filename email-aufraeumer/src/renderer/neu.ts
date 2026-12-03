@@ -2,6 +2,10 @@
 // Pflege: Bei jeder Änderung, die Tiry merkt, oben einen Eintrag mit der nächsthöheren Nummer ergänzen (einfaches Deutsch).
 
 export const NEU: Array<{ nr: number; datum: string; texte: string[] }> = [
+  { nr: 25, datum: '03.12.2026', texte: [
+    'Ordner öffnen und Zurückholen im Verlauf warten nicht mehr hinter dem Aufräumen im Hintergrund – deine Klicks haben jetzt Vorrang (vorher teils über eine Minute).',
+    'Handy fragt Google wieder höchstens 8 Mails gleichzeitig ab – mehr hat zusammen mit dem PC Googles Bremse ausgelöst.',
+  ] },
   { nr: 24, datum: '02.12.2026', texte: [
     'Handy: Ordner öffnen sich viel schneller – erst die neuesten 20 Mails, der Rest beim Scrollen. Ein Ordner, den du schon offen hattest, erscheint sofort.',
     'Handy: Beim Ordnerwechsel stand manchmal kurz „Alles leer“, obwohl Mails drin waren – behoben.',

@@ -81,7 +81,7 @@ async function dienstStarten(gmail: GmailPort) {
   dienst?.stoppen();
   dienst = new Aufraeumer({ gmail, db, ki: erzeugeClaudeKi() });
   const d = dienst;
-  postfach = new Postfach(gmail, (id) => (db.db.prepare('SELECT kategorie FROM protokoll WHERE mail_id = ? ORDER BY id DESC LIMIT 1').get(id) as any)?.kategorie ?? null, () => d.email || 'ich');
+  postfach = new Postfach(gmail.vorrang ?? gmail, (id) => (db.db.prepare('SELECT kategorie FROM protokoll WHERE mail_id = ? ORDER BY id DESC LIMIT 1').get(id) as any)?.kategorie ?? null, () => d.email || 'ich');
   postfach.platz = (b) => db.platzMerken(b);
   postfach.nachAktion = (vorher, a) => void d.lerneAusAktion(vorher, a).catch(() => {});
   // Sicherung: viele Meldungen in kurzer Zeit (z. B. Nachsortieren nach dem Start) → eine Sammelmeldung statt Flut

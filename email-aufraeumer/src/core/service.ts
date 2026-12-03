@@ -1450,11 +1450,17 @@ export class Aufraeumer extends Ereignisse {
   // ---------------- Rückgängig ----------------
   async rueckgaengig(id: number) {
     const e = this.db.eintrag(id);
-    const r = await this.aus.rueckgaengig(id, this.jetzt());
+    const r = await this.ausVorrang().rueckgaengig(id, this.jetzt());
     if (r.ok && e?.begruendung?.startsWith('Gelernt:')) this.lerneAusZurueck(e);
     return r;
   }
-  durchlaufRueckgaengig(durchlauf: string) { return this.aus.durchlaufRueckgaengig(durchlauf); }
+  durchlaufRueckgaengig(durchlauf: string) { return this.ausVorrang().durchlaufRueckgaengig(durchlauf); }
+  /** Zurückholen ist ein Klick von Tiry → überholt die Hintergrund-Arbeit (sonst wartet er bis zu Minuten) */
+  private _ausVorrang?: Ausfuehrer;
+  private ausVorrang(): Ausfuehrer {
+    if (!this.gmail.vorrang) return this.aus;
+    return this._ausVorrang ??= new Ausfuehrer(this.gmail.vorrang, this.db, { eigeneAdresse: () => this.email, post: this.post, log: (s) => this.log(s) });
+  }
 
   // ---------------- Scharf schalten ----------------
   /** Probelauf beenden – geht jederzeit (Tirys Entscheidung, 26.11.2026). Mails, die im Probelauf nur

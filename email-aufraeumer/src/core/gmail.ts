@@ -48,6 +48,8 @@ export interface GmailPort {
   standText?(betreff: string): Promise<string | null>;
   /** Bis wann Google uns gerade bremst (Zeitpunkt in ms, 0 = keine Bremse). */
   bremseBis?(): number;
+  /** Derselbe Zugang mit Vorrang (für Klicks in der Oberfläche) – überholt die Hintergrund-Arbeit. */
+  vorrang?: GmailPort;
   /** Inhalt der Datei „daten.json“ im Entwurf mit diesem Betreff (Abgleich PC ⇄ Handy). */
   entwurfDatei?(betreff: string): Promise<string | null>;
 }
@@ -136,8 +138,17 @@ export class Drossel {
   /** Google hat abgelehnt: ALLE Anfragen warten gemeinsam (sonst feuern die anderen weiter und das Minutenfenster bleibt überzogen). */
   get gesperrtBisZeit() { return this.gesperrtBis > this.jetzt() ? this.gesperrtBis : 0; }
   pause(ms: number) { this.gesperrtBis = Math.max(this.gesperrtBis, this.jetzt() + ms); this.vorrat = Math.min(this.vorrat, 0); }
-  /** Wartet, bis `einheiten` verfügbar sind (Aufrufe werden der Reihe nach bedient). */
-  nimm(einheiten: number): Promise<void> {
+  /** Wartet, bis `einheiten` verfügbar sind (Aufrufe werden der Reihe nach bedient).
+   *  vorrang = Tiry klickt gerade (Ordner öffnen, Zurückholen …): überholt die Hintergrund-Schlange, zieht nur vom Vorrat ab. */
+  async nimm(einheiten: number, vorrang = false): Promise<void> {
+    if (vorrang) {
+      while (this.jetzt() < this.gesperrtBis) await this.warte(this.gesperrtBis - this.jetzt());
+      this.auffuellen(); this.vorrat -= einheiten; // darf kurz ins Minus – der Hintergrund wartet dafür etwas länger
+      return;
+    }
+    return this.nimmDerReihe(einheiten);
+  }
+  private nimmDerReihe(einheiten: number): Promise<void> {
     const schritt = this.kette.then(async () => {
       while (this.jetzt() < this.gesperrtBis) await this.warte(this.gesperrtBis - this.jetzt());
       this.auffuellen();
@@ -176,13 +187,14 @@ export function erzeugeGoogleGmail(auth: any, zaehle: (methode: string, einheite
   // Google begrenzt auch, wie viele Anfragen GLEICHZEITIG laufen dürfen (je Nutzer). Höchstens 8 auf einmal –
   // sonst lehnt Google ab („Too many concurrent requests“) und alles hängt im Wiederholen.
   let laufend = 0; const warteschlange: Array<() => void> = [];
-  const platz = () => new Promise<void>((r) => { if (laufend < 8) { laufend++; r(); } else warteschlange.push(() => { laufend++; r(); }); });
+  // Klicks von Tiry (vorrang) kommen in der Warteschlange ganz nach vorn
+  const platz = (vorrang: boolean) => new Promise<void>((r) => { if (laufend < 8) { laufend++; r(); } else if (vorrang) warteschlange.unshift(() => { laufend++; r(); }); else warteschlange.push(() => { laufend++; r(); }); });
   const frei = () => { laufend--; warteschlange.shift()?.(); };
-  const ruf = async <T>(methode: string, fn: () => Promise<T>): Promise<T> =>
+  const rufMit = async <T>(vorrang: boolean, methode: string, fn: () => Promise<T>): Promise<T> =>
     mitBackoff(async () => {
       const e = QUOTE[methode] ?? 5;
-      await drossel.nimm(e);
-      await platz();
+      await drossel.nimm(e, vorrang);
+      await platz(vorrang);
       try { zaehle(methode, e); return await fn(); }
       catch (err) { if (wiederholbar(err)) drossel.pause(Math.max(retryAfterMs(err) ?? 0, 20_000)); throw err; }
       finally { frei(); }
@@ -198,6 +210,9 @@ export function erzeugeGoogleGmail(auth: any, zaehle: (methode: string, einheite
   }
 
   const standIds = new Map<string, string>(); // Betreff → Entwurfs-ID (Live-Abgleich)
+  // Zwei Zugänge zur selben Drossel: normal (Hintergrund) und mit Vorrang (Postfach-Oberfläche, Zurückholen)
+  const bau = (vorrang: boolean): GmailPort => {
+  const ruf = <T>(methode: string, fn: () => Promise<T>) => rufMit(vorrang, methode, fn);
   return {
     bremseBis: () => drossel.gesperrtBisZeit,
     async profil() {
@@ -350,4 +365,8 @@ export function erzeugeGoogleGmail(auth: any, zaehle: (methode: string, einheite
       return r.data.id!;
     },
   };
+  };
+  const basis = bau(false);
+  basis.vorrang = bau(true);
+  return basis;
 }
