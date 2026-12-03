@@ -729,3 +729,6 @@
 - Kachel „Auf Lager“: kein Showroom-Wechselbild mehr (`#qBk` entfernt); Hintergrund = echter Screenshot des Lager-Rasters mit mehreren Rädern (`img/lager-raeder.webp`, Varianten 640/960). Bei Bestandswechsel Screenshot neu machen.
 - Symbole: eigene Piktogramme (Graphit + Velocenter-Rot, Winter-Akzent Blau) auf hellem Grund, nie wieder weißes Symbol auf grauem Kreis.
 - Handy: Glaskarte wächst nach unten (Kachel `height:auto`, min. 150 px), damit lange Texte das Symbol nie verdecken.
+
+## Lager: vorne immer ein farbiges Rad (Tiry 03.12.2026)
+- Hat ein Modell mehrere Farben auf Lager, zeigt die Karte (und die Detailansicht beim Öffnen) das Foto der buntesten verfügbaren, nicht reservierten Farbe (`lgBunt` in `lgVSc`). Grau, Schwarz, Weiß, Silber, Braun/Beige/Bronze zählen als farblos und kommen nur nach vorne, wenn keine bunte Farbe da ist. Filter (Rahmenform, Größe, Sonderangebot) gehen weiterhin vor.
