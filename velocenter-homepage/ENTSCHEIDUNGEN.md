@@ -724,3 +724,8 @@
 - **E-Bike-Finder neu (Tiry 03.12.2026):** Fragen Einsatz → Einstieg → Körpergröße → Budget → Wunsch; harte Regeln (Rahmen, Größe ±4,5 cm, Budget, Dreirad nur bei „Maximal sicher“), Lockerung in Stufen statt leerem Ergebnis; Symbol „Maximal sicher“ = Dreirad-Zeichen der E-Dreirad-Erklärungen. Test: alle 984 Kombinationen, nie leer, 0 Regelverstöße.
 
 **03.12.2026 – Testflotte (Tiry):** Pop Art hat **keinen Rücktritt** → „i:SY E5 ZR F Pop Art“ (Veloport: Nexus 5-Gang, Freilauf). Alle i:SY-Testräder haben Zahnriemen → „Zahnriemen“ steht bei jedem Testrad.
+
+## Schnellzugriff-Kacheln (Tiry 03.12.2026)
+- Kachel „Auf Lager“: kein Showroom-Wechselbild mehr (`#qBk` entfernt); Hintergrund = echter Screenshot des Lager-Rasters mit mehreren Rädern (`img/lager-raeder.webp`, Varianten 640/960). Bei Bestandswechsel Screenshot neu machen.
+- Symbole: eigene Piktogramme (Graphit + Velocenter-Rot, Winter-Akzent Blau) auf hellem Grund, nie wieder weißes Symbol auf grauem Kreis.
+- Handy: Glaskarte wächst nach unten (Kachel `height:auto`, min. 150 px), damit lange Texte das Symbol nie verdecken.

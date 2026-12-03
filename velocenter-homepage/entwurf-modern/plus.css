@@ -79,6 +79,21 @@ html.er body .qa .tx i{color:var(--pl-red3)!important;text-shadow:none!important
 html.er body .qa .tx em{color:var(--pl-red)!important;text-shadow:none!important}
 html.er body .qa .ic{background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(236,242,249,.85))!important;color:var(--pl-red)!important;border:0!important;
  box-shadow:var(--pl-edge),0 6px 14px -6px rgba(10,14,22,.4)!important}
+/* Schnellzugriff-Symbole (Tiry 03.12.2026: „billig, weiß auf grau sieht man schlecht“): eigene Piktogramme
+   im Stil technische Zeichnung wie die E-Dreirad-Kennzahlen – Graphit + Velocenter-Rot auf hellem Grund */
+html.er body .qa .ic{width:54px!important;height:54px!important;top:14px!important;left:14px!important;background:linear-gradient(160deg,#fff 10%,#f6e9ec)!important;
+ box-shadow:inset 0 0 0 1px rgba(200,16,46,.16),0 12px 24px -12px rgba(10,14,22,.65)!important;transform:none!important;transition:transform .55s var(--spring),box-shadow .4s!important}
+html.er body .qa.qice .ic{background:linear-gradient(160deg,#fff 10%,#e9eefa)!important;box-shadow:inset 0 0 0 1px rgba(37,99,235,.18),0 12px 24px -12px rgba(10,14,22,.65)!important}
+html.er body .qa:is(:hover,:focus-visible) .ic{transform:translateY(-2px) rotate(-5deg)!important;box-shadow:inset 0 0 0 1.5px rgba(200,16,46,.5),0 16px 28px -12px rgba(10,14,22,.7)!important}
+html.er body .qa.qice:is(:hover,:focus-visible) .ic{box-shadow:inset 0 0 0 1.5px rgba(37,99,235,.5),0 16px 28px -12px rgba(10,14,22,.7)!important}
+html.er body .qa .ic svg{width:38px!important;height:38px!important;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+html.er body .qa .ic .g{stroke:#2A2E37}html.er body .qa .ic .r{stroke:#C8102E}html.er body .qa .ic .b{stroke:#2563EB;stroke-width:1.9}
+html.er body .qa .ic .g.f{fill:#2A2E37;stroke:none}html.er body .qa .ic .r.f{fill:#C8102E;stroke:none}html.er body .qa .ic .w{stroke:#fff;stroke-width:2.6}
+html.er body .qa .ic .gh{opacity:.34}html.er body .qa .ic .st{stroke-width:3.4}html.er body .qa .ic .t{stroke-width:1.2;opacity:.6}
+@media (max-width:760px){html.er body .qa .ic{width:46px!important;height:46px!important;top:10px!important;left:10px!important}html.er body .qa .ic svg{width:32px!important;height:32px!important}}
+/* Handy: Glaskarte wächst nach unten statt über das Symbol (Winter-Aktion hat 4 Zeilen) */
+@media (max-width:760px){html.er body .qa{height:auto!important;min-height:150px!important;display:flex!important;flex-direction:column!important;justify-content:flex-end!important;padding:64px 8px 8px!important}
+ html.er body .qa .tx{position:relative!important;left:auto!important;right:auto!important;bottom:auto!important}}
 
 /* ---------- 1) Winter-Aktion: Perlmutt-Glas-Bühne mit rotem Licht statt Sternen-Block ---------- */
 html.er body .ice{background:none!important;clip-path:none!important;padding-block:calc(var(--pl-sec)*.55) calc(var(--pl-sec)*.6)!important}

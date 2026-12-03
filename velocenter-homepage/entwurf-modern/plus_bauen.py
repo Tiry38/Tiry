@@ -121,7 +121,7 @@ rep('<img src="img/laden-eingang.webp" alt="Eingang des Velocenter Hessert',
     '<img src="img/laden-eingang.webp" srcset="%s" sizes="100vw" alt="Eingang des Velocenter Hessert' % srcset('img/laden-eingang.webp'))
 
 # 4b) Schnellzugriff-Kacheln (CSS-Hintergründe): kleinere Fotos
-rep('--img:url(img/laden-innen.webp)', '--img:url(%s)' % var('img/laden-innen.webp', 640))
+rep('--img:url(img/lager-raeder.webp)', '--img:url(%s)' % var('img/lager-raeder.webp', 960))
 rep('--img:url(img/laden-eingang.webp)', '--img:url(%s)' % var('img/laden-eingang.webp', 640))
 rep('--img:url(img/fassade.webp)', '--img:url(%s)' % var('img/fassade.webp', 640))
 rep('<img src="img/sattelueberzug.webp" alt="Sattelüberzug in Neongelb', '<img src="%s" alt="Sattelüberzug in Neongelb' % var('img/sattelueberzug.webp', 560))

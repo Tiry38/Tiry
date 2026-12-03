@@ -15,6 +15,7 @@ REGELN = [
     (r'^(laden-innen|laden-eingang|isy-ausstellung|treffen-luft)\.webp$', (640, 960)),
     (r'^sattelueberzug\.webp$', (560,)),
     (r'^fassade\.webp$', (640,)),
+    (r'^lager-raeder\.webp$', (640, 960)),            # Kachel „Auf Lager“: Ausschnitt der Lager-Seite
 ]
 VAR = re.compile(r'-(\d{3,4})\.webp$')
 
