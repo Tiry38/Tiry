@@ -25,6 +25,24 @@ UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like 
 
 n = lambda t: re.sub(r'[^a-z0-9]+', '', str('' if t is None else t).lower())
 def bkey(m, mo, j, f): return '|'.join((n(m), n(mo), n(j), n(f)))
+def rkey(r, f):  # Rahmenform wie bmApply() in index.html (Diamant = Herren)
+    return n(str(f.get('rahmen') or r.get('rahmen') or '').lower().replace('diamant', 'herren'))
+def vkey(r, f, bm):
+    """Schlüssel einer Farb-Ausführung wie bmApply(): mit Rahmenform, sobald es dafür einen eigenen Eintrag gibt."""
+    k = bkey(r.get('marke'), r.get('modell'), f.get('jahr'), f.get('farbe')); rf = rkey(r, f)
+    return k + '|' + rf if rf and (k + '|' + rf) in (bm or {}) else k
+def modell_von(k): return '|'.join(k.split('|')[:2])
+def rahmen_trennen(aktiv, bm):
+    """Teilen sich verschiedene Rahmenformen ohne eigenen Eintrag ein Foto, ist es für mindestens eine falsch:
+    dann bekommt jede Rahmenform einen eigenen, leeren Eintrag (Foto folgt) und wird einzeln gesucht."""
+    g = {}
+    for r in aktiv.get('raeder', []):
+        for f in r.get('farben', []):
+            k = vkey(r, f, bm)
+            if k.count('|') == 3 and rkey(r, f): g.setdefault(k, set()).add(rkey(r, f))
+    neu = [k + '|' + rf for k, rfs in g.items() if len(rfs) > 1 for rf in sorted(rfs)]
+    for k in neu: bm[k] = ''
+    return neu
 
 # ---------- index.html lesen/schreiben ----------
 def html_lesen(): return open(HTML, encoding='utf-8').read()
@@ -84,8 +102,8 @@ def _vids():
     except Exception: return {}
 VIDS = _vids()
 
-def varianten(aktiv, rows):
-    """Eindeutige Farb-Ausführungen (Schlüssel) mit Angaben für die Suche. Admin-Fotos/-Entscheidungen -> 'admin'."""
+def varianten(aktiv, rows, bm=None):
+    """Eindeutige Farb-Ausführungen (Schlüssel, ggf. mit Rahmenform) mit Angaben für die Suche. Admin-Fotos/-Entscheidungen -> 'admin'."""
     out = {}
     for r in aktiv.get('raeder', []):
         row = rows.get('ov-' + adm_key(r)) or {}
@@ -93,7 +111,7 @@ def varianten(aktiv, rows):
         for f in r.get('farben', []):
             o = (row.get('v') or {}).get(str(f.get('id'))) or {}
             if o.get('hidden'): continue
-            k = bkey(r.get('marke'), r.get('modell'), f.get('jahr'), f.get('farbe'))
+            k = vkey(r, f, bm)
             e = out.setdefault(k, dict(key=k, marke=r.get('marke'), modell=r.get('modell'), jahr=f.get('jahr') or '',
                                        farbe=f.get('farbe') or '', typ=f.get('typ') or r.get('typ') or '',
                                        rahmen=set(), groessen=set(), motor=f.get('motor') or '', akku=f.get('akku') or '',
@@ -146,7 +164,13 @@ def cmd_liste(args):
     n_neu, n_pruef, n_qual = int(opt.get('neu', 20)), int(opt.get('pruef', 8)), int(opt.get('qual', 0))
     s = html_lesen(); bm = json_aus(s, 'bilderData'); st = status_lesen()
     aktiv, _, _, rows = bestand_alle(s)
-    V = varianten(aktiv, rows)
+    getrennt = rahmen_trennen(aktiv, bm)
+    if getrennt:
+        s = json_setzen(s, 'bilderData', bm, sort=True)
+        for k in getrennt: s = bestand_patchen(s, k, '', bm)
+        open(HTML, 'w', encoding='utf-8').write(s)
+        print('Rahmenformen getrennt (Foto folgt):', ', '.join(getrennt))
+    V = varianten(aktiv, rows, bm)
     for k in V: st.setdefault(k, {})['zuletzt'] = HEUTE
     status_schreiben(st)
     fehlt, pruef = [], []
@@ -174,7 +198,7 @@ def cmd_liste(args):
         e = dict(V[k]); e.pop('admin', None); x = st.get(k, {})
         e.update(art=art, bild_jetzt=bm.get(k) or '', quelle_jetzt=x.get('quelle', ''),
                  abgelehnt=x.get('abgelehnt', [])[-15:], notiz=x.get('notiz', ''),
-                 geschwister=sorted({vk.split('|')[3] + ' -> ' + (bm.get(vk) or '–') for vk in V if vk.rsplit('|', 2)[0] == k.rsplit('|', 2)[0] and vk != k})[:20])
+                 geschwister=sorted({vk.split('|')[3] + ' -> ' + (bm.get(vk) or '–') for vk in V if modell_von(vk) == modell_von(k) and vk != k})[:20])
         return e
     auftrag = dict(datum=HEUTE, suchen=[info(k, 'suchen') for k in sel_neu], pruefen=[info(k, 'pruefen') for k in sel_pruef],
                    qualitaet=[dict(info(k, 'qualitaet'), nr=i + 1, label=label(V[k]), bestaetigt=bool(st.get(k, {}).get('pinned'))) for i, k in enumerate(sel_qual)],
@@ -279,9 +303,9 @@ def cmd_holen(args):
     a = np.asarray(out.split()[3]); deck = float((a > 128).mean())
     h = dhash(out)
     # Vergleich mit vorhandenen Bildern desselben Modells (gleiches Bild für andere Farbe = Warnung)
-    bm = json_aus(html_lesen(), 'bilderData'); mod = key.rsplit('|', 2)[0]; aehnlich = []
+    bm = json_aus(html_lesen(), 'bilderData'); mod = modell_von(key); aehnlich = []
     for k, p in bm.items():
-        if not p or k.rsplit('|', 2)[0] != mod: continue
+        if not p or modell_von(k) != mod: continue
         f = os.path.join(BASIS, p)
         if os.path.exists(f):
             d = hd(h, dhash(I2.open(f)))
@@ -299,11 +323,12 @@ def cmd_holen(args):
 
 # ---------- anwenden ----------
 def label(e): return ' '.join(x for x in [e.get('marke'), e.get('modell'), e.get('jahr')] if x) + ' · ' + (e.get('farbe') or '–')
-def bestand_patchen(s, key, bild):
+def bestand_patchen(s, key, bild, bm=None):
     d = json_aus(s, 'bestandData')
+    if bm is None: bm = json_aus(s, 'bilderData')
     for r in d.get('raeder', []):
         for f in r.get('farben', []):
-            if bkey(r.get('marke'), r.get('modell'), f.get('jahr'), f.get('farbe')) != key: continue
+            if vkey(r, f, bm) != key: continue
             if f.get('bild') and not str(f['bild']).startswith('img/bestand/'): continue
             if bild: f['bild'] = bild
             else: f.pop('bild', None)
@@ -341,7 +366,7 @@ def cmd_anwenden(args):
             ziel = datei_ziel(info.get('marke'), kp)
             shutil.copyfile(kp, os.path.join(BASIS, ziel))
             war = bm.get(k) or ''
-            bm[k] = ziel; s = bestand_patchen(s, k, ziel)
+            bm[k] = ziel; s = bestand_patchen(s, k, ziel, bm)
             x.update(quelle=quelle, seite=seite, geprueft=HEUTE, gesucht=HEUTE, versuche=0, grund=grund, ok_n=0)
             if info.get('art') != 'qualitaet':  # anderes Foto -> Bestätigung gilt nicht mehr (Qualitäts-Runde = gleiche Aufnahme)
                 for f in ('pinned', 'bestaetigt', 'auto_bestaetigt'): x.pop(f, None)
@@ -350,7 +375,7 @@ def cmd_anwenden(args):
             unsicher = [u for u in unsicher if u['key'] != k]
         elif akt == 'entfernen':
             if not bm.get(k): continue
-            bm[k] = ''; s = bestand_patchen(s, k, '')
+            bm[k] = ''; s = bestand_patchen(s, k, '', bm)
             x.update(geprueft=HEUTE, grund=grund, entfernt=HEUTE)
             z['entfernt'].append(dict(key=k, label=label(info), grund=grund))
         elif akt == 'ok':
@@ -397,7 +422,7 @@ def cmd_entscheid(args, ja):
         q = alt.get('quelle') or x.get('quelle', '')
         ab = x.setdefault('abgelehnt', [])
         if q and q not in ab: ab.append(q)
-        bm[k] = ''; s = bestand_patchen(s, k, '')
+        bm[k] = ''; s = bestand_patchen(s, k, '', bm)
         x.update(versuche=0, grund='vom Admin als falsch markiert'); x.pop('geprueft', None); x.pop('gesucht', None); x.pop('quelle', None)
         for f in ('pinned', 'bestaetigt', 'auto_bestaetigt', 'ok_n'): x.pop(f, None)  # neues Foto muss wieder geprüft werden
         for f in ('neu', 'ersetzt'): ber[f] = [v for v in ber.get(f, []) if v['key'] != k]
@@ -413,7 +438,7 @@ def cmd_entscheid(args, ja):
     if ja:
         if not os.path.exists(src): raise SystemExit('Vorschau-Bild fehlt.')
         ziel = datei_ziel(k.split('|')[0], src); shutil.copyfile(src, os.path.join(BASIS, ziel))
-        bm[k] = ziel; s = bestand_patchen(s, k, ziel)
+        bm[k] = ziel; s = bestand_patchen(s, k, ziel, bm)
         x.update(quelle=u.get('quelle', ''), seite=u.get('seite', ''), geprueft=HEUTE, versuche=0, grund='vom Admin freigegeben')
         ber.setdefault('neu', []).append(dict(key=k, label=u['label'], bild=ziel, quelle=u.get('quelle', ''), seite=u.get('seite', ''), grund=u.get('grund', ''), ub=True))
     else:
@@ -447,7 +472,7 @@ def cmd_richtig(args):
 def cmd_aufraeumen(args):
     s = html_lesen(); bm = json_aus(s, 'bilderData'); st = status_lesen(); ber = json_aus(s, 'bilderBericht')
     aktiv, datei, fb, rows = bestand_alle(s)
-    da = set(varianten(aktiv, rows)) | set(varianten(datei, {}))
+    da = set(varianten(aktiv, rows, bm)) | set(varianten(datei, {}, bm))
     weg = 0
     for k in list(bm):  # Zuordnungen für Räder, die seit über 120 Tagen nicht mehr im Bestand sind
         if k not in da and tage_seit(st.get(k, {}).get('zuletzt')) > 120:

@@ -469,6 +469,18 @@
   "quelle": "https://www.ktm-bikes.at/fileadmin/products/bicycles/1260133111_macina_gran_830_h_51__machine-grey-matt__silver_blue_4800.webp",
   "zuletzt": "2026-12-03"
  },
+ "ktm|macinagran830|2026|machinegreymatt|herren": {
+  "geprueft": "2026-12-03",
+  "notiz": "Eigenes Herren-Bild je Rahmenform (Tiry 03.12.2026).",
+  "quelle": "https://www.ktm-bikes.at/fileadmin/products/bicycles/1260133111_macina_gran_830_h_51__machine-grey-matt__silver_blue_4800.webp",
+  "zuletzt": "2026-12-03"
+ },
+ "ktm|macinagran830|2026|machinegreymatt|trapez": {
+  "geprueft": "2026-12-03",
+  "notiz": "Eigenes Trapez-Bild je Rahmenform (Tiry 03.12.2026).",
+  "quelle": "https://www.ktm-bikes.at/fileadmin/products/bicycles/1260133211_macina_gran_830_d_51__machine-grey-matt__silver_blue_4800.webp",
+  "zuletzt": "2026-12-03"
+ },
  "ktm|macinaracesx10|2027|capetownmattblack": {
   "geprueft": "2026-11-24",
   "qcheck": "2026-12-03",
@@ -581,6 +593,11 @@
   "qcheck": "2026-11-29",
   "zuletzt": "2026-12-03"
  },
+ "ktm|macinatourcx830|2026|diamondblack|tiefeinsteiger": {
+  "geprueft": "2026-12-03",
+  "notiz": "Kein offizielles Tiefeinsteiger-Foto bei KTM auffindbar – lieber kein Bild als das Herren-Bild.",
+  "zuletzt": "2026-12-03"
+ },
  "ktm|macinatourpx7202|2027|emeraldgrey": {
   "geprueft": "2026-11-24",
   "qcheck": "2026-11-29",
@@ -589,6 +606,11 @@
  "ktm|macinatourpx7202|2027|emeraldgreyblack": {
   "geprueft": "2026-11-24",
   "qcheck": "2026-11-29",
+  "zuletzt": "2026-12-03"
+ },
+ "ktm|macinatourpx7202|2027|emeraldgrey|trapez": {
+  "geprueft": "2026-12-03",
+  "notiz": "ktm-32 zeigt Herren – Trapez ohne Bild, bis offizielles Foto da ist.",
   "zuletzt": "2026-12-03"
  },
  "ktm|macinatourpx7202|2027|moonrockmattsilver": {
@@ -606,6 +628,11 @@
   "geprueft": "2026-11-26",
   "ok_n": 1,
   "qcheck": "2026-11-29",
+  "zuletzt": "2026-12-03"
+ },
+ "ktm|macinatourpx810|2027|machinegreymatt|tiefeinsteiger": {
+  "geprueft": "2026-12-03",
+  "notiz": "Tiefeinsteiger nutzt ktm-30 (offizielles Tiefeinsteiger-Foto).",
   "zuletzt": "2026-12-03"
  },
  "ktm|macinatourpx810|2027|platinbronzemattblackglossy": {
@@ -1135,6 +1162,11 @@
   "versuche": 1,
   "zuletzt": "2026-12-03"
  },
+ "velodeville|seb890suvsmart2759gg|2023|purewhite|trapez": {
+  "geprueft": "2026-12-03",
+  "notiz": "Altes Trapez-Bild kaputt freigestellt (Rahmen unter Akku, Hinterrad verzerrt); offizielles Ersatzfoto nicht auffindbar – Foto folgt.",
+  "zuletzt": "2026-12-03"
+ },
  "velodeville|seb890suvsmart2759gg|2023|stonebasaltmatt": {
   "geprueft": "2026-11-27",
   "gesucht": "2026-11-27",
@@ -1177,6 +1209,11 @@
   "qcheck": "2026-12-03",
   "quelle": "hencobikes.de 56628.jpg (SEB 890 PRO Enviolo)",
   "versuche": 1,
+  "zuletzt": "2026-12-03"
+ },
+ "velodeville|seb890suvsmart2759gg|2024|purewhiteglanz|trapez": {
+  "geprueft": "2026-12-03",
+  "notiz": "Wie 2023 purewhite: kein sauberes offizielles Trapez-Foto – Foto folgt.",
   "zuletzt": "2026-12-03"
  },
  "velodeville|seb990pro|2025|emeraldgreenmatt": {
