@@ -1,1 +1,0 @@
-export{t as handyKern}from"./aufrKern-5L2L5PrA.js";
