@@ -739,3 +739,7 @@
 ## Analyse: Anfragen nach Uhrzeit (Tiry 03.12.2026)
 - Neue Karte „Um wie viel Uhr kommen Anfragen rein?“ in der Admin-Analyse (`anAnfH`): WhatsApp und Formular getrennt, je 24-Stunden-Balken + Tabelle.
 - Zähler je Tag: `cw_HH` = WhatsApp geöffnet (`c_wa`, `c_probefahrt`), `cf_HH` = Formular abgeschickt (`c_anfrage`, `c_kontaktform`), Berliner Stunde. Gezählt ab 03.12.2026, ältere Tage haben nur `ch_HH` (alle Kontakte zusammen).
+
+## E-Bike-Finder-Symbole (Tiry 03.12.2026)
+- Alle Finder-Symbole (Einsatz, Einstieg, Größe, Budget, Wunsch) sind eigene Piktogramme in Graphit #2A2E37 mit Rot #C8102E auf hellem Kästchen (wie Schnellzugriff/E-Dreirad `.dki`). Keine bunten Kugeln, keine Wackelformen mehr. Code: `FP()` + `FIC` im Finder, CSS „Finder-Symbole (Tiry 03.12.2026)“.
+- Rahmenformen zeigen den Rahmen in Rot (tief/Trapez/Oberrohr), Größe = Maßlatte mit roter Höhe, Budget = Münzstapel + Euro.
