@@ -199,7 +199,7 @@ function autoUpdate() {
   if (!app.isPackaged || SMOKE) return;
   try {
     const { autoUpdater } = require('electron-updater');
-    autoUpdater.setFeedURL({ provider: 'generic', url: 'https://github.com/Tiry38/Tiry/releases/download/velo-tv-latest' });
+    autoUpdater.setFeedURL({ provider: 'generic', url: 'https://github.com/Tiry38/downloads/releases/download/velo-tv-latest' });
     autoUpdater.autoInstallOnAppQuit = true;
     // Zentrale läuft rund um die Uhr und wird nie beendet → Update dort selbst einspielen (Tiry 26.11.2026:
     // der Fernseher zeigte tagelang den alten Showroom, weil „beim Beenden installieren“ nie eintrat).

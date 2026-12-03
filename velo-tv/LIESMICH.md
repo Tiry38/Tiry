@@ -30,7 +30,7 @@ Alle PCs mit Velo-TV sehen jede Änderung sofort. Design wie die neue Homepage (
 - Smoke-Test mit Screenshots aller Ansichten und des Fernsehers:
   `VELOTV_DATA_DIR=<tmp> VELOTV_SMOKE_OUT=<tmp> xvfb-run -a -s "-screen 0 1600x1000x24" npx electron . --smoke --no-sandbox --disable-gpu`
 - Installer: Workflow `.github/workflows/velo-tv.yml` baut bei Push auf `main` und legt ihn ins Release
-  **velo-tv-latest** → https://github.com/Tiry38/Tiry/releases/download/velo-tv-latest/Velo-TV-Setup.exe
+  **velo-tv-latest** → https://github.com/Tiry38/downloads/releases/download/velo-tv-latest/Velo-TV-Setup.exe
   Installierte Programme prüfen alle 30 min. Die **Zentrale spielt ein Update selbst ein** (1 min nach dem Download, Neustart ca. 20 s,
   Fernseher lädt von selbst neu); Bedienplätze zeigen „Jetzt neu starten“ bzw. installieren beim Beenden.
 

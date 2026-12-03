@@ -63,7 +63,7 @@
     "publish": [
       {
         "provider": "generic",
-        "url": "https://github.com/Tiry38/Tiry/releases/download/velo-tv-latest"
+        "url": "https://github.com/Tiry38/downloads/releases/download/velo-tv-latest"
       }
     ]
   }

@@ -4,7 +4,7 @@ name: Velo-TV Showroom-Video
 # jede Lager-Änderung im Admin, Ende des Bilder-Agents, Ende des Admin-Chats – zusätzlich einmal früh morgens als Rückfall.
 # Ein/Aus: Admin → Übersicht → „Velo-TV · Showroom-Video“ (schaltet diesen Workflow bei GitHub an/aus). Prüft die Angebotsräder im Live-Bestand der Homepage. Hat sich etwas geändert (neues Angebot, Preis,
 # verkauft/ausgeblendet, Foto) oder wurde das Showroom-Design geändert, wird das Video neu berechnet und ins Release
-# „velo-tv-showroom“ gelegt. Die Velo-TV-Zentrale holt es sich alle 15 Minuten von dort.
+# „velo-tv-showroom“ im öffentlichen Repo Tiry38/downloads gelegt. Die Velo-TV-Zentrale holt es sich alle 15 Minuten von dort.
 # Verteilt (Tiry 25.11.2026): bis zu 20 Rechner rendern gleichzeitig je 2–3 Räder → fertig in ca. 20 Minuten.
 on:
   # Zeitplan kommt vom eigenen PC (Aufgabenplanung → runner/zeitplan.ps1, 02.12.2026) – PC aus = kein Lauf, kein Fehler
@@ -26,7 +26,7 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  ALT: https://github.com/Tiry38/Tiry/releases/download/velo-tv-showroom/showroom-video.json
+  ALT: https://github.com/Tiry38/downloads/releases/download/velo-tv-showroom/showroom-video.json
 
 jobs:
   pruefen:
@@ -66,7 +66,7 @@ jobs:
         id: da
         working-directory: .
         run: |
-          if curl -fsIL "https://github.com/Tiry38/Tiry/releases/download/velo-tv-showroom/${{ needs.pruefen.outputs.hg }}" >/dev/null; then echo "ja=true" >> "$GITHUB_OUTPUT"; else echo "ja=false" >> "$GITHUB_OUTPUT"; fi
+          if curl -fsIL "https://github.com/Tiry38/downloads/releases/download/velo-tv-showroom/${{ needs.pruefen.outputs.hg }}" >/dev/null; then echo "ja=true" >> "$GITHUB_OUTPUT"; else echo "ja=false" >> "$GITHUB_OUTPUT"; fi
       - uses: actions/checkout@v4
         if: steps.da.outputs.ja != 'true'
       - uses: actions/setup-node@v4
@@ -74,15 +74,16 @@ jobs:
         with: { node-version: 22, cache: npm, cache-dependency-path: velo-tv/package-lock.json }
       - name: Hintergrund-Schleife einmal bauen
         if: steps.da.outputs.ja != 'true'
-        env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+        env: { GH_TOKEN: '${{ secrets.DOWNLOADS_TOKEN }}' }
         run: |
           npm ci
           npx playwright install --with-deps chromium
           sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
           node scripts/showroom-video.js --hintergrund --out out
-          gh release view velo-tv-showroom >/dev/null 2>&1 || { git tag -f velo-tv-showroom "$GITHUB_SHA" && git push -f origin refs/tags/velo-tv-showroom && gh release create velo-tv-showroom --verify-tag --latest=false --title "Velo-TV Showroom-Video" --notes "Automatisch gebautes Showroom-Video (Angebotsräder aus dem Live-Bestand)."; }
+          R=Tiry38/downloads
+          gh release view velo-tv-showroom --repo "$R" >/dev/null 2>&1 || gh release create velo-tv-showroom --repo "$R" --target main --latest=false --title "Velo-TV Showroom-Video" --notes "Automatisch gebautes Showroom-Video (Angebotsräder aus dem Live-Bestand)."
           cp out/hintergrund.mp4 "out/${{ needs.pruefen.outputs.hg }}"
-          gh release upload velo-tv-showroom "out/${{ needs.pruefen.outputs.hg }}" --clobber
+          gh release upload velo-tv-showroom "out/${{ needs.pruefen.outputs.hg }}" --clobber --repo "$R"
 
   rendern:
     needs: [pruefen, hintergrund]
@@ -105,7 +106,7 @@ jobs:
           npx playwright install --with-deps chromium
           sudo apt-get install -y -qq ffmpeg || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }
           mkdir -p out
-          curl -fsSL -o out/hintergrund.mp4 "https://github.com/Tiry38/Tiry/releases/download/velo-tv-showroom/${{ needs.pruefen.outputs.hg }}"
+          curl -fsSL -o out/hintergrund.mp4 "https://github.com/Tiry38/downloads/releases/download/velo-tv-showroom/${{ needs.pruefen.outputs.hg }}"
       - uses: actions/download-artifact@v4
         with: { name: schnappschuss, path: velo-tv/out }
       - name: Stück ${{ matrix.teil }} rendern
@@ -138,12 +139,20 @@ jobs:
           merge-multiple: true
       - name: Zusammenfügen
         run: node scripts/showroom-video.js --zusammen out/teile --out out --force --version-soll ${{ needs.pruefen.outputs.version }} --schnappschuss out/schnappschuss.json
-      - name: Release velo-tv-showroom aktualisieren
+      - name: Release velo-tv-showroom im Download-Repo aktualisieren
+        env: { GH_TOKEN: '${{ secrets.DOWNLOADS_TOKEN }}' }
+        run: |
+          R=Tiry38/downloads; TAG="velo-tv-showroom"
+          ls -la out
+          gh release view "$TAG" --repo "$R" >/dev/null 2>&1 || gh release create "$TAG" --repo "$R" --target main --latest=false --title "Velo-TV Showroom-Video" --notes "Automatisch gebautes Showroom-Video (Angebotsräder aus dem Live-Bestand)."
+          # erst das Video, dann die Info-Datei – so lädt die Zentrale nie ein halbes Video
+          gh release upload "$TAG" out/showroom.mp4 --clobber --repo "$R"
+          gh release upload "$TAG" out/showroom-video.json --clobber --repo "$R"
+      # Übergang: alte Adresse weiter bedienen, bis alle Velo-TV-PCs die neue Adresse haben
+      - name: Release velo-tv-showroom (alte Adresse) aktualisieren
         env: { GH_TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
         run: |
           TAG="velo-tv-showroom"
-          ls -la out
           gh release view "$TAG" >/dev/null 2>&1 || { git tag -f "$TAG" "$GITHUB_SHA" && git push -f origin "refs/tags/$TAG" && gh release create "$TAG" --verify-tag --latest=false --title "Velo-TV Showroom-Video" --notes "Automatisch gebautes Showroom-Video (Angebotsräder aus dem Live-Bestand)."; }
-          # erst das Video, dann die Info-Datei – so lädt die Zentrale nie ein halbes Video
           gh release upload "$TAG" out/showroom.mp4 --clobber
           gh release upload "$TAG" out/showroom-video.json --clobber

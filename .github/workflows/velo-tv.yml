@@ -1,7 +1,7 @@
 name: Velo-TV bauen & ausliefern
 
-# Jede Änderung an velo-tv/ auf main baut den Windows-Installer.
-# Feste Download-Adresse für Tiry: https://github.com/Tiry38/Tiry/releases/download/velo-tv-latest/Velo-TV-Setup.exe
+# Jede Änderung an velo-tv/ auf main baut den Windows-Installer – auf Tirys eigenem Windows-Runner (velocenter-win, PowerShell 5.1).
+# Feste Download-Adresse für Tiry: https://github.com/Tiry38/downloads/releases/download/velo-tv-latest/Velo-TV-Setup.exe
 # Installierte Programme holen sich Updates über latest.yml im selben Release (electron-updater, generic).
 on:
   push:
@@ -18,45 +18,73 @@ concurrency:
 
 jobs:
   build:
-    runs-on: windows-latest
+    runs-on: [self-hosted, velocenter-win]
     timeout-minutes: 30
     defaults:
       run:
         working-directory: velo-tv
+        shell: powershell
     steps:
+      # Arbeitsordner bleibt auf dem Runner erhalten: checkout räumt (git clean -ffdx) alte Ausgaben weg.
       - uses: actions/checkout@v4
+        with:
+          clean: true
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: velo-tv/package-lock.json
-      - run: npm ci
-      - run: npm test
-      - name: Versionsnummer setzen (1.0.<Lauf>)
-        shell: bash
-        run: npm version "1.0.${{ github.run_number }}" --no-git-tag-version --allow-same-version
-      - name: Installer bauen
-        run: npx electron-builder --win --x64 --publish never
-      - name: Release velo-tv-latest aktualisieren
-        shell: bash
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Abhängigkeiten
         run: |
-          TAG="velo-tv-latest"
-          ls -la dist
-          test -f dist/latest.yml || { echo "dist/latest.yml fehlt"; exit 1; }
-          git tag -f "$TAG" "$GITHUB_SHA"
-          git push -f origin "refs/tags/$TAG"
-          FILES=(dist/Velo-TV-Setup.exe dist/Velo-TV-Setup.exe.blockmap dist/latest.yml)
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "${FILES[@]}" --clobber
-            gh release edit "$TAG" --title "Velo-TV 1.0.${{ github.run_number }}" --latest=false
-          else
-            gh release create "$TAG" "${FILES[@]}" --verify-tag --latest=false \
-              --title "Velo-TV 1.0.${{ github.run_number }}" \
-              --notes "Ladenfernseher-Steuerung für Velocenter Hessert. Installieren: Velo-TV-Setup.exe herunterladen und ausführen. Installierte Programme aktualisieren sich selbst."
-          fi
-      - uses: actions/upload-artifact@v4
+          npm ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Tests
+        run: |
+          npm test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Versionsnummer setzen (1.0.<Lauf>)
+        run: |
+          npm version "1.0.${{ github.run_number }}" --no-git-tag-version --allow-same-version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Installer bauen
+        run: |
+          if (Test-Path dist) { Remove-Item -Recurse -Force dist }
+          npx electron-builder --win --x64 --publish never
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($f in 'dist/Velo-TV-Setup.exe','dist/Velo-TV-Setup.exe.blockmap','dist/latest.yml') {
+            if (-not (Test-Path $f)) { Write-Error "$f fehlt"; exit 1 }
+          }
+      - name: Tag velo-tv-latest verschieben
+        run: |
+          git tag -f velo-tv-latest $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git push -f origin refs/tags/velo-tv-latest
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      # Installierte Programme holen sich Updates über latest.yml (electron-updater, generic).
+      - name: Release im Download-Repo (Tiry38/downloads, ohne Code)
+        uses: softprops/action-gh-release@v2
         with:
-          name: velo-tv-installer
-          path: velo-tv/dist/Velo-TV-Setup.exe
+          repository: Tiry38/downloads
+          token: ${{ secrets.DOWNLOADS_TOKEN }}
+          tag_name: velo-tv-latest
+          name: Velo-TV 1.0.${{ github.run_number }}
+          body: Ladenfernseher-Steuerung für Velocenter Hessert. Installieren – Velo-TV-Setup.exe herunterladen und ausführen. Installierte Programme aktualisieren sich selbst.
+          make_latest: false
+          overwrite_files: true
+          files: |
+            velo-tv/dist/Velo-TV-Setup.exe
+            velo-tv/dist/Velo-TV-Setup.exe.blockmap
+            velo-tv/dist/latest.yml
+      # Übergang: alte Adresse weiter bedienen, bis alle PCs die neue Update-Adresse haben
+      - name: Release velo-tv-latest (alte Adresse)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: velo-tv-latest
+          name: Velo-TV 1.0.${{ github.run_number }}
+          body: Ladenfernseher-Steuerung für Velocenter Hessert. Installieren – Velo-TV-Setup.exe herunterladen und ausführen. Installierte Programme aktualisieren sich selbst.
+          make_latest: false
+          overwrite_files: true
+          files: |
+            velo-tv/dist/Velo-TV-Setup.exe
+            velo-tv/dist/Velo-TV-Setup.exe.blockmap
+            velo-tv/dist/latest.yml
