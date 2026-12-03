@@ -509,7 +509,7 @@ function kontoBogen() {
 }
 
 // ---------- Echte Android-App: Einrichtung, Popups, Update ----------
-const APK = 'https://github.com/Tiry38/Tiry/releases/download/tirys-mails-android/Tirys-Mails.apk';
+const APK = 'https://github.com/Tiry38/downloads/releases/download/tirys-mails-android/Tirys-Mails.apk';
 const ANDROID_BROWSER = !NATIV && /Android/i.test(navigator.userAgent);
 
 function nativStartSeite(fehler?: string) {

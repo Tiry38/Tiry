@@ -128,7 +128,7 @@ npm run demo
 - Symbole: `node scripts/icon.mjs`. Installer: `npm run dist` **auf Windows** (unter Linux braucht electron-builder Wine).
 - Workflow `.github/workflows/email-aufraeumer.yml`: baut bei jedem Push mit Änderungen in `email-aufraeumer/` auf einem Windows-Rechner,
   führt die Tests aus, startet die fertige `.exe` 25 s im Demo-Modus (Start-Test) und legt den Installer als Artefakt ab.
-  Feste Adresse (main und claude/-Zweige): https://github.com/Tiry38/Tiry/releases/download/tirys-mails-latest/Tirys-Mails-Setup.exe – dort liegt auch `latest.yml`, aus der sich installierte Programme alle 30 Minuten Updates holen.
+  Feste Adresse (main und claude/-Zweige): https://github.com/Tiry38/downloads/releases/download/tirys-mails-latest/Tirys-Mails-Setup.exe – dort liegt auch `latest.yml`, aus der sich installierte Programme alle 30 Minuten Updates holen.
 
 ### Aufbau
 - `src/core/` – Logik ohne Electron: `pipeline.ts` (Einordnung), `signals.ts`, `headers.ts`, `actions.ts` (Ausführen/Trockenlauf/Rückgängig),

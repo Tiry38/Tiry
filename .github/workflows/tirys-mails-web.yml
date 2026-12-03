@@ -1,9 +1,9 @@
 name: Tiry's Mails Handy-App und PC-Oberfläche veröffentlichen
 
 # Baut die Handy-App (email-aufraeumer/web) und legt sie in den Zweig gh-pages.
-# GitHub Pages zeigt sie dann unter https://tiry38.github.io/Tiry/mails/
-# (einmalig in den Repo-Einstellungen: Pages → Quelle „Deploy from a branch“ → gh-pages / root).
-# Außerdem die PC-Oberfläche als geprüftes Paket unter https://tiry38.github.io/Tiry/mails-pc/ –
+# GitHub Pages (Repo Tiry38/downloads) zeigt sie dann unter https://tiry38.github.io/downloads/mails/
+# (einmalig in Tiry38/downloads: Settings → Pages → „Deploy from a branch“ → gh-pages / root).
+# Außerdem die PC-Oberfläche als geprüftes Paket unter https://tiry38.github.io/downloads/mails-pc/ –
 # das installierte Programm holt sie sich von dort selbst (wie SparRadar), ohne Installer.
 on:
   push:
@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   web:
-    runs-on: ubuntu-latest
+    runs-on: [self-hosted, velocenter]   # Tirys eigener Linux-Runner (WSL)
     timeout-minutes: 15
     defaults:
       run:
@@ -38,27 +38,39 @@ jobs:
         run: npm run web
       - name: PC-Oberfläche als Paket bauen
         run: npm run build
-      - name: Nach gh-pages legen (Ordner mails/)
+      # Ziel: gh-pages im öffentlichen Download-Repo (Tiry38/downloads) → https://tiry38.github.io/downloads/mails/
+      # Übergang: zusätzlich weiter in gh-pages von Tiry, bis alle Geräte die neue Adresse haben.
+      - name: Nach gh-pages legen (Ordner mails/ und mails-pc/)
         shell: bash
+        env:
+          DL_TOKEN: ${{ secrets.DOWNLOADS_TOKEN }}
+          GH_TOKEN_ALT: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
-          git config --global user.name "github-actions[bot]"
-          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          cd "$RUNNER_TEMP"
-          if git ls-remote --exit-code --heads "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" gh-pages >/dev/null; then
-            git clone --depth 1 --branch gh-pages "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" seite
-          else
-            mkdir seite && cd seite && git init -b gh-pages && git remote add origin "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" && cd ..
-          fi
-          cd seite
-          find mails -mindepth 1 -delete 2>/dev/null || true
-          mkdir -p mails
-          cp -r "$GITHUB_WORKSPACE/email-aufraeumer/dist-web/." mails/
-          find mails-pc -mindepth 1 -delete 2>/dev/null || true
-          mkdir -p mails-pc
-          cp -r "$GITHUB_WORKSPACE/email-aufraeumer/dist-oberflaeche/." mails-pc/
-          touch .nojekyll
-          test -f index.html || printf '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=mails/"><title>Tiry</title>' > index.html
-          git add -A
-          git commit -m "Handy-App und PC-Oberfläche ${GITHUB_SHA::7}" || { echo "Nichts geändert"; exit 0; }
-          git push origin gh-pages
+          legen() {  # $1 = Repo-URL mit Zugang, $2 = Arbeitsordner
+            local url="$1" d="$RUNNER_TEMP/$2"
+            rm -rf "$d"
+            if git ls-remote --exit-code --heads "$url" gh-pages >/dev/null; then
+              git clone -q --depth 1 --branch gh-pages "$url" "$d"
+            else
+              mkdir -p "$d" && git -C "$d" init -q -b gh-pages && git -C "$d" remote add origin "$url"
+            fi
+            cd "$d"
+            # nur lokal im Klon – die globale Git-Einstellung auf Tirys Runner bleibt unberührt
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            find mails -mindepth 1 -delete 2>/dev/null || true
+            mkdir -p mails
+            cp -r "$GITHUB_WORKSPACE/email-aufraeumer/dist-web/." mails/
+            find mails-pc -mindepth 1 -delete 2>/dev/null || true
+            mkdir -p mails-pc
+            cp -r "$GITHUB_WORKSPACE/email-aufraeumer/dist-oberflaeche/." mails-pc/
+            touch .nojekyll
+            test -f index.html || printf '<!doctype html><meta charset="utf-8"><meta http-equiv="refresh" content="0;url=mails/"><title>Tiry</title>' > index.html
+            git add -A
+            if git commit -qm "Handy-App und PC-Oberfläche ${GITHUB_SHA::7}"; then git push -q origin gh-pages; else echo "Nichts geändert ($2)"; fi
+            cd "$GITHUB_WORKSPACE"
+          }
+          test -n "$DL_TOKEN" || { echo "Secret DOWNLOADS_TOKEN fehlt"; exit 1; }
+          legen "https://x-access-token:${DL_TOKEN}@github.com/Tiry38/downloads.git" seite-downloads
+          legen "https://x-access-token:${GH_TOKEN_ALT}@github.com/${{ github.repository }}.git" seite-alt

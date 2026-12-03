@@ -1,5 +1,5 @@
 // Packt die fertig gebaute Oberfläche (build/renderer) als Paket für die Selbst-Aktualisierung wie bei SparRadar:
-// Das Programm lädt dieses Paket von GitHub Pages (tiry38.github.io/Tiry/mails-pc/), prüft jede Datei und zeigt es an.
+// Das Programm lädt dieses Paket von GitHub Pages (tiry38.github.io/downloads/mails-pc/), prüft jede Datei und zeigt es an.
 // - build/renderer/oberflaeche.json  → Stand der eingebauten Oberfläche
 // - dist-oberflaeche/                 → Paket zum Hochladen (gleiche Dateien + oberflaeche.json)
 import { createHash } from 'node:crypto';

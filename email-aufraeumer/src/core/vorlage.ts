@@ -67,8 +67,8 @@ export function signaturText(s?: Partial<Signatur>): string {
 
 export const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
 
-export const KOPFBILD = 'https://tiry38.github.io/Tiry/mails/post/nachtsee.jpg';
-export const LOGOBILD = 'https://tiry38.github.io/Tiry/mails/post/kontakt.jpg';
+export const KOPFBILD = 'https://tiry38.github.io/downloads/mails/post/nachtsee.jpg';
+export const LOGOBILD = 'https://tiry38.github.io/downloads/mails/post/kontakt.jpg';
 const SPEKTRUM = ['#5fd38a', '#4fc3b8', '#f6c945', '#f59a3c', '#ec5a3f'];
 const NACHT = '#07090c';
 const GRUND = '#0b0e12';

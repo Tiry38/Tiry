@@ -36,7 +36,7 @@ Repo von Tiry mit mehreren Projekten (siehe unten). UI-Sprache und Doku: **Deuts
 - `npm test` muss grün sein; nach UI-Änderungen den Smoke-Test (siehe LIESMICH) laufen lassen und Screenshots ansehen.
 
 ## Tiry's Mails (email-aufraeumer/)
-- **Updates wie SparRadar:** Die PC-Oberfläche (`src/renderer`) kommt als geprüftes Paket von `tiry38.github.io/Tiry/mails-pc/`
+- **Updates wie SparRadar:** Die PC-Oberfläche (`src/renderer`) kommt als geprüftes Paket von `tiry38.github.io/downloads/mails-pc/`
   (Workflow `tirys-mails-web.yml`, Lader `src/main/oberflaeche.ts`, SHA-256 je Datei). Das Programm selbst (Installer) nur bei Änderungen an `src/main`/`src/core`.
   Braucht die Oberfläche eine neue Programm-Funktion (`api.rufe('…')`), nimmt ein älteres Programm das Paket nicht – erst nach dem Programm-Update.
 - **Bei jeder Änderung, die Tiry merkt:** oben in `src/renderer/neu.ts` einen Eintrag mit der nächsthöheren Nummer ergänzen (einfaches Deutsch) – das zeigt das Fenster „Neu in Tiry’s Mails“.

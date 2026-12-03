@@ -1,4 +1,4 @@
-// Tiry's Mails für Android: dünne native Hülle um die Handy-App (lädt tiry38.github.io/Tiry/mails)
+// Tiry's Mails für Android: dünne native Hülle um die Handy-App (lädt tiry38.github.io/downloads/mails)
 // plus Hintergrund-Wächter für eigene Popups. Keine Fremdbibliotheken.
 plugins { id 'com.android.application' }
 

@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 
-export const OBERFLAECHE_URL = 'https://tiry38.github.io/Tiry/mails-pc/';
+export const OBERFLAECHE_URL = 'https://tiry38.github.io/downloads/mails-pc/';
 const ENDUNGEN = /\.(html|js|css|woff2|ttf|jpg|png|svg|txt|json)$/;
 const PFAD = /^[A-Za-z0-9_-]+(\/[A-Za-z0-9_.-]+)*\.[a-z0-9]+$/;
 const MAX_DATEI = 15 * 1024 * 1024;

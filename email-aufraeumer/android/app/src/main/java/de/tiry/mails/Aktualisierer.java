@@ -18,7 +18,7 @@ import java.net.URL;
  */
 final class Aktualisierer {
     static final String AKTION_STATUS = "de.tiry.mails.UPDATE_STATUS";
-    static final String BASIS = "https://github.com/Tiry38/Tiry/releases/download/tirys-mails-android/";
+    static final String BASIS = "https://github.com/Tiry38/downloads/releases/download/tirys-mails-android/";
 
     static long eigeneVersion(Context c) {
         try { return c.getPackageManager().getPackageInfo(c.getPackageName(), 0).getLongVersionCode(); } catch (Exception e) { return 0; }

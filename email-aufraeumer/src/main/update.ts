@@ -4,7 +4,7 @@
 // wird automatisch neu gestartet, damit das Update nicht wochenlang liegen bleibt.
 import { app, powerMonitor } from 'electron';
 
-export const UPDATE_URL = 'https://github.com/Tiry38/Tiry/releases/download/tirys-mails-latest';
+export const UPDATE_URL = 'https://github.com/Tiry38/downloads/releases/download/tirys-mails-latest';
 
 export type UpdateStand =
   | { stand: 'aus' | 'aktuell' | 'sucht'; version: string }

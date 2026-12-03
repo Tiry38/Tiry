@@ -1,7 +1,7 @@
 name: Tiry's Mails Android-App bauen
 
-# Baut die Android-App (email-aufraeumer/android) und legt sie ins Release „tirys-mails-android“:
-#   https://github.com/Tiry38/Tiry/releases/download/tirys-mails-android/Tirys-Mails.apk
+# Baut die Android-App (email-aufraeumer/android) und legt sie ins Release „tirys-mails-android“ im Download-Repo:
+#   https://github.com/Tiry38/downloads/releases/download/tirys-mails-android/Tirys-Mails.apk
 # Die App prüft version.json im selben Release und aktualisiert sich selbst.
 # Signatur-Schlüssel: liegt in einem ENTWURFS-Release (nur für Repo-Besitzer sichtbar), wird beim ersten Lauf erzeugt.
 # Gleicher Schlüssel = Updates installieren sich über die alte Version (ohne Deinstallieren).
@@ -20,7 +20,7 @@ concurrency:
 
 jobs:
   apk:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-latest   # bleibt bei GitHub: dort ist das Android-SDK fertig installiert (läuft selten, wenige Minuten)
     timeout-minutes: 25
     defaults:
       run:
@@ -60,11 +60,23 @@ jobs:
       - name: Signatur prüfen
         run: |
           "$ANDROID_HOME"/build-tools/$(ls "$ANDROID_HOME"/build-tools | sort -V | tail -1)/apksigner verify --print-certs Tirys-Mails.apk | head -3
-      - uses: actions/upload-artifact@v4
-        with:
-          name: tirys-mails-apk
-          path: email-aufraeumer/android/Tirys-Mails.apk
-      - name: Release tirys-mails-android aktualisieren
+      - name: Release tirys-mails-android im Download-Repo (Tiry38/downloads) aktualisieren
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.DOWNLOADS_TOKEN }}
+        run: |
+          set -e
+          R=Tiry38/downloads; TAG="tirys-mails-android"
+          if gh release view "$TAG" --repo "$R" >/dev/null 2>&1; then
+            gh release upload "$TAG" Tirys-Mails.apk version.json --clobber --repo "$R"
+            gh release edit "$TAG" --title "Tiry's Mails Android 1.${{ github.run_number }}" --latest=false --repo "$R"
+          else
+            gh release create "$TAG" Tirys-Mails.apk version.json --target main --latest=false --repo "$R" \
+              --title "Tiry's Mails Android 1.${{ github.run_number }}" \
+              --notes "Tiry's Mails als echte Android-App mit eigenen Popups. Einmal installieren, danach aktualisiert sie sich selbst."
+          fi
+      # Übergang: alte Adresse weiter bedienen, bis alle Handys die neue Update-Adresse haben
+      - name: Release tirys-mails-android (alte Adresse) aktualisieren
         shell: bash
         run: |
           TAG="tirys-mails-android"

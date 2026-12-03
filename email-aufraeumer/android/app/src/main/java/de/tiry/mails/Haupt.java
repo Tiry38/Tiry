@@ -38,7 +38,7 @@ import java.io.OutputStream;
  * Popups im Hintergrund, Dateien speichern, Selbst-Update.
  */
 public class Haupt extends Activity {
-    static final String START = "https://tiry38.github.io/Tiry/mails/";
+    static final String START = "https://tiry38.github.io/downloads/mails/";
     private static final int WAHL_ZUGANG = 11, WAHL_DATEI = 12, ERLAUBNIS_POPUP = 13;
 
     private WebView web;
