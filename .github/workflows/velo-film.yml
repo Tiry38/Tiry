@@ -2,7 +2,7 @@ name: Velo-Film bauen & ausliefern
 
 # Baut den Windows-Installer für Velo-Film (Velo-ID -> Konfigurations-Film).
 # Läuft auf Tirys eigenem Windows-Runner (self-hosted, velocenter-win), Windows PowerShell 5.1.
-# Feste Download-Adresse: https://github.com/Tiry38/Tiry/releases/download/velo-film-latest/Velo-Film-Setup.exe
+# Feste Download-Adresse: https://github.com/Tiry38/downloads/releases/download/velo-film-latest/Velo-Film-Setup.exe
 on:
   push:
     branches: [main, claude/practical-wozniak-y13yur]
@@ -62,12 +62,27 @@ jobs:
             echo "$id ok"
           done
           test "$(ls modelle/displays/*.png | wc -l)" -eq "$(node src/displays.js | wc -l)"
-      - uses: actions/upload-artifact@v4
+      # Übergabe an den Windows-Runner direkt über Tirys Festplatte (gleicher PC) – kein Artefakt-Speicher nötig.
+      # Nur falls C: in WSL nicht erreichbar ist: Rückfall auf ein Artefakt.
+      - name: Modelle an Windows-Runner übergeben (Festplatte)
+        id: weg
+        run: |
+          set -euo pipefail
+          U=/mnt/c/Velocenter-Runner/velo-film-modelle
+          if [ -d /mnt/c/Velocenter-Runner ] && mkdir -p "$U" 2>/dev/null; then
+            find "$U" -mindepth 1 -maxdepth 1 -type d -mmin +720 -exec rm -rf {} + || true
+            rm -rf "$U/$GITHUB_RUN_ID" && mkdir -p "$U/$GITHUB_RUN_ID" && cp -r modelle/. "$U/$GITHUB_RUN_ID/"
+            echo "art=platte" >> "$GITHUB_OUTPUT"; echo "übergeben über $U/$GITHUB_RUN_ID"
+          else echo "art=artefakt" >> "$GITHUB_OUTPUT"; echo "C: nicht erreichbar – Artefakt"; fi
+      - if: steps.weg.outputs.art == 'artefakt'
+        uses: actions/upload-artifact@v4
         with:
           name: velo-film-modelle
           path: velo-film/modelle/
           retention-days: 1
           compression-level: 0
+    outputs:
+      weg: ${{ steps.weg.outputs.art }}
 
   build:
     needs: modelle
@@ -91,7 +106,17 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           foreach ($d in 'dist','ausgabe') { if (Test-Path $d) { Remove-Item -Recurse -Force $d } }
-      - uses: actions/download-artifact@v4
+      - name: Modelle vom Linux-Runner übernehmen (Festplatte)
+        if: needs.modelle.outputs.weg == 'platte'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $q = "C:\Velocenter-Runner\velo-film-modelle\$env:GITHUB_RUN_ID"
+          if (-not (Test-Path $q)) { Write-Error "$q fehlt"; exit 1 }
+          New-Item -ItemType Directory -Force modelle | Out-Null
+          Copy-Item -Recurse -Force "$q\*" modelle
+          Remove-Item -Recurse -Force $q
+      - if: needs.modelle.outputs.weg != 'platte'
+        uses: actions/download-artifact@v4
         with:
           name: velo-film-modelle
           path: velo-film/modelle
@@ -121,7 +146,28 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           git push -f origin refs/tags/velo-film-latest
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Release velo-film-latest aktualisieren
+      - name: Prüfen, ob Download-Repo eingerichtet ist
+        id: dl
+        env:
+          T: ${{ secrets.DOWNLOADS_TOKEN }}
+        run: if ($env:T) { "da=ja" >> $env:GITHUB_OUTPUT } else { "da=nein" >> $env:GITHUB_OUTPUT }
+      - name: Release im Download-Repo (Tiry38/downloads, ohne Code) aktualisieren
+        if: steps.dl.outputs.da == 'ja'
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: Tiry38/downloads
+          token: ${{ secrets.DOWNLOADS_TOKEN }}
+          tag_name: velo-film-latest
+          name: Velo-Film 1.0.${{ github.run_number }}
+          body: Velo-ID eingeben, Film wird automatisch erstellt.
+          make_latest: false
+          overwrite_files: true
+          files: |
+            velo-film/dist/Velo-Film-Setup.exe
+            velo-film/dist/Velo-Film-Setup.exe.blockmap
+            velo-film/dist/latest.yml
+      # Übergang: alte Adresse weiter bedienen, bis alle PCs auf die neue Update-Adresse umgestellt sind
+      - name: Release velo-film-latest aktualisieren (alte Adresse)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: velo-film-latest
