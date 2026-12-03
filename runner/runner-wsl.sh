@@ -17,6 +17,11 @@ echo "$U ALL=(ALL) NOPASSWD:ALL" > /etc/sudoers.d/90-runner && chmod 440 /etc/su
 
 schritt "Werkzeuge (git, python3, ffmpeg, jq, gh, node 22 …)"
 export DEBIAN_FRONTEND=noninteractive
+# Keine automatischen Ubuntu-Updates (blockierten am 03.12.2026 direkt nach dem Hochfahren die Paketverwaltung → Bilder-Agent
+# scheiterte); die GitHub-Rechner haben sie auch nicht. Parallele Automatiken warten auf die Paketverwaltung statt abzubrechen.
+systemctl disable --now unattended-upgrades apt-daily.timer apt-daily-upgrade.timer >/dev/null 2>&1 || true
+printf 'DPkg::Lock::Timeout "900";
+' > /etc/apt/apt.conf.d/90-runner-warten
 apt-get update -qq
 apt-get install -y -qq curl wget git jq unzip zip xz-utils python3 python3-pip python3-venv ffmpeg ca-certificates build-essential >/dev/null
 if ! command -v gh >/dev/null; then
@@ -36,6 +41,8 @@ if ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split("."
   tar -xJf "$T/$F" -C /usr/local --strip-components=1
   rm -rf "$T"
 fi
+# Browser-Bausteine für Playwright einmal vorab (Tempo-Wächter, Bilder-Agent, Showroom) – spätere Läufe müssen nichts mehr nachinstallieren
+(cd /tmp && npx -y playwright@1.63.0 install-deps chromium >/dev/null 2>&1) || echo "Hinweis: Browser-Bausteine nicht vorinstalliert (werden bei Bedarf nachgeholt)"
 echo "node $(node -v) · python $(python3 -V | cut -d' ' -f2) · gh $(gh --version | head -1 | cut -d' ' -f3)"
 
 schritt "Runner-Programm (offiziell von github.com/actions/runner, Prüfsumme)"
