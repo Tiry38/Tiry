@@ -97,7 +97,7 @@ import{_ as e,b as t,c as n,f as r,g as i,h as a,l as o,m as s}from"./gmail-BO0j
 
   <!-- Signatur-Moment: nächtlicher See mit Lichtsäulen (bewegt) -->
   <tr><td bgcolor="${E}" style="background:${E};font-size:0;line-height:0">
-    <img src="${e.bilder?.kopf??`https://tiry38.github.io/Tiry/mails/post/nachtsee.jpg`}" width="600" height="300" alt="" style="display:block;width:100%;max-width:600px;height:auto;border:0">
+    <img src="${e.bilder?.kopf??`https://tiry38.github.io/downloads/mails/post/nachtsee.jpg`}" width="600" height="300" alt="" style="display:block;width:100%;max-width:600px;height:auto;border:0">
   </td></tr>
 
   <!-- Überschrift: groß, ohne Beiwerk -->
@@ -116,7 +116,7 @@ import{_ as e,b as t,c as n,f as r,g as i,h as a,l as o,m as s}from"./gmail-BO0j
 
   <!-- Signatur: Name als Leuchtschrift über dem Wasser, darunter Anschrift, Nummer und Knöpfe -->
   <tr><td bgcolor="${E}" style="background:${E};font-size:0;line-height:0">
-    <img src="${e.bilder?.logo??`https://tiry38.github.io/Tiry/mails/post/kontakt.jpg`}" width="600" height="150" alt="Kontakt" style="display:block;width:100%;max-width:600px;height:auto;border:0;color:${O};font:300 40px/150px ${F}">
+    <img src="${e.bilder?.logo??`https://tiry38.github.io/downloads/mails/post/kontakt.jpg`}" width="600" height="150" alt="Kontakt" style="display:block;width:100%;max-width:600px;height:auto;border:0;color:${O};font:300 40px/150px ${F}">
   </td></tr>
   <tr><td class="tm-rand" style="padding:4px 32px 34px">${R(e)}</td></tr>
   ${n?`<!-- Ursprungsmail: erst nach Gruß und Signatur -->
