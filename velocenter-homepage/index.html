@@ -6766,15 +6766,17 @@ function lgPrep(){let q=null;try{q=window.vcLager&&window.vcLager()}catch(_){}
  let D={};try{D=q.d()||{}}catch(_){}
  const R=D.raeder||[],seen=new Set(),pick=[];
  R.forEach(r=>(r.farben||[]).forEach(v=>{if(v.status==='lager'&&v.bild&&!seen.has(r.marke)){seen.add(r.marke);pick.push({m:r.marke,n:r.modell,b:v.bild,p:v.preis,o:v.angebot})}}));
- LGB=pick.slice(0,8);const vi=pan.querySelector('[data-lgvi]');
+ /* Tiry 03.12.2026: immer zuerst ein KTM */pick.sort((a,b)=>(/^KTM$/i.test(b.m)?1:0)-(/^KTM$/i.test(a.m)?1:0));LGB=pick.slice(0,8);const vi=pan.querySelector('[data-lgvi]');
  LGB.forEach(x=>{const im=document.createElement('img');im.className='lbp-bk';im.alt='';im.decoding='async';im.dataset.src=x.b;vi.appendChild(im);x.el=im});
  const cap=document.createElement('span');cap.className='lbp-cap';vi.appendChild(cap);
  if(D.stand)pan.querySelector('[data-lgvi] .lbp-live').innerHTML='<i></i>LIVE · Stand '+D.stand.slice(0,6)}
 function lgShow(i){if(!LGB||!LGB.length)return;lgI=(i+LGB.length)%LGB.length;const x=LGB[lgI],nx=LGB[(lgI+1)%LGB.length];
  [x,nx].forEach(y=>{if(!y.el.src)y.el.src=y.el.dataset.src});
+ /* Bild und Text nur gemeinsam wechseln, sobald das Bild geladen ist (Tiry 03.12.2026: Text „Van Raam“ stand unter dem alten Rad) */
+ const me=lgI;if(!(x.el.complete&&x.el.naturalWidth)){x.el.decode().then(()=>{if(lgI===me)lgShow(me)},()=>{});return}
  LGB.forEach(y=>y.el.classList.toggle('on',y===x));
  pan.querySelector('.lbp-cap').innerHTML=`<span class="m">${x.m} ${x.n}</span>`+(x.o&&x.p>x.o?`<small class="uvp">UVP</small> <s>${eur(x.p)}</s><em>${eur(x.o)}</em>`:(x.p?`<b>${eur(x.p)}</b>`:''))}
-function lgRun(on){clearInterval(lgT);if(!on)return;lgPrep();lgShow(lgI);lgT=setInterval(()=>lgShow(lgI+1),2800)}
+function lgRun(on){clearInterval(lgT);if(!on)return;lgPrep();lgI=0;lgShow(0);lgT=setInterval(()=>lgShow(lgI+1),2800)}
 let pan=null;const pg={};
 function init(){if(pan)return;pan=document.createElement('div');pan.className='lbp';pan.id='lbp';pan.setAttribute('aria-hidden','true');
 pan.innerHTML='<div class="lbp-box"></div>'+Object.keys(P).map(k=>`<div class="lbp-pg" data-k="${k}">${P[k]}</div>`).join('');

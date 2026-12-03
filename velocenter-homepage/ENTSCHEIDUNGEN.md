@@ -743,3 +743,4 @@
 ## E-Bike-Finder-Symbole (Tiry 03.12.2026)
 - Alle Finder-Symbole (Einsatz, Einstieg, Größe, Budget, Wunsch) sind eigene Piktogramme in Graphit #2A2E37 mit Rot #C8102E auf hellem Kästchen (wie Schnellzugriff/E-Dreirad `.dki`). Keine bunten Kugeln, keine Wackelformen mehr. Code: `FP()` + `FIC` im Finder, CSS „Finder-Symbole (Tiry 03.12.2026)“.
 - Rahmenformen zeigen den Rahmen in Rot (tief/Trapez/Oberrohr), Größe = Maßlatte mit roter Höhe, Budget = Münzstapel + Euro.
+- **03.12.2026 – Menü-Vorschau „Auf Lager“ (Tiry):** zeigt beim Öffnen immer zuerst ein KTM (nicht das rote Gudereit). Bild und Beschriftung wechseln nur gemeinsam, wenn das Bild geladen ist (vorher stand „Van Raam“ unter dem alten Rad).
