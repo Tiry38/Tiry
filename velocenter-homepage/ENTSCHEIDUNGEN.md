@@ -748,3 +748,6 @@
 ## Hersteller-Leiste Marken-Reiter (Tiry 04.12.2026)
 - Ergänzt: M-Wave, Hebie, SKS, URSUS, Tubus, Busch & Müller, Magura, Terry (Sättel; Website terry-comfort.de, nicht terry.de).
 - Logos `img/zub-*.webp`; Größen-Ausnahmen in `.logowall img[alt=…]` (Busch & Müller max. 190 px bzw. 100 % am Handy).
+
+## Rad-Finder-Fenster (Tiry 04.12.2026)
+- Das Finder-Fenster `#rf` (Menü/„E-Bike finden“) nutzt dieselben Graphit-Rot-Piktogramme wie der Seiten-Finder (`RFP`, `rfIc` über `Q`/`FIC`). Es gibt ZWEI Finder – Symbol-/Design-Änderungen immer in beiden.
