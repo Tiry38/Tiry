@@ -1,0 +1,181 @@
+name: Velo-Film bauen & ausliefern
+
+# Baut den Windows-Installer für Velo-Film (Velo-ID -> Konfigurations-Film).
+# Läuft auf Tirys eigenem Windows-Runner (self-hosted, velocenter-win), Windows PowerShell 5.1.
+# Feste Download-Adresse: https://github.com/Tiry38/downloads/releases/download/velo-film-latest/Velo-Film-Setup.exe
+on:
+  push:
+    branches: [main, claude/practical-wozniak-y13yur]
+    paths: ['velo-film/**', '.github/workflows/velo-film.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: velo-film
+  cancel-in-progress: true
+
+jobs:
+  # Modelle auf Tirys Linux-Runner (WSL, Python 3.12) – am Windows-Runner fehlen Adminrechte für setup-python.
+  modelle:
+    runs-on: [self-hosted, velocenter]
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: velo-film
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          clean: true
+      - name: Piper-Stimme + Real-ESRGAN-ONNX (zwischengelagert im Runner-Speicher)
+        run: |
+          set -euo pipefail
+          CACHE="$HOME/velo-film-modelle"; mkdir -p "$CACHE" modelle
+          BASE=https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/de/de_DE/thorsten/high
+          for f in de_DE-thorsten-high.onnx de_DE-thorsten-high.onnx.json; do
+            [ -s "$CACHE/$f" ] || curl -sSfL -o "$CACHE/$f" "$BASE/$f"
+            cp "$CACHE/$f" modelle/
+          done
+          H=$(sha256sum tools/esrgan-onnx.py | cut -c1-12); E="$CACHE/esrgan-$H"
+          if [ ! -d "$E" ]; then
+            [ -x "$CACHE/venv2/bin/pip" ] || python3 -m venv "$CACHE/venv2" || { sudo apt-get update -qq && sudo apt-get install -y -qq python3-venv && python3 -m venv "$CACHE/venv2"; }
+            "$CACHE/venv2/bin/pip" install --quiet torch torchvision --index-url https://download.pytorch.org/whl/cpu
+            "$CACHE/venv2/bin/pip" install --quiet spandrel onnx
+            "$CACHE/venv2/bin/python" tools/esrgan-onnx.py
+            mkdir -p "$E.tmp" && cp modelle/realesrgan* "$E.tmp/" && mv "$E.tmp" "$E"
+          fi
+          cp "$E"/* modelle/
+          ls -la modelle
+      - name: Echte Bosch-Display-Fotos (alle Displays, kommen in den Installer – nicht ins Git)
+        run: |
+          set -euo pipefail
+          CACHE="$HOME/velo-film-modelle"; V="$CACHE/venv2"
+          [ -x "$V/bin/pip" ] || python3 -m venv "$V"
+          "$V/bin/python" -c "import PIL" 2>/dev/null || "$V/bin/pip" install --quiet pillow
+          mkdir -p modelle/displays "$CACHE/displays"
+          node src/displays.js | while read -r id url; do
+            roh="$CACHE/displays/$id.roh"
+            [ -s "$roh" ] || curl -sSfL -A "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" -o "$roh" "$url"
+            "$V/bin/python" -c "import sys; from PIL import Image; im=Image.open(sys.argv[1]).convert('RGBA'); a=im.getchannel('A').getextrema(); assert a[0]<10, 'kein freigestelltes Bild'; im.save(sys.argv[2])" "$roh" "modelle/displays/$id.png"
+            echo "$id ok"
+          done
+          test "$(ls modelle/displays/*.png | wc -l)" -eq "$(node src/displays.js | wc -l)"
+      # Übergabe an den Windows-Runner direkt über Tirys Festplatte (gleicher PC) – kein Artefakt-Speicher nötig.
+      # Nur falls C: in WSL nicht erreichbar ist: Rückfall auf ein Artefakt.
+      - name: Modelle an Windows-Runner übergeben (Festplatte)
+        id: weg
+        run: |
+          set -euo pipefail
+          U=/mnt/c/Velocenter-Runner/velo-film-modelle
+          if [ -d /mnt/c/Velocenter-Runner ] && mkdir -p "$U" 2>/dev/null; then
+            find "$U" -mindepth 1 -maxdepth 1 -type d -mmin +720 -exec rm -rf {} + || true
+            rm -rf "$U/$GITHUB_RUN_ID" && mkdir -p "$U/$GITHUB_RUN_ID" && cp -r modelle/. "$U/$GITHUB_RUN_ID/"
+            echo "art=platte" >> "$GITHUB_OUTPUT"; echo "übergeben über $U/$GITHUB_RUN_ID"
+          else echo "art=artefakt" >> "$GITHUB_OUTPUT"; echo "C: nicht erreichbar – Artefakt"; fi
+      - if: steps.weg.outputs.art == 'artefakt'
+        uses: actions/upload-artifact@v4
+        with:
+          name: velo-film-modelle
+          path: velo-film/modelle/
+          retention-days: 1
+          compression-level: 0
+    outputs:
+      weg: ${{ steps.weg.outputs.art }}
+
+  build:
+    needs: modelle
+    runs-on: [self-hosted, velocenter-win]
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: velo-film
+        shell: powershell
+    steps:
+      # Arbeitsordner bleibt auf dem Runner erhalten: checkout räumt (git clean -ffdx) alte Ausgaben weg.
+      - uses: actions/checkout@v4
+        with:
+          clean: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: velo-film/package-lock.json
+      - name: Alte Ausgaben löschen
+        run: |
+          $ErrorActionPreference = 'Stop'
+          foreach ($d in 'dist','ausgabe') { if (Test-Path $d) { Remove-Item -Recurse -Force $d } }
+      - name: Modelle vom Linux-Runner übernehmen (Festplatte)
+        if: needs.modelle.outputs.weg == 'platte'
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $q = "C:\Velocenter-Runner\velo-film-modelle\$env:GITHUB_RUN_ID"
+          if (-not (Test-Path $q)) { Write-Error "$q fehlt"; exit 1 }
+          New-Item -ItemType Directory -Force modelle | Out-Null
+          Copy-Item -Recurse -Force "$q\*" modelle
+          Remove-Item -Recurse -Force $q
+      - if: needs.modelle.outputs.weg != 'platte'
+        uses: actions/download-artifact@v4
+        with:
+          name: velo-film-modelle
+          path: velo-film/modelle
+      - name: Abhängigkeiten
+        run: |
+          npm ci
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Tests
+        run: |
+          npm test
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem modelle -Recurse | Format-Table Name, Length
+      - name: Versionsnummer setzen (1.0.<Lauf>)
+        run: |
+          npm version "1.0.${{ github.run_number }}" --no-git-tag-version --allow-same-version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Installer bauen
+        run: |
+          npx electron-builder --win --x64 --publish never
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($f in 'dist/Velo-Film-Setup.exe','dist/Velo-Film-Setup.exe.blockmap','dist/latest.yml') {
+            if (-not (Test-Path $f)) { Write-Error "$f fehlt"; exit 1 }
+          }
+      - name: Tag velo-film-latest verschieben
+        run: |
+          git tag -f velo-film-latest $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git push -f origin refs/tags/velo-film-latest
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Prüfen, ob Download-Repo eingerichtet ist
+        id: dl
+        env:
+          T: ${{ secrets.DOWNLOADS_TOKEN }}
+        run: if ($env:T) { "da=ja" >> $env:GITHUB_OUTPUT } else { "da=nein" >> $env:GITHUB_OUTPUT }
+      - name: Release im Download-Repo (Tiry38/downloads, ohne Code) aktualisieren
+        if: steps.dl.outputs.da == 'ja'
+        uses: softprops/action-gh-release@v2
+        with:
+          repository: Tiry38/downloads
+          token: ${{ secrets.DOWNLOADS_TOKEN }}
+          tag_name: velo-film-latest
+          name: Velo-Film 1.0.${{ github.run_number }}
+          body: Velo-ID eingeben, Film wird automatisch erstellt.
+          make_latest: false
+          overwrite_files: true
+          files: |
+            velo-film/dist/Velo-Film-Setup.exe
+            velo-film/dist/Velo-Film-Setup.exe.blockmap
+            velo-film/dist/latest.yml
+      # Übergang: alte Adresse weiter bedienen, bis alle PCs auf die neue Update-Adresse umgestellt sind
+      - name: Release velo-film-latest aktualisieren (alte Adresse)
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: velo-film-latest
+          name: Velo-Film 1.0.${{ github.run_number }}
+          body: Velo-ID eingeben, Film wird automatisch erstellt.
+          make_latest: false
+          overwrite_files: true
+          files: |
+            velo-film/dist/Velo-Film-Setup.exe
+            velo-film/dist/Velo-Film-Setup.exe.blockmap
+            velo-film/dist/latest.yml

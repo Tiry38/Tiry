@@ -1,0 +1,78 @@
+{
+  "name": "velo-film",
+  "productName": "Velo-Film",
+  "version": "1.0.0",
+  "description": "Velocenter Hessert: Velo-ID eingeben, Programm erstellt automatisch den Konfigurations-Film mit Sprecher.",
+  "main": "src/main.js",
+  "author": "Velocenter Hessert",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test test/*.test.js",
+    "dist": "electron-builder --win --x64"
+  },
+  "dependencies": {
+    "@echogarden/espeak-ng-emscripten": "^0.3.5",
+    "electron-updater": "^6.8.11",
+    "ffmpeg-static": "^5.3.0",
+    "onnxruntime-node": "^1.31.1",
+    "pngjs": "^7.0.0"
+  },
+  "build": {
+    "appId": "de.velocenter.velofilm",
+    "productName": "Velo-Film",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json",
+      "!src/**/*.map"
+    ],
+    "asarUnpack": [
+      "node_modules/onnxruntime-node/**",
+      "node_modules/ffmpeg-static/**",
+      "node_modules/@echogarden/espeak-ng-emscripten/**"
+    ],
+    "extraResources": [
+      {
+        "from": "modelle",
+        "to": "modelle",
+        "filter": [
+          "*.onnx",
+          "*.onnx.json"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "Velo-Film",
+      "artifactName": "Velo-Film-Setup.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://github.com/Tiry38/downloads/releases/download/velo-film-latest"
+      }
+    ]
+  },
+  "devDependencies": {
+    "electron": "^39.8.10",
+    "electron-builder": "^26.18.0"
+  }
+}
