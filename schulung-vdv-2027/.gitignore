@@ -1,0 +1,15 @@
+# VDV-Produktbilder und Videos nie ins öffentliche Repo
+bilder/
+build/*.wav
+build/*.mp3
+build/frames*/
+ausgabe/
+build/*.mp4
+build/stimme/
+build/vorschau/
+build/test*/
+build/still_*
+build/*.json
+build/*.log
+build/*.txt
+build/*.srt

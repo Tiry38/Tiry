@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>VELO DE VILLE Konfigurator 2027 · Schulungsfilm</title>
+<style>
+@font-face{font-family:Sora;src:url(assets/fonts/sora-latin.woff2) format('woff2');font-weight:100 800}
+@font-face{font-family:Outfit;src:url(assets/fonts/outfit-latin.woff2) format('woff2');font-weight:100 900}
+:root{--bg:#121214;--ink:#EEEBE5;--ink2:#BDB9B1;--ink3:#8F8B84;--line:#2C2C31;--card:#19191C;--card2:#1F1F23;--acc:#FF6F00;--acc2:#FF9A45;--ok:#3FBF72;--wait:#E9B73C;--warn:#FF5A3C}
+*{box-sizing:border-box;margin:0;padding:0}
+em{font-style:normal;color:var(--acc)}
+html,body{background:#000;overflow:hidden}
+#film{position:relative;overflow:hidden;background:var(--bg);color:var(--ink);font-family:Outfit,sans-serif;font-feature-settings:"tnum" 1}
+#grain{position:absolute;inset:0;pointer-events:none;opacity:.07;mix-blend-mode:screen;z-index:50}
+#vign{position:absolute;inset:0;pointer-events:none;z-index:49;background:radial-gradient(120% 90% at 55% 50%,transparent 55%,rgba(0,0,0,.55) 100%)}
+.abs{position:absolute}
+/* Rahmen: Kapitel-Messleiste links */
+#rail{position:absolute;left:0;top:0;bottom:0;width:104px;z-index:30;border-right:1px solid var(--line)}
+#rail .tick{position:absolute;left:0;width:104px;height:56px;display:flex;align-items:center;gap:12px;padding-left:26px;font:600 17px Sora;color:#5d5a55;letter-spacing:.04em}
+#rail .tick i{display:block;height:2px;background:#3a3a40;width:14px}
+#rail .tick.on{color:var(--ink)}
+#rail .tick.on i{background:var(--acc)}
+#rail .prog{position:absolute;left:103px;width:2px;background:var(--acc);top:0}
+#top{position:absolute;left:150px;right:60px;top:36px;height:30px;z-index:30;display:flex;justify-content:space-between;align-items:center;font:500 15px Sora;letter-spacing:.18em;text-transform:uppercase;color:var(--ink3)}
+#top b{color:var(--ink);font-weight:600}
+#top .kp{color:var(--ink2)}
+#hinweis{position:absolute;right:60px;bottom:30px;z-index:30;font:400 14px Outfit;letter-spacing:.08em;color:#8c8880}
+#uhr{position:absolute;left:150px;bottom:30px;z-index:30;font:500 14px Sora;letter-spacing:.14em;color:#8c8880}
+/* Szenen */
+.sz{position:absolute;inset:0;display:none}
+.giant{position:absolute;font:800 760px/0.8 Sora;letter-spacing:-.06em;color:transparent;-webkit-text-stroke:2px #26262b;white-space:nowrap;pointer-events:none}
+.kopf{font:700 76px/1.02 Sora;letter-spacing:-.025em;color:var(--ink)}
+.kopf em{font-style:normal;color:var(--acc)}
+.unter{font:400 30px/1.35 Outfit;color:var(--ink2)}
+.marke{font:600 16px Sora;letter-spacing:.22em;text-transform:uppercase;color:var(--acc)}
+.pkt{position:absolute;display:grid;grid-template-columns:auto 1fr;column-gap:26px;align-items:baseline}
+.pkt .k{font:600 17px Sora;letter-spacing:.16em;text-transform:uppercase;color:var(--ink3);white-space:nowrap}
+.pkt .v{font:500 38px/1.18 Outfit;color:var(--ink)}
+.pkt .v small{display:block;font:400 25px/1.35 Outfit;color:var(--ink2);margin-top:6px}
+.zeile{position:absolute;left:0;right:0;height:1px;background:var(--line)}
+.bild{position:absolute;will-change:transform}
+.bild img{display:block;width:100%;height:auto;filter:drop-shadow(0 0 1.2px rgba(238,235,229,.35))}
+.boden{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(238,235,229,.10),rgba(238,235,229,0));pointer-events:none}
+.scan{position:absolute;width:3px;background:var(--acc);box-shadow:0 0 18px 2px rgba(255,111,0,.55)}
+/* Konfigurator-Panel (Dark-Nachbau) */
+.panel{position:absolute;background:var(--card);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.panel .ph{display:flex;justify-content:space-between;align-items:center;padding:24px 30px;border-bottom:1px solid var(--line)}
+.panel .ph .n{font:700 24px Sora;letter-spacing:.06em;text-transform:uppercase}
+.panel .ph .g{font:500 15px Sora;letter-spacing:.2em;color:var(--ink3);text-transform:uppercase}
+.opt{position:relative;display:flex;align-items:center;gap:18px;padding:0 30px;height:66px;border-bottom:1px solid #232327;font:400 25px Outfit;color:var(--ink2)}
+.opt .dot{width:20px;height:20px;border-radius:50%;border:2px solid #55525a;flex:none;position:relative}
+.opt .dot::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--acc);transform:scale(var(--s,0))}
+.opt .t{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.opt .p{font:500 23px Outfit;color:var(--ink3);white-space:nowrap}
+.opt .amp{width:12px;height:12px;border-radius:50%;flex:none}
+.opt .hl{position:absolute;inset:0;background:rgba(255,111,0,.10);border-left:4px solid var(--acc);opacity:0}
+.opt.weg .t{text-decoration:line-through;text-decoration-color:var(--warn);text-decoration-thickness:3px}
+.info{position:absolute;padding:26px 30px;background:var(--card2);border-left:4px solid var(--acc);border-radius:4px}
+.info .ik{font:600 16px Sora;letter-spacing:.2em;text-transform:uppercase;color:var(--acc);margin-bottom:10px}
+.info .iv{font:500 33px/1.28 Outfit;color:var(--ink)}
+/* Vergleich */
+.vg{position:absolute;display:grid;grid-template-columns:330px 1fr 1fr;column-gap:34px;align-items:center;min-height:78px;border-bottom:1px solid var(--line)}
+.vg .k{font:600 17px Sora;letter-spacing:.14em;text-transform:uppercase;color:var(--ink3)}
+.vg .a{font:400 30px/1.25 Outfit;color:var(--ink3)}
+.vg .b{font:500 30px/1.25 Outfit;color:var(--ink)}
+.vg .b .neu{display:inline-block;font:700 14px Sora;letter-spacing:.16em;color:#151517;background:var(--acc);padding:4px 9px;border-radius:3px;margin-right:12px;vertical-align:4px}
+.vgh{position:absolute;display:grid;grid-template-columns:330px 1fr 1fr;column-gap:34px;font:700 26px Sora;letter-spacing:.1em}
+/* Warnkarte */
+.wk{position:absolute;display:grid;grid-template-columns:1fr 70px 1fr;align-items:center;column-gap:20px}
+.wk .w{font:500 32px/1.25 Outfit;color:var(--ink)}
+.wk .w small{display:block;font:600 15px Sora;letter-spacing:.2em;color:var(--ink3);margin-bottom:8px;text-transform:uppercase}
+.wk .d{font:500 32px/1.25 Outfit;color:var(--warn)}
+.wk .d small{display:block;font:600 15px Sora;letter-spacing:.2em;color:var(--ink3);margin-bottom:8px;text-transform:uppercase}
+.wk .pf{height:3px;background:var(--warn);position:relative}
+.wk .pf::after{content:"";position:absolute;right:-2px;top:-8px;border:9px solid transparent;border-left:14px solid var(--warn);border-right:0}
+/* Achse */
+.ax{position:absolute;height:2px;background:#3a3a40}
+.axl{position:absolute;font:600 16px Sora;letter-spacing:.16em;color:var(--ink3);text-transform:uppercase}
+/* Merken */
+.mk{position:absolute;display:grid;grid-template-columns:110px 1fr;align-items:baseline}
+.mk .n{font:800 64px Sora;color:transparent;-webkit-text-stroke:1.5px var(--acc)}
+.mk .t{font:500 36px/1.25 Outfit;color:var(--ink)}
+/* Titel-Inhaltsliste */
+.inh{position:absolute;display:grid;grid-template-columns:70px 1fr;align-items:baseline;font:500 31px Outfit;color:var(--ink3)}
+.inh .n{font:600 20px Sora;letter-spacing:.1em;color:#5d5a55}
+/* Screenshot */
+.shot{position:absolute;border-radius:8px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.55);background:#fff}
+.shot img{display:block;width:100%}
+.mark{position:absolute;border:3px solid var(--acc);border-radius:6px;box-shadow:0 0 0 9999px rgba(10,10,12,var(--dim,0))}
+.mlab{position:absolute;font:600 22px Sora;color:#151517;background:var(--acc);padding:8px 14px;border-radius:4px;white-space:nowrap}
+/* Cursor */
+#cur{position:absolute;left:0;top:0;z-index:40;pointer-events:none;opacity:0}
+#cur .ring{position:absolute;left:-13px;top:-13px;width:26px;height:26px;border-radius:50%;border:2.5px solid var(--ink);background:rgba(255,111,0,.35)}
+#cur .rip{position:absolute;border-radius:50%;border:2px solid var(--acc);opacity:0}
+#blade{position:absolute;top:0;bottom:0;width:2px;background:var(--acc);box-shadow:0 0 24px 3px rgba(255,111,0,.6);z-index:45;opacity:0}
+/* Quiz */
+.qz{position:absolute;display:grid;grid-template-columns:64px 1fr;align-items:center;min-height:92px;padding:0 30px;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+.qz .b{font:700 30px Sora;color:var(--ink3)}
+.qz .t{font:500 34px/1.2 Outfit;color:var(--ink)}
+.qz.richtig{border-color:var(--ok);background:rgba(63,191,114,.10)}
+.qz.richtig .b{color:var(--ok)}
+.qz.falsch{opacity:.38}
+.uhrring{position:absolute;width:150px;height:150px}
+.uhrring svg{width:150px;height:150px;transform:rotate(-90deg)}
+.uhrring .z{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 56px Sora}
+/* Kundenfrage */
+.zitat{position:absolute;font:600 64px/1.12 Sora;letter-spacing:-.02em;color:var(--ink)}
+.zitat::before{content:"\201C";position:absolute;left:-104px;top:-14px;font:800 180px/1 Sora;color:var(--acc)}
+.antw{position:absolute;padding:30px 36px;border-left:4px solid var(--ok);background:var(--card2);border-radius:4px}
+.antw .ik{font:600 16px Sora;letter-spacing:.2em;text-transform:uppercase;color:var(--ok);margin-bottom:12px}
+.antw .iv{font:500 36px/1.3 Outfit;color:var(--ink)}
+/* Zähler */
+.zahl{position:absolute;font:800 200px/0.9 Sora;letter-spacing:-.04em;color:var(--ink)}
+.zahl small{font:600 60px Sora;color:var(--ink3);margin-left:14px}
+</style>
+</head>
+<body>
+<div id="film">
+  <div id="stage"></div>
+  <div id="rail"></div>
+  <div id="top"><span><b>VELO DE VILLE · Konfigurator 2027</b> &nbsp;·&nbsp; Schulung</span><span class="kp" id="kp"></span></div>
+  <div id="uhr"></div>
+  <div id="hinweis">Schulungsfilm · Stand Konfigurator 4.12.2026 · kein offizielles Material von VELO DE VILLE</div>
+  <div id="cur"><div class="rip"></div><div class="ring"></div></div>
+  <div id="blade"></div>
+  <canvas id="grain"></canvas>
+  <div id="vign"></div>
+</div>
+<script src="drehbuch.js"></script>
+<script src="build/zeiten.js"></script>
+<script src="engine.js"></script>
+</body>
+</html>
