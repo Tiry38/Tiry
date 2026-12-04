@@ -7,9 +7,13 @@ import {ReelV2, DUR2} from './ReelV2';
 import {ReelV3, DUR3} from './ReelV3';
 import {ReelV4, DUR4} from './ReelV4';
 import {ReelTV, DUR_TV} from './ReelTV';
+import {ReelTT, DUR_TT} from './ReelTT';
 
 export const Root: React.FC = () => (
   <>
+    <Composition id="ReelTT" component={ReelTT} durationInFrames={DUR_TT} fps={30} width={1080} height={1920} defaultProps={{bgm: true, ton: true}} />
+    <Composition id="ReelTTSprecher" component={ReelTT} durationInFrames={DUR_TT} fps={30} width={1080} height={1920} defaultProps={{bgm: true, ton: true, spr: true}} />
+    <Composition id="ReelTTStumm" component={ReelTT} durationInFrames={DUR_TT} fps={30} width={1080} height={1920} defaultProps={{bgm: false, ton: false}} />
     <Composition id="Reel" component={Reel} durationInFrames={DUR} fps={30} width={1080} height={1920} defaultProps={{feed: false, bgm: true, ton: true}} />
     <Composition id="ReelStumm" component={Reel} durationInFrames={DUR} fps={30} width={1080} height={1920} defaultProps={{feed: false, bgm: false, ton: false}} />
     <Composition id="Feed" component={Reel} durationInFrames={DUR} fps={30} width={1080} height={1350} defaultProps={{feed: true, bgm: true, ton: true}} />

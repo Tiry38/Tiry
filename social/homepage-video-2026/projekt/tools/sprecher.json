@@ -1,0 +1,67 @@
+{
+ "hook": {
+  "start": 0.15,
+  "max": 2.3,
+  "text": "Steht das E-Bike wirklich im Laden?"
+ },
+ "home": {
+  "start": 2.7,
+  "max": 6.0,
+  "text": "Bei uns siehst du es vorher. Auf unserer neuen Homepage."
+ },
+ "lager1": {
+  "start": 9.1,
+  "max": 2.8,
+  "text": "Live: jedes Rad, das gerade bei uns steht."
+ },
+ "lager1b": {
+  "start": 11.95,
+  "max": 2.75,
+  "text": "Rahmen antippen: nur, was sofort da ist."
+ },
+ "lager2": {
+  "start": 14.8,
+  "max": 5.4,
+  "text": "Der Preis steht direkt dran. Mit UVP, Aktionspreis und allen Farben."
+ },
+ "lager3": {
+  "start": 19.8,
+  "max": 4.5,
+  "text": "Motor, Akku, Rahmenhöhe. Sogar, wo das Rad steht."
+ },
+ "lager4": {
+  "start": 24.3,
+  "max": 2.6,
+  "text": "Probefahrt? Per WhatsApp anfragen."
+ },
+ "finder": {
+  "start": 27.2,
+  "max": 7.5,
+  "text": "Noch unsicher? Fünf Fragen, und der E-Bike-Finder zeigt dir, was passt."
+ },
+ "isy": {
+  "start": 35.1,
+  "max": 4.8,
+  "text": "Ein Easy testen? Zwei Tage, übers ganze Wochenende."
+ },
+ "drei": {
+  "start": 40.1,
+  "max": 4.8,
+  "text": "Lieber drei Räder? Van Raam Easy Rider. Sicher und bequem."
+ },
+ "winter": {
+  "start": 45.1,
+  "max": 7.2,
+  "text": "Und bis zum achtundzwanzigsten Februar: zwanzig Euro weniger auf jede Inspektion."
+ },
+ "marken": {
+  "start": 52.6,
+  "max": 2.4,
+  "text": "Acht Marken. Ein Laden."
+ },
+ "ende": {
+  "start": 55.3,
+  "max": 8.5,
+  "text": "Velocenter Hessert in Wörth am Rhein. Schau rein: velo-center Punkt D-E."
+ }
+}
