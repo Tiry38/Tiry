@@ -4,7 +4,7 @@ import json, os, subprocess, sys, shutil
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); B = os.path.join(ROOT, 'build'); A = os.path.join(ROOT, 'ausgabe'); os.makedirs(A, exist_ok=True)
 F, FPS, NAME = sys.argv[1], sys.argv[2], sys.argv[3]
 P = json.load(open(os.path.join(B, 'plan.json'))); T = P['T']
-KAP = ['Inhalt', 'So ist der Konfigurator aufgebaut', 'Neu 2027 auf einen Blick', 'AEB im Detail', 'HUBᵉ im Detail', 'SEB im Detail', 'Stolperfallen: Was sperrt was?', 'Lieferzeit, Preis, Gewicht lesen', 'Welches Rad für wen?', 'Zum Merken']
+KAP = ['Inhalt', 'Neu 2027 auf einen Blick', 'AEB im Detail', 'HUBᵉ im Detail', 'SEB im Detail', 'Stolperfallen: Was sperrt was?', 'Lieferzeit, Preis, Gewicht lesen', 'Welches Rad für wen?', 'Zum Merken']
 ks = {}
 for s in P['szenen']: ks.setdefault(s['kap'], s['t0'])
 zeiten = [ks[k] for k in sorted(ks)]
