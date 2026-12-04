@@ -10,6 +10,7 @@ const { schaerfe } = require('./schaerfen');
 const { displayFoto } = require('./displays');
 const { baue } = require('./drehbuch');
 const { sprich } = require('./tts');
+const { sprichGeminiAlle, istGemini } = require('./tts-gemini');
 const { sprichGoogle } = require('./tts-google');
 const { mische } = require('./ton');
 
@@ -73,9 +74,18 @@ async function erstelle({ veloId, treiber, renderer, ffmpeg, modellDir, ausgabeD
   schritt(0.52, 'Schreibe Drehbuch und spreche Texte ein …');
   for (let i = 1; i < konf.renders.length; i++) { try { konf.renders[i].diff = aenderung(Buffer.from(konf.renders[i - 1].png.split(',')[1], 'base64'), Buffer.from(konf.renders[i].png.split(',')[1], 'base64')); } catch (_) {} }
   const { film, sprecher } = baue(konf);
-  // Google Chirp 3 HD (natürliche Stimme), sonst komplett Offline-Stimme – nie gemischt in einem Film.
+  // Reihenfolge: Gemini 3.8 (Standard, ganzer Text in einer Anfrage) -> Google Chirp 3 HD -> Offline-Stimme – nie gemischt in einem Film.
   let quelle = 'offline'; const warnSprecher = [];
-  if (sprecherCfg && sprecherCfg.schluessel) {
+  const gem = sprecherCfg && sprecherCfg.gemini;
+  if (gem && gem.schluessel && istGemini(gem.stimme)) {
+    try {
+      schritt(0.53, 'Sprecher (Gemini-Stimme): ganzer Text in einem Durchgang …');
+      const auf = await sprichGeminiAlle(sprecher.map(s => s.text), { ...gem, modellDir });
+      sprecher.forEach((s, i) => { s.audio = auf[i]; s.dauer = auf[i].dauer; });
+      quelle = 'gemini';
+    } catch (e) { warnSprecher.push('Gemini-Stimme nicht verfügbar (' + String(e.message).slice(0, 120) + '), ' + (sprecherCfg.schluessel ? 'Google-Studio-Stimme' : 'Offline-Stimme') + ' verwendet.'); for (const s of sprecher) delete s.audio; }
+  }
+  if (quelle === 'offline' && sprecherCfg && sprecherCfg.schluessel) {
     try {
       const gesamt = sprecher.reduce((n, s) => n + s.text.length, 0);
       if (sprecherCfg.zaehlerDatei) { const { zaehlerLesen, GRENZE } = require('./tts-google'); if (zaehlerLesen(sprecherCfg.zaehlerDatei).zeichen + gesamt * 1.2 > GRENZE) { const e = new Error('Gratiskontingent dieses Monats fast aufgebraucht – Offline-Stimme'); e.kontingent = true; throw e; } }

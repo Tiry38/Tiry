@@ -69,3 +69,30 @@ test('Displays: jedes Bosch-Display hat ein echtes Foto', () => {
     assert.ok(finde(n), 'kein Foto für ' + n);
   assert.strictEqual(finde('Bosch Kiox 500').id, 'kiox500'); assert.strictEqual(finde('Bosch Purion 200').id, 'purion200');
 });
+
+// Gemini-Stimme (Tiry 04.12.2026): ganzer Text in einer Anfrage, danach an den Pausen geteilt
+test('Gemini: Aufnahme wird an den richtigen Pausen in Abschnitte geteilt', () => {
+  const { teile } = require('../src/tts-gemini'); const sr = 24000;
+  const ton = (s, art) => { const a = new Float32Array(Math.round(s * sr)); if (art) for (let i = 0; i < a.length; i++) a[i] = 0.3 * Math.sin(i * 0.05); return a; };
+  // 3 Abschnitte (Längen 100/50/80 Zeichen); im ersten Abschnitt eine kurze Satzpause, zwischen den Abschnitten lange Pausen
+  const stuecke = [ton(3, 1), ton(0.4), ton(3, 1), ton(1.1), ton(3, 1), ton(1.0), ton(4.6, 1)];
+  const n = stuecke.reduce((x, y) => x + y.length, 0), s = new Float32Array(n); let o = 0; for (const t of stuecke) { s.set(t, o); o += t.length; }
+  const g = teile(s, sr, [100, 50, 80]);
+  assert.strictEqual(g.length, 3); assert.ok(Math.abs(g[0].e - 6.4) < 0.3, JSON.stringify(g)); assert.ok(Math.abs(g[1].a - 7.5) < 0.3 && Math.abs(g[1].e - 10.5) < 0.3, JSON.stringify(g));
+});
+test('Gemini: unpassende Aufnahme wird erkannt (dann Ersatzstimme)', () => {
+  const { teile } = require('../src/tts-gemini'); const s = new Float32Array(24000 * 5).map((_, i) => 0.3 * Math.sin(i * 0.05));
+  assert.throws(() => teile(s, 24000, [10, 10, 10]));
+});
+test('Aussprache Gemini: Velocenter mit S, Velo de Ville bleibt', () => {
+  assert.strictEqual(sprechtext('Dein Velocenter Hessert', 'gemini'), 'Dein Velo-Sennter Hessert');
+  assert.strictEqual(sprechtext('Dein VDV', 'gemini'), 'Dein Velo de Ville');
+});
+test('Gemini: Standardstimme G4 ist in der Liste', () => { const G = require('../src/tts-gemini'); assert.strictEqual(G.STANDARD, 'de-de-csagent-3'); assert.ok(G.istGemini('de-de-advisor-6')); assert.ok(!G.istGemini('Charon')); });
+test('Abgleich: Grenzen einer schnelleren Vorlage landen in der langsameren Aufnahme', () => {
+  const { abgleich } = require('../src/abgleich'); const sr = 16000;
+  const ton = (f, s) => Float32Array.from({ length: Math.round(sr * s) }, (_, i) => 0.4 * Math.sin(2 * Math.PI * f * i / sr));
+  const kette = (st) => { const t = [300, 700, 1500, 450].map((f, i) => ton(f, st[i])); const v = new Float32Array(t.reduce((n, x) => n + x.length, 0)); let o = 0; for (const x of t) { v.set(x, o); o += x.length; } return v; };
+  const g = abgleich(kette([1, 1, 1, 1]), sr, kette([1.4, 1.2, 1.6, 1.3]), sr, [1, 2, 3]);
+  [1.4, 2.6, 4.2].forEach((w, i) => assert.ok(Math.abs(g[i] - w) < 0.2, `Grenze ${i}: ${g[i]} statt ${w}`));
+});

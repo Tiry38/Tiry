@@ -20,8 +20,8 @@ Vorlage und Code: `vdv-film/` im Repo `Tiry38/Tiry` (Engine `engine.js`, Daten `
 5. **Engine:** `seek(t)` ist reine Funktion der Zeit (Federn als überlagerte Sprungantworten, keine Simulation),
    daher parallel renderbar: `node tools/render.js main 1920 1080 2 60 <out> 3` (DPR 2 = 4K).
 6. **Ton:** `tools/audio.py` (Musik 100 BPM + UI-Ticks, mechanische Klicks, Freilauf, Motorsummen, selbst erzeugt),
-   **Sprecher immer Charon am Stück (Tiry 04.12.2026)**, siehe `CLAUDE.md` Abschnitt „Sprecher“.
-   `tools/tts.py` für die Sprecherfassung (Chirp3-HD, Proxy injiziert den Schlüssel).
+   **Sprecher immer Gemini G4 `de-de-csagent-3` am Stück (Tiry 04.12.2026)**, siehe `CLAUDE.md` Abschnitt „Sprecher“; Ersatz Charon.
+   Gemini-Weg: `velo-film/src/tts-gemini.js` (eine Anfrage, Abgleich teilt); Ersatz `tools/tts.py` (Chirp3-HD, Proxy injiziert den Schlüssel).
 7. **Export:** `tools/encode.sh` – H.264 (Loudnorm −14 LUFS), ProRes, SRT, Thumbnail, Standbilder.
 8. **Prüfen:** Standbilder Desktop + Handy gegen `zukunfts-design` (Verbotsliste, Milliarden-Test, Kontrast ≥ 4.5:1),
    jeden Fakt gegen `FAKTEN.md`.

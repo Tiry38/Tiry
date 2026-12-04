@@ -32,22 +32,24 @@ $('#zeigen').addEventListener('click', () => letztes && window.velo.zeigen(letzt
 $('#ordner').addEventListener('click', async () => { await window.velo.ordnerWaehlen(); liste(); });
 async function sprecher() {
   const s = await window.velo.sprecher(); const st = $('#sprSt');
-  st.className = 'st' + (s.aktiv ? ' an' : '');
+  const gem = s.gemAktiv && /^de-de-/.test(s.stimme); const name = gem ? ((s.stimmen.g.find(x => x[0] === s.stimme) || [])[1] || s.stimme) : s.stimme;
+  st.className = 'st' + (s.aktiv || s.gemAktiv ? ' an' : '');
   st.innerHTML = '';
-  const b = document.createElement('b'); b.textContent = s.aktiv ? 'Studio-Stimme (Google) · ' + s.stimme : 'Offline-Stimme';
-  st.append(b, document.createTextNode(s.aktiv ? ` · diesen Monat ${s.zeichen.toLocaleString('de-DE')} von ${s.grenze.toLocaleString('de-DE')} Gratis-Zeichen` : ' · für die natürliche Stimme Google-Schlüssel eintragen'));
+  const b = document.createElement('b'); b.textContent = gem ? 'Gemini-Stimme · ' + name : s.aktiv ? 'Studio-Stimme (Google) · ' + s.stimme : 'Offline-Stimme';
+  st.append(b, document.createTextNode(gem ? ` · heute ${s.gemHeute} Anfragen (1 pro Film, gratis ${s.gemGrenze} am Tag)` : s.aktiv ? ` · diesen Monat ${s.zeichen.toLocaleString('de-DE')} von ${s.grenze.toLocaleString('de-DE')} Gratis-Zeichen` : ' · für die natürliche Stimme Gemini-Schlüssel eintragen'));
   const sel = $('#sprStimme'); sel.innerHTML = '';
-  for (const [g, liste] of [['Männlich', s.stimmen.m], ['Weiblich', s.stimmen.w]]) { const og = document.createElement('optgroup'); og.label = g;
-    for (const n of liste) { const o = document.createElement('option'); o.value = n; o.textContent = n; o.selected = n === s.stimme; og.appendChild(o); } sel.appendChild(og); }
+  for (const [g, liste] of [['Gemini · sehr natürlich', s.stimmen.g], ['Google Chirp · männlich', s.stimmen.m], ['Google Chirp · weiblich', s.stimmen.w]]) { const og = document.createElement('optgroup'); og.label = g;
+    for (const n of liste) { const [id, txt] = Array.isArray(n) ? n : [n, n]; const o = document.createElement('option'); o.value = id; o.textContent = txt; o.selected = id === s.stimme; og.appendChild(o); } sel.appendChild(og); }
 }
-$('#sprSave').addEventListener('click', async () => { const k = $('#sprKey').value.trim(); const r = await window.velo.sprecherSpeichern(k ? { schluessel: k, stimme: $('#sprStimme').value } : { stimme: $('#sprStimme').value });
-  if (!r.ok) { $('#sprSt').textContent = r.fehler; return; } $('#sprKey').value = ''; sprecher(); });
+$('#sprSave').addEventListener('click', async () => { const d = { stimme: $('#sprStimme').value }; const k = $('#sprKey').value.trim(), gk = $('#sprGemKey').value.trim();
+  if (k) d.schluessel = k; if (gk) { d.gemSchluessel = gk; d.stimme = undefined; } const r = await window.velo.sprecherSpeichern(d);
+  if (!r.ok) { $('#sprSt').textContent = r.fehler; return; } $('#sprKey').value = ''; $('#sprGemKey').value = ''; sprecher(); });
 let probeAudio = null;
 $('#sprProbe').addEventListener('click', async () => { const b = $('#sprProbe'); if (probeAudio) probeAudio.pause(); b.disabled = true; b.textContent = 'Lädt …';
   const r = await window.velo.stimmeProbe($('#sprStimme').value); b.disabled = false; b.textContent = '▶ Probe hören';
   if (!r.ok) { $('#sprSt').textContent = r.fehler; return; } probeAudio = new Audio('data:audio/wav;base64,' + r.wav); probeAudio.play(); sprecher(); });
 $('#sprStimme').addEventListener('change', async () => { await window.velo.sprecherSpeichern({ stimme: $('#sprStimme').value }); sprecher(); });
-$('#sprWeg').addEventListener('click', async () => { await window.velo.sprecherSpeichern({ schluessel: '' }); sprecher(); });
+$('#sprWeg').addEventListener('click', async () => { await window.velo.sprecherSpeichern({ schluessel: '', gemSchluessel: '' }); sprecher(); });
 liste(); sprecher();
 
 // Versionsanzeige oben links (+ Update-Stand)

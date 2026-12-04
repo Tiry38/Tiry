@@ -29,5 +29,7 @@ Repo von Tiry mit mehreren Projekten (siehe unten). UI-Sprache und Doku: **Deuts
 - `npm test` muss grün sein; nach UI-Änderungen den Smoke-Test (siehe LIESMICH) laufen lassen und Screenshots ansehen.
 
 ## Sprecher (Tiry 04.12.2026, gilt für JEDES Video mit Sprecher)
-- Immer Google **Chirp 3 HD „Charon“** (`de-DE-Chirp3-HD-Charon`), Tempo 0.9 (Tiry: etwas langsamer, 04.12.2026), ganzer Text **in einem Durchgang** über `input.markup` mit `[pause short]`/`[pause]`/`[pause long]` – nie Satz für Satz einzeln erzeugen.
-- Aussprache im Sprechtext: „Velo de Vill“ (nicht „Ville“ → klingt „Wille“), „Velo-Ei-Di“ (nicht „Velo I-D“). Vor dem Rendern Sprecherprobe an Tiry schicken.
+- Immer **Gemini 3.8 Flash TTS, Stimme G4 `de-de-csagent-3`** (Gemini-API `POST /v1beta/interactions`, Schlüssel aus AI Studio als Netzwerk-Secret/Programm-Einstellung, nie im Chat).
+  Stil über `speech_metadata.style` (warm, freundlich, professionell, ruhig). Ganzer Text **in einer Anfrage**, danach per Abgleich (`velo-film/src/abgleich.js`) in Abschnitte teilen – nie Satz für Satz einzeln.
+  Gratis 10 Anfragen/Tag je Modell (`gemini-3.8-flash-tts`, Ersatz `gemini-3.8-flash-lite-tts`). Ersatz, wenn Gemini ausfällt: Chirp 3 HD „Charon“, Tempo 0.9.
+- Aussprache im Sprechtext: „Velo-Sennter“ (sonst spricht Gemini „Velo-Zenter“), „Velo de Vill“, „Velo-Ei-Di“ locker. Vor dem Rendern Sprecherprobe an Tiry schicken.

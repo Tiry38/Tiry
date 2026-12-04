@@ -72,13 +72,16 @@ const LEX_GOOGLE = [
   [/\s*·\s*/g, ', '], [/\s*\(\s*/g, ', '], [/\)/g, ''], [/&/g, ' und '], [/,\s*,/g, ','], [/\s{2,}/g, ' ']
 ];
 
+// Gemini 3.8 TTS: wie Google, dazu „Velocenter“ mit S (Tiry 04.12.2026: Schreibweise „Velo-Sennter“ klingt richtig)
+const LEX_GEMINI = [[/Velo-?Center|VELOCENTER|Velocenter/g, 'Velo-Sennter'], ...LEX_GOOGLE];
+
 let eigen = [];
 function eigenesLexikon(liste) { eigen = (liste || []).map(([a, b]) => [new RegExp(a, 'g'), b]); }
 
 function sprechtext(t, modus) {
   let s = String(t || '');
   for (const [re, ers] of eigen) s = s.replace(re, ers);
-  for (const [re, ers] of (modus === 'google' ? LEX_GOOGLE : LEX)) s = s.replace(re, ers);
+  for (const [re, ers] of (modus === 'gemini' ? LEX_GEMINI : modus === 'google' ? LEX_GOOGLE : LEX)) s = s.replace(re, ers);
   return s.replace(/\s+([,.!?])/g, '$1').trim();
 }
 
