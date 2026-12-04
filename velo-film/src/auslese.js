@@ -123,6 +123,8 @@ async function auslesen(driver, veloId, melde = () => {}) {
     const o = q.o[q.a]; if (o) wunsch.push({ g: g.id, q: q.n, titel: o.t, pk: q.pk });
     for (const i of q.extra || []) wunsch.push({ g: g.id, q: q.n, titel: q.o[i].t, pk: false, extra: true });
   }
+  // Nur Entwicklung/Werbefilm: andere Rahmenfarbe erzwingen (VF_FARBE="Scarlet Red glanz")
+  if (process.env.VF_FARBE) for (const w of wunsch) if (w.q === 'RAHMENFARBE') w.titel = process.env.VF_FARBE;
   const finde = (seite, qn) => { for (const g of seite.gruppen) for (const q of g.q) if (q.n === qn) return q; return null; };
   // Vorab: Rahmen + Farbe + Dekor
   for (const w of wunsch.filter(w => VORAB.test(w.q))) {
