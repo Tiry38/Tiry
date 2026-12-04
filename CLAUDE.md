@@ -27,3 +27,7 @@ Repo von Tiry mit mehreren Projekten (siehe unten). UI-Sprache und Doku: **Deuts
 - Ordner `velo-tv/`, Leitfaden `velo-tv/LIESMICH.md`. Electron-Programm: Büro-PC = Zentrale, Kasse und zweiter Büro-PC = Bedienplätze,
   LG-Fernseher zeigt `http://<Zentrale>:8833` im Browser. Markenbasis = neue Homepage (tiry38.github.io/velo-center-web): Herbstfoto und Velocenter-Rot bleiben; bei Neugestaltung gilt `zukunfts-design` (kein Milchglas-/Pillen-Einheitslook).
 - `npm test` muss grün sein; nach UI-Änderungen den Smoke-Test (siehe LIESMICH) laufen lassen und Screenshots ansehen.
+
+## Sprecher (Tiry 04.12.2026, gilt für JEDES Video mit Sprecher)
+- Immer Google **Chirp 3 HD „Charon“** (`de-DE-Chirp3-HD-Charon`), Tempo normal (1.0), ganzer Text **in einem Durchgang** über `input.markup` mit `[pause short]`/`[pause]`/`[pause long]` – nie Satz für Satz einzeln erzeugen.
+- Aussprache im Sprechtext: „Velo de Vill“ (nicht „Ville“ → klingt „Wille“), „Velo-Ei-Di“ (nicht „Velo I-D“). Vor dem Rendern Sprecherprobe an Tiry schicken.
