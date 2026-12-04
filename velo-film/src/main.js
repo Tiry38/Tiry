@@ -34,7 +34,8 @@ function gewaehlt() { const s = einst().stimme; if (s && (STIMMEN.includes(s) ||
 function sprecherCfg() { const k = schluessel(), gk = gemSchluessel(), st = gewaehlt(); if (!k && !gk) return null;
   return { schluessel: k, stimme: STIMMEN.includes(st) ? st : 'Charon', zaehlerDatei: zaehlerDatei(),
     gemini: gk && G.istGemini(st) ? { schluessel: gk, stimme: st, zaehlerDatei: gemZaehler() } : null }; }
-function pruefeKey(k) { if (!/^[\w-]{20,80}$/.test(k)) return 'Das sieht nicht wie ein Google-API-Schlüssel aus.'; if (!safeStorage.isEncryptionAvailable()) return 'Verschlüsselung auf diesem PC nicht verfügbar.'; return ''; }
+function sauber(k) { return String(k || '').replace(/[\s"'„“”‚‘’]/g, ''); }
+function pruefeKey(k) { if (!/^[\w.-]{20,200}$/.test(k)) return 'Das sieht nicht wie ein Google-API-Schlüssel aus.'; if (!safeStorage.isEncryptionAvailable()) return 'Verschlüsselung auf diesem PC nicht verfügbar.'; return ''; }
 
 let win = null, laeuft = false;
 function fenster() {
@@ -65,9 +66,9 @@ ipcMain.handle('sprecher', () => { const { zaehlerLesen, GRENZE } = require('./t
     gemHeute: G.zaehlerLesen(gemZaehler()).anfragen, gemGrenze: G.TAGESGRENZE }; });
 ipcMain.handle('sprecher-speichern', (_e, d) => { const e = einst();
   if (d && typeof d.stimme === 'string' && (STIMMEN.includes(d.stimme) || G.istGemini(d.stimme))) e.stimme = d.stimme;
-  if (d && typeof d.schluessel === 'string') { const k = d.schluessel.trim();
+  if (d && typeof d.schluessel === 'string') { const k = sauber(d.schluessel);
     if (!k) delete e.googleSchluessel; else { const f = pruefeKey(k); if (f) return { ok: false, fehler: f }; e.googleSchluessel = safeStorage.encryptString(k).toString('base64'); } }
-  if (d && typeof d.gemSchluessel === 'string') { const k = d.gemSchluessel.trim();
+  if (d && typeof d.gemSchluessel === 'string') { const k = sauber(d.gemSchluessel);
     if (!k) delete e.geminiSchluessel; else { const f = pruefeKey(k); if (f) return { ok: false, fehler: f }; e.geminiSchluessel = safeStorage.encryptString(k).toString('base64'); if (!G.istGemini(e.stimme)) e.stimme = G.STANDARD; } }
   speichere(e); return { ok: true }; });
 ipcMain.handle('stimme-probe', async (_e, stimme) => { // Probe wird pro Stimme nur einmal erzeugt und gespeichert (spart Gratis-Zeichen)
