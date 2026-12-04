@@ -2,12 +2,12 @@
  "hook": {
   "start": 0.15,
   "max": 2.3,
-  "text": "Steht das E-Bike wirklich im Laden?"
+  "text": "Unsere neue Homepage ist da!"
  },
  "home": {
   "start": 2.7,
   "max": 6.0,
-  "text": "Bei uns siehst du es vorher. Auf unserer neuen Homepage."
+  "text": "Auf Velo Minus Center Punkt D-E siehst du jetzt vorher, welches E-Bike wirklich bei uns im Laden steht."
  },
  "lager1": {
   "start": 9.1,
@@ -62,6 +62,6 @@
  "ende": {
   "start": 55.3,
   "max": 8.5,
-  "text": "Velocenter Hessert in Wörth am Rhein. Schau rein: velo-center Punkt D-E."
+  "text": "Velocenter Hessert in Wörth am Rhein. Schau rein: Velo Minus Center Punkt D-E."
  }
 }

@@ -140,15 +140,15 @@ export const ReelTT: React.FC<{bgm: boolean; ton: boolean; spr?: boolean}> = ({b
       <AbsoluteFill style={{background: 'linear-gradient(180deg, rgba(20,12,6,.50) 0%, rgba(20,12,6,.34) 20%, rgba(20,12,6,0) 30%)', opacity: fadeIO(f, TT.home[0] + 6, TT.marken[0] + 10, 14, 20)}} />
       <LeafField W={1080} H={H} count={36} seed={11} gusts={[B(1) - 4, sec(20) - 6, TT.ende[0] - 6]} />
 
-      {/* === Hook 0–2,5 s: Frage riesig, Bääm reißt sie weg === */}
-      <Type lines={[{t: 'Steht das', size: 150}, {t: 'E-Bike', size: 190}, {t: 'wirklich', it: true, size: 150, color: T.rot}, {t: 'im Laden?', it: true, size: 150, color: T.rot}]}
+      {/* === Hook 0–2,5 s: Ansage riesig, Bääm reißt sie weg === */}
+      <Type lines={[{t: 'Unsere', size: 150}, {t: 'neue', size: 150}, {t: 'Homepage', it: true, size: 176, color: T.rot}, {t: 'ist da.', it: true, size: 150, color: T.rot}]}
         x={56} y={360} size={150} inF={0} outF={B(1) - 6} seed={3} lead={0.98} block />
       {f < B(1) + 4 && <AbsoluteFill style={{background: '#fff', opacity: interpolate(f, [B(1) - 2, B(1), B(1) + 5], [0, 0.55, 0], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'})}} />}
 
       {/* === Handy mit der Live-Seite === */}
       {f >= TT.home[0] - 8 && f < TT.marken[0] + 40 && <Handy taps={taps} enter={enter} exit={exit} />}
 
-      <Info titel="Schau selbst." info="Unsere neue Homepage: www.velo-center.de" from={TT.home[0] + 2} to={TT.home[1] - 8} y={IY} k={1} seed={6} />
+      <Info titel="www.velo-center.de" info="Vorher sehen, was wirklich im Laden steht." from={TT.home[0] + 2} to={TT.home[1] - 8} y={IY} k={1} seed={6} />
       <Info titel="Auf Lager. Live." info="Jedes Rad, das gerade bei uns in Wörth steht." from={TT.lager[0] + 2} to={lt(2.6)} y={IY} k={1} seed={10} />
       <Info titel="Dein Rahmen." info="Tiefeinsteiger antippen, nur was sofort da ist." from={lt(2.8)} to={lt(5.6)} y={IY} k={1} seed={11} />
       <Info titel="Preis sofort sichtbar." info="Mit UVP, Aktionspreis und allen Farben." from={lt(5.8)} to={lt(10.4)} y={IY} k={1} seed={12} />
