@@ -6,10 +6,11 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); B = os.path.
 L = json.load(open(os.path.join(B, 'sprech.json'))); import hashlib
 m = WhisperModel(sys.argv[1] if len(sys.argv) > 1 else 'small', device='cpu', compute_type='int8'); BEAM = 5 if 'medium' in (sys.argv[1] if len(sys.argv) > 1 else '') else 1
 norm = lambda s: re.sub(r'[^a-zäöüß0-9 ]', ' ', s.lower().replace('-', ' ')).split()
+ZT = json.loads(open(os.path.join(B, 'zeiten.js')).read().split('=', 1)[1].rstrip().rstrip(';'))
 out = []; nur = set(sys.argv[2].split(',')) if len(sys.argv) > 2 else None
 for x in L:
     if nur and x['id'] not in nur: continue
-    h = hashlib.sha1(f'de-DE-Chirp3-HD-Charon|0.9|{x["sprech"]}'.encode()).hexdigest()[:16]
+    h = ZT[x['id']]['beats'][x['beat']]['datei']
     au = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', os.path.join(B, 'stimme', h + '.wav'), '-ac', '1', '-ar', '16000', '-f', 'f32le', '-'], capture_output=True).stdout, np.float32)
     seg, _ = m.transcribe(au, language='de', beam_size=BEAM, initial_prompt='Velo de Ville, AEB, SEB, HUBe, Konfigurator, Bosch, Shimano, Kiox, Purion, Enviolo, Gates, Rohloff')
     hy = ' '.join(s.text for s in seg).strip(); a, b = norm(x['anzeige']), norm(hy)
