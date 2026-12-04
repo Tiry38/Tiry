@@ -305,6 +305,8 @@ def main():
     subprocess.run([sys.executable, os.path.join(QUELLE, 'entwurf-modern', 'laufband', 'live_band.py'), ZIEL], check=True)
     # Showroom-Verwandlung: Partikel je Rad/Logo vorgerechnet (Tiry 24.11.2026)
     subprocess.run([sys.executable, os.path.join(QUELLE, 'entwurf-modern', 'hintergrund12', 'partikel.py'), ZIEL], check=True)
+    # Tempo im Seitenaufbau (Notdienst 04.12.2026): späte Stilblöcke in den Kopf, Schriften nach dem Hauptbild (E-Dreiräder)
+    subprocess.run([sys.executable, os.path.join(QUELLE, 'tools', 'tempo_seite.py'), ZIEL], check=True)
     # Tempo-Vorrang (Tiry 30.11.2026): Hauptbild je Seite + Daten zuerst laden – nur Reihenfolge, gleiche Qualität
     subprocess.run([sys.executable, os.path.join(QUELLE, 'tools', 'tempo_vorrang.py'), ZIEL], check=True)
     print('Reichweite: llms.txt, Schema, IndexNow, Lager-Produkte:', seo_plus.dateien(ZIEL, s), 'Modelle')
