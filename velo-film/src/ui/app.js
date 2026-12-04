@@ -37,6 +37,8 @@ async function sprecher() {
   st.innerHTML = '';
   const b = document.createElement('b'); b.textContent = gem ? 'Gemini-Stimme · ' + name : s.aktiv ? 'Studio-Stimme (Google) · ' + s.stimme : 'Offline-Stimme';
   st.append(b, document.createTextNode(gem ? ` · heute ${s.gemHeute} Anfragen (1 pro Film, gratis ${s.gemGrenze} am Tag)` : s.aktiv ? ` · diesen Monat ${s.zeichen.toLocaleString('de-DE')} von ${s.grenze.toLocaleString('de-DE')} Gratis-Zeichen` : ' · für die natürliche Stimme Gemini-Schlüssel eintragen'));
+  $('#sprGemKey').placeholder = s.gemAktiv ? 'Gemini-Schlüssel gespeichert ✓ (nur zum Ändern neu eintragen)' : 'Gemini-Schlüssel aus AI Studio (AIza…)';
+  $('#sprKey').placeholder = s.aktiv ? 'Google-Cloud-Schlüssel gespeichert ✓ (nur zum Ändern neu eintragen)' : 'Google-Cloud-Schlüssel für Ersatzstimme (AIza…)';
   const sel = $('#sprStimme'); sel.innerHTML = '';
   for (const [g, liste] of [['Gemini · sehr natürlich', s.stimmen.g], ['Google Chirp · männlich', s.stimmen.m], ['Google Chirp · weiblich', s.stimmen.w]]) { const og = document.createElement('optgroup'); og.label = g;
     for (const n of liste) { const [id, txt] = Array.isArray(n) ? n : [n, n]; const o = document.createElement('option'); o.value = id; o.textContent = txt; o.selected = id === s.stimme; og.appendChild(o); } sel.appendChild(og); }
@@ -49,7 +51,7 @@ $('#sprProbe').addEventListener('click', async () => { const b = $('#sprProbe');
   const r = await window.velo.stimmeProbe($('#sprStimme').value); b.disabled = false; b.textContent = '▶ Probe hören';
   if (!r.ok) { $('#sprSt').textContent = r.fehler; return; } probeAudio = new Audio('data:audio/wav;base64,' + r.wav); probeAudio.play(); sprecher(); });
 $('#sprStimme').addEventListener('change', async () => { await window.velo.sprecherSpeichern({ stimme: $('#sprStimme').value }); sprecher(); });
-$('#sprWeg').addEventListener('click', async () => { await window.velo.sprecherSpeichern({ schluessel: '', gemSchluessel: '' }); sprecher(); });
+$('#sprWeg').addEventListener('click', async () => { if (!confirm('Beide Schlüssel (Gemini und Google) wirklich entfernen?')) return; await window.velo.sprecherSpeichern({ schluessel: '', gemSchluessel: '' }); sprecher(); });
 liste(); sprecher();
 
 // Versionsanzeige oben links (+ Update-Stand)
