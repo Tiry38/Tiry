@@ -2,7 +2,7 @@
 
 **Datei:** `tiktok-65s-sprecher.mp4` (**mit Sprecher**, Hauptfassung) · `tiktok-65s.mp4` (nur Musik) · `tiktok-65s-stumm.mp4` (für TikTok-Sounds) · Titelbild `tiktok-titelbild.jpg`
 
-**Stimme:** vorläufig Google Charon (Chirp 3 HD). Endfassung mit Gemini-Stimme G4 (`de-de-csagent-3`) ab 05.12.2026 9 Uhr: `python3 tools/sprecher_gemini.py G4 && python3 tools/sprache_ts.py && ./rendern-tt.sh ReelTTSprecher tiktok-65s-sprecher`. Sprechertext: `projekt/tools/sprecher.json`.
+**Stimme:** Google Gemini G4 (`de-de-csagent-3`), seit 05.12.2026. Neu erzeugen: `python3 tools/sprecher_gemini.py G4`, Gesamtaufnahme an Satzgrenzen teilen mit `python3 tools/teilen_g.py <Zeiten>`, dann `python3 tools/sprache_ts.py && ./rendern-tt.sh ReelTTSprecher tiktok-65s-sprecher`. Sprechertext: `projekt/tools/sprecher.json`.
 
 ## Beschreibung (zum Einfügen)
 
